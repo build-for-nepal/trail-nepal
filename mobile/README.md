@@ -57,8 +57,9 @@ npm start
 
 ### Backend and environment
 
-Trip content is bundled, so Explore and the detail screens work on their own. Signing
-in, signing up and the Profile tab need the API in `backend/` running.
+Explore's cards come from `GET /api/experiences`, so they need the API in `backend/`
+running, as do signing in, signing up and the Profile tab. The detail screens are still
+bundled and work on their own.
 
 From `backend/`, copy `.env.example` to `.env` and fill in `DATABASE_URL` and a
 `BETTER_AUTH_SECRET` of at least 32 characters, then:
@@ -75,6 +76,11 @@ From `mobile/`, copy `.env.example` to `.env` and set `EXPO_PUBLIC_API_URL` to y
 machine's address on the network, e.g. `http://192.168.0.104:4000`. `localhost` is the
 phone itself, not your computer, so it will not work from a device; keep the phone on
 the same Wi-Fi.
+
+`EXPO_PUBLIC_SITE_URL` is optional. Some thumbnails are stored as a path on the website
+(`/images/…`); set it to the website's address, e.g. `https://trails.buildfornepal.org`,
+and those cards load the photo from there. Without it they show the photo bundled with
+the app.
 
 Two things that bite when switching branches:
 
@@ -118,10 +124,13 @@ sign in; anyone else sees "access blocked", which looks like a bug and is not.
   Go or in the browser and show a placeholder there.
 - Run `npm run android` again after adding a package with native code or changing
   `app.json`.
-- Trip content is copied from the website's static data in `frontend/`. Nothing syncs it,
-  so copy changes across by hand. Each data file names its source in a comment at the top.
-- `EXPO_PUBLIC_API_URL` is needed for anything behind an account; see "Backend and
-  environment" above. Maps and the weather forecast need an internet connection.
+- Explore's cards come from the backend. The trip detail screens and the bundled photos
+  are still copied from the website's static data in `frontend/`. Nothing syncs that copy,
+  so carry changes across by hand. Each data file names its source in a comment at the
+  top. A trip that exists only on the backend gets a card, but opens "Trip not found".
+- `EXPO_PUBLIC_API_URL` is needed for Explore's cards and for anything behind an account;
+  see "Backend and environment" above. Maps and the weather forecast need an internet
+  connection.
 - The Shortlist and My trip tabs are placeholders, and the search box and filters on
   Explore do not change the list yet. Profile holds sign in and sign out.
 - Android only so far. iOS is not set up.

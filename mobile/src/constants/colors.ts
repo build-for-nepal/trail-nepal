@@ -24,6 +24,11 @@ export const trekCardColor = {
   placeholder: '#55685F',
 } as const;
 
+// ActivityIndicator takes a `color` prop too: the spinner while Explore's cards load.
+export const trekListColor = {
+  spinner: '#0C1B16',
+} as const;
+
 // The detail screen's stat, fact and back-button icons, and the photo placeholder.
 export const tripDetailColor = {
   icon: '#0C1B16',
