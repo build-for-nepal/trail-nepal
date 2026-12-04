@@ -4,6 +4,7 @@ import type {
   DurationBucket,
   FilterSectionId,
   TrekFilters,
+  TripDifficulty,
 } from './types';
 
 export const DIFFICULTY_OPTIONS: readonly {
@@ -14,6 +15,16 @@ export const DIFFICULTY_OPTIONS: readonly {
   { value: 'moderate', label: 'Moderate' },
   { value: 'challenging', label: 'Challenging' },
 ];
+
+// What a card's pill says. The filter's three bands plus the backend's two
+// in-between steps, worded as the web words them.
+export const TRIP_DIFFICULTY_LABELS: Record<TripDifficulty, string> = {
+  easy: 'Easy',
+  'easy-moderate': 'Easy to Moderate',
+  moderate: 'Moderate',
+  'moderate-challenging': 'Moderate to Challenging',
+  challenging: 'Challenging',
+};
 
 export const DURATION_OPTIONS: readonly DurationBucket[] = [
   '0-3',

@@ -1,9 +1,10 @@
-import type { Trip } from './types';
+import type { BundledTrip } from './types';
 
 // The card fields from frontend/src/static/trek.ts, in its order: treks, then day hikes,
-// then cultural tours. Regions are copied as written, so they don't all match
-// REGION_OPTIONS yet.
-export const TRIPS: readonly Trip[] = [
+// then cultural tours. Explore's cards come from the API now (hooks/useTrips.ts). This
+// copy stays for the detail screens, which are still bundled, and for the photos: a trip
+// the backend has no thumbnail for shows the one here.
+export const TRIPS: readonly BundledTrip[] = [
   {
     id: 'ebc-trek',
     title: 'EBC Trek',

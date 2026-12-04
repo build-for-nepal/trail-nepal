@@ -48,9 +48,6 @@ frontend/public/images/**/originals/
 # Local Claude Code project config
 .claude/
 
-# Local Cortex Code project config
-.snowflake/
-
 # Local agent operating guides (not for the shared repo).
 # Anchored so they do not shadow the tracked frontend/AGENTS.md.
 /AGENTS.md

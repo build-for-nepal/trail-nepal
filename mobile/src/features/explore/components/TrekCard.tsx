@@ -5,35 +5,43 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { trekCardColor } from '@/constants/colors';
 
-import { DIFFICULTY_OPTIONS, formatDays, formatMetres } from '../filters';
+import { formatDays, formatMetres, TRIP_DIFFICULTY_LABELS } from '../filters';
 import { tripHref } from '../href';
-import type { Difficulty, Trip } from '../types';
+import type { Trip, TripDifficulty } from '../types';
 
 type TrekCardProps = {
   trip: Trip;
 };
 
-// Whole class names, so Tailwind's content scan finds them.
-const DIFFICULTY_TEXT: Record<Difficulty, string> = {
+// Whole class names, so Tailwind's content scan finds them. The palette has three
+// colours, so an in-between step takes the harder band's.
+const DIFFICULTY_TEXT: Record<TripDifficulty, string> = {
   easy: 'text-difficulty-easy',
+  'easy-moderate': 'text-difficulty-moderate',
   moderate: 'text-difficulty-moderate',
+  'moderate-challenging': 'text-difficulty-challenging',
   challenging: 'text-difficulty-challenging',
 };
 
 export function TrekCard({ trip }: TrekCardProps) {
   const days = formatDays(trip.days);
-  const difficulty =
-    DIFFICULTY_OPTIONS.find((o) => o.value === trip.difficulty)?.label ??
-    trip.difficulty;
+  const difficulty = trip.difficulty
+    ? TRIP_DIFFICULTY_LABELS[trip.difficulty]
+    : null;
+  // The API leaves out what it does not know, and so does the label.
   const label = [
     trip.title,
     trip.region,
     difficulty,
     days,
-    `${trip.maxAltitudeM.toLocaleString('en-US')} metres`,
-    `season ${trip.season}`,
+    trip.maxAltitudeM === null
+      ? null
+      : `${trip.maxAltitudeM.toLocaleString('en-US')} metres`,
+    trip.season === null ? null : `season ${trip.season}`,
     trip.description,
-  ].join(', ');
+  ]
+    .filter((part) => part !== null)
+    .join(', ');
 
   return (
     <Link href={tripHref(trip)} asChild>
@@ -52,28 +60,33 @@ export function TrekCard({ trip }: TrekCardProps) {
             ]}
           >
             <View className="aspect-video items-center justify-center overflow-hidden rounded-t-[24px] bg-field">
-              {/* Underneath the photo, so it shows while the photo loads or if it fails. */}
+              {/* Underneath the photo, so it shows while the photo loads, if it fails,
+                  or when the trip has none. */}
               <Mountain
                 size={28}
                 strokeWidth={1.75}
                 color={trekCardColor.placeholder}
                 opacity={0.6}
               />
-              <Image
-                source={trip.image}
-                contentFit="cover"
-                style={StyleSheet.absoluteFill}
-              />
-              <View
-                className="absolute right-[16px] top-[16px] rounded-full bg-surface px-[16px] py-[6px]"
-                style={styles.pill}
-              >
-                <Text
-                  className={`font-poppins-semibold text-[10px] leading-[15px] ${DIFFICULTY_TEXT[trip.difficulty]}`}
+              {trip.image !== null && (
+                <Image
+                  source={trip.image}
+                  contentFit="cover"
+                  style={StyleSheet.absoluteFill}
+                />
+              )}
+              {trip.difficulty !== null && (
+                <View
+                  className="absolute right-[16px] top-[16px] rounded-full bg-surface px-[16px] py-[6px]"
+                  style={styles.pill}
                 >
-                  {difficulty}
-                </Text>
-              </View>
+                  <Text
+                    className={`font-poppins-semibold text-[10px] leading-[15px] ${DIFFICULTY_TEXT[trip.difficulty]}`}
+                  >
+                    {difficulty}
+                  </Text>
+                </View>
+              )}
             </View>
 
             <View className="gap-[12px] p-[18px]">
@@ -105,27 +118,31 @@ export function TrekCard({ trip }: TrekCardProps) {
                   </Text>
                 </View>
 
-                <View className="shrink-0 flex-row items-center gap-[6px]">
-                  <Mountain
-                    size={16}
-                    strokeWidth={2.2}
-                    color={trekCardColor.icon}
-                  />
-                  <Text className="font-poppins-medium text-[10px] leading-[15px] text-ink">
-                    {formatMetres(trip.maxAltitudeM)}
-                  </Text>
-                </View>
+                {trip.maxAltitudeM !== null && (
+                  <View className="shrink-0 flex-row items-center gap-[6px]">
+                    <Mountain
+                      size={16}
+                      strokeWidth={2.2}
+                      color={trekCardColor.icon}
+                    />
+                    <Text className="font-poppins-medium text-[10px] leading-[15px] text-ink">
+                      {formatMetres(trip.maxAltitudeM)}
+                    </Text>
+                  </View>
+                )}
 
-                <View className="shrink flex-row items-center gap-[6px]">
-                  <CalendarDays
-                    size={16}
-                    strokeWidth={2.2}
-                    color={trekCardColor.icon}
-                  />
-                  <Text className="shrink text-right font-poppins-medium text-[10px] leading-[15px] text-ink">
-                    {trip.season}
-                  </Text>
-                </View>
+                {trip.season !== null && (
+                  <View className="shrink flex-row items-center gap-[6px]">
+                    <CalendarDays
+                      size={16}
+                      strokeWidth={2.2}
+                      color={trekCardColor.icon}
+                    />
+                    <Text className="shrink text-right font-poppins-medium text-[10px] leading-[15px] text-ink">
+                      {trip.season}
+                    </Text>
+                  </View>
+                )}
               </View>
 
               <View className="items-center rounded-[16px] bg-brand py-[14px]">

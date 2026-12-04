@@ -24,6 +24,11 @@ export const trekCardColor = {
   placeholder: '#55685F',
 } as const;
 
+// ActivityIndicator takes a `color` prop too: the spinner while Explore's cards load.
+export const trekListColor = {
+  spinner: '#0C1B16',
+} as const;
+
 // The detail screen's stat, fact and back-button icons, and the photo placeholder.
 export const tripDetailColor = {
   icon: '#0C1B16',
@@ -77,6 +82,14 @@ export const forecastColor = {
 // The map screen's round control buttons: ink icons on white.
 export const mapControlColor = {
   icon: '#0C1B16',
+} as const;
+
+// The login and sign-up fields. Icons sit inside the input, and TextInput takes
+// placeholderTextColor as a prop rather than through className.
+export const authColor = {
+  fieldIcon: '#8A94A6',
+  placeholder: '#8A94A6',
+  eye: '#8A94A6',
 } as const;
 
 // The trivia game's icons, and the wash behind its explanation. The tick is ink on the
