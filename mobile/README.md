@@ -19,6 +19,7 @@ It is a separate app from the website in `frontend/`. Run every command below fr
 - `src/app/`: Expo Router routes (tabs, trek / hike / cultural tour pages, trivia)
 - `src/features/`: one folder per feature
   - `explore/`: trip cards, search box, filters
+  - `home/`: what each homepage section asks the backend for (no screen yet)
   - `trip-detail/`: detail page, packing list, altitude & safety, weather forecast
   - `trail-map/`: map, route data, elevation chart
   - `trivia/`: trivia hub and game

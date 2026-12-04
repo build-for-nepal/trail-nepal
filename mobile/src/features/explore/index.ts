@@ -4,6 +4,7 @@ export { SearchBar } from './components/SearchBar';
 export { TrekList } from './components/TrekList';
 export { TypeToggle } from './components/TypeToggle';
 export { toAppliedFilters } from './filters';
+export { toTrip } from './fromExperience';
 export { useTrekFilters } from './hooks/useTrekFilters';
 export { TRIPS } from './trips';
 export type { AppliedFilter, TrekFilters, Trip, TripType } from './types';
