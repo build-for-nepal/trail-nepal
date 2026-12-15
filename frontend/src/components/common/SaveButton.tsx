@@ -4,7 +4,7 @@ import { type MouseEvent, useState } from 'react';
 import { Heart } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { tripKey } from '@/lib/sharedTrip';
-import { MAX_DAYS, MIN_DAYS } from '@/lib/tripPreferences';
+import { MAX_DAYS, MIN_DAYS } from '@/features/plan-my-trip/preferences';
 import { useIsTripSaved } from '@/store/savedTripsStore';
 import { useAuthStore } from '@/store/authStore';
 import { useHeartPop } from '@/hooks/useHeartPop';

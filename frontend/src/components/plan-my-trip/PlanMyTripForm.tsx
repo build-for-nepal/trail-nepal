@@ -3,13 +3,17 @@
 import {
   Backpack,
   Calendar,
+  Check,
   ChevronDown,
   Footprints,
+  House,
   Landmark,
   Leaf,
   Loader2,
   Minus,
   Mountain,
+  PawPrint,
+  Palette,
   Plus,
   Sparkles,
   ArrowRight,
@@ -18,16 +22,19 @@ import {
 import { DropdownMenu as DropdownMenuPrimitive } from 'radix-ui';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
 import {
   DIFFICULTIES,
+  INTEREST_OPTIONS,
   MAX_DAYS,
   MIN_DAYS,
   MONTHS,
-  type TripExperience,
+  NOTE_MAX_LENGTH,
+  type TripInterest,
   type TripFieldErrors,
   type TripMonth,
   type TripPreferences,
-} from '@/lib/tripPreferences';
+} from '@/features/plan-my-trip/preferences';
 
 const MONTH_HINTS: Record<TripMonth, string> = {
   January: 'January brings clear skies and quiet trails across Nepal',
@@ -44,20 +51,17 @@ const MONTH_HINTS: Record<TripMonth, string> = {
   December: 'December is cold but clear in the lower regions',
 };
 
-type ExperienceOption = {
-  key: TripExperience;
-  label: string;
-  icon: LucideIcon;
+const INTEREST_ICONS: Record<TripInterest, LucideIcon> = {
+  mountains: Mountain,
+  culture: Landmark,
+  nature: Leaf,
+  villages: House,
+  trekking: Backpack,
+  hiking: Footprints,
+  wildlife: PawPrint,
+  'arts-crafts': Palette,
+  mix: Sparkles,
 };
-
-const EXPERIENCES: ExperienceOption[] = [
-  { key: 'trekking', label: 'Trekking', icon: Backpack },
-  { key: 'hiking', label: 'Hiking', icon: Footprints },
-  { key: 'culture', label: 'Culture', icon: Landmark },
-  { key: 'mountains', label: 'Mountains', icon: Mountain },
-  { key: 'quiet', label: 'Quiet Places', icon: Leaf },
-  { key: 'mix', label: 'Mix of all', icon: Sparkles },
-];
 
 type Props = {
   value: TripPreferences;
@@ -125,6 +129,20 @@ const PlanMyTripForm = ({
   const handleDaysInput = (event: React.ChangeEvent<HTMLInputElement>) => {
     const raw = event.target.value;
     onChange({ days: raw === '' ? null : Number(raw) });
+  };
+
+  // "Mix" means no interest constraint, so it excludes the specific options.
+  const toggleInterest = (key: TripInterest) => {
+    const selected = value.interests;
+    if (selected.includes(key)) {
+      onChange({ interests: selected.filter((item) => item !== key) });
+    } else if (key === 'mix') {
+      onChange({ interests: ['mix'] });
+    } else {
+      onChange({
+        interests: [...selected.filter((item) => item !== 'mix'), key],
+      });
+    }
   };
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
@@ -268,54 +286,54 @@ const PlanMyTripForm = ({
 
       <div className="my-7 h-px w-full bg-[#E3EAF4]" />
 
-      {/* Step 3 — experiences */}
+      {/* Step 3 — interests (multi-select) */}
       <div className="flex flex-col gap-3">
         <StepHeading
           step={3}
           label="What do you want to experience?"
-          helper="Choose the one that sounds like your kind of trip."
+          helper="Choose all that sound like your kind of trip."
         />
 
         <div
           role="group"
-          key={errors.experience ? invalidAttempts : 'valid'}
-          aria-label="Experience type"
+          key={errors.interests ? invalidAttempts : 'valid'}
+          aria-label="Interests"
           aria-describedby={
-            errors.experience ? 'pmt-experience-error' : undefined
+            errors.interests ? 'pmt-interests-error' : undefined
           }
           className={cn(
             'grid grid-cols-2 gap-2 sm:grid-cols-3',
-            errors.experience && 'animate-shake motion-reduce:animate-none',
+            errors.interests && 'animate-shake motion-reduce:animate-none',
           )}
         >
-          {EXPERIENCES.map(({ key, label, icon: Icon }) => {
-            const isSelected = value.experience === key;
+          {INTEREST_OPTIONS.map(({ key, label }) => {
+            const Icon = INTEREST_ICONS[key];
+            const isSelected = value.interests.includes(key);
             return (
               <button
                 key={key}
                 type="button"
                 aria-pressed={isSelected}
-                onClick={() => onChange({ experience: key })}
+                onClick={() => toggleInterest(key)}
                 className={cn(
-                  'flex h-[62px] flex-col items-center justify-center gap-1 rounded-xl border px-1 text-center transition-colors',
+                  'relative flex min-h-[62px] flex-col items-center justify-center gap-1 rounded-control border px-1 py-1.5 text-center transition-colors',
                   isSelected
-                    ? 'border-brand-primary bg-brand-primary/10'
-                    : 'border-[#DDE3EC] bg-white hover:border-[#c7d1e0]',
+                    ? 'border-tint-line bg-tint text-tint-ink'
+                    : 'border-line bg-surface text-ink hover:border-[#c7d1e0]',
                 )}
               >
-                <Icon
-                  className={cn(
-                    'size-[18px]',
-                    isSelected ? 'text-brand-primary' : 'text-[#272922]',
-                  )}
-                  strokeWidth={1.9}
-                />
+                {isSelected && (
+                  <Check
+                    className="absolute right-1.5 top-1.5 size-3"
+                    strokeWidth={3}
+                    aria-hidden
+                  />
+                )}
+                <Icon className="size-[18px]" strokeWidth={1.9} />
                 <span
                   className={cn(
-                    'font-poppins text-[10.5px] leading-tight',
-                    isSelected
-                      ? 'font-semibold text-brand-primary'
-                      : 'font-medium text-[#40453b]',
+                    'font-poppins text-caption leading-tight',
+                    isSelected ? 'font-semibold' : 'font-medium',
                   )}
                 >
                   {label}
@@ -324,7 +342,7 @@ const PlanMyTripForm = ({
             );
           })}
         </div>
-        <FieldError id="pmt-experience-error" message={errors.experience} />
+        <FieldError id="pmt-interests-error" message={errors.interests} />
       </div>
 
       <div className="my-7 h-px w-full bg-[#E3EAF4]" />
@@ -370,6 +388,29 @@ const PlanMyTripForm = ({
           })}
         </div>
         <FieldError id="pmt-difficulty-error" message={errors.difficulty} />
+      </div>
+
+      <div className="my-7 h-px w-full bg-[#E3EAF4]" />
+
+      {/* Step 5 — note (stored with a saved plan, not used to rank) */}
+      <div className="flex flex-col gap-3">
+        <StepHeading
+          step={5}
+          label="Anything else we should know?"
+          helper="Optional. Saved with your plan."
+        />
+        <Textarea
+          value={value.note}
+          onChange={(event) => onChange({ note: event.target.value })}
+          maxLength={NOTE_MAX_LENGTH}
+          rows={3}
+          aria-label="Note"
+          aria-invalid={Boolean(errors.note)}
+          aria-describedby={errors.note ? 'pmt-note-error' : undefined}
+          placeholder="e.g. travelling with kids, or avoiding crowds"
+          className="rounded-control border-line bg-surface font-poppins text-body text-ink"
+        />
+        <FieldError id="pmt-note-error" message={errors.note} />
       </div>
 
       <div className="my-7 h-px w-full bg-[#E3EAF4]" />

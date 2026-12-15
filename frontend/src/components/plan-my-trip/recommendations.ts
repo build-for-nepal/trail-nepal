@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { TRAILS } from '@/static/trek';
 import type { Trek } from '@/types/trek';
 import { TRIP_OPTIONS } from './tripOptions';
-import type { RecommendationRequest } from '@/lib/tripPreferences';
+import type { RecommendationRequest } from '@/features/plan-my-trip/preferences';
 import { logEnv } from '@/lib/envLog';
 
 /**

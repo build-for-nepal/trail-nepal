@@ -26,7 +26,7 @@ import {
   validatePreferences,
   type TripFieldErrors,
   type TripPreferences,
-} from '@/lib/tripPreferences';
+} from '@/features/plan-my-trip/preferences';
 import { stashPlan, takePlan } from '@/lib/pendingSave';
 
 type Status = 'idle' | 'loading' | 'success' | 'error';

@@ -1,6 +1,6 @@
 import { TRAILS } from '@/static/trek';
 import type { Trek } from '@/types/trek';
-import { MAX_DAYS, MIN_DAYS } from '@/lib/tripPreferences';
+import { MAX_DAYS, MIN_DAYS } from '@/features/plan-my-trip/preferences';
 
 export const SHARED_TRIP_PATH = '/shared-trip/';
 

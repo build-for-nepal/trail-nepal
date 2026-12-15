@@ -15,14 +15,34 @@ export const MONTHS = [
   'December',
 ] as const;
 
-export const EXPERIENCE_KEYS = [
-  'trekking',
-  'hiking',
-  'culture',
-  'mountains',
-  'quiet',
-  'mix',
+/**
+ * Interest options and the tags they match (`interest` or `activity`), from
+ * docs/plan-my-trip-plan.md §3.1. "Mix" has no tags: no interest constraint.
+ * There is no "quiet" option: no trip is tagged for it.
+ */
+export const INTEREST_OPTIONS = [
+  { key: 'mountains', label: 'Mountains', tags: ['mountains'] },
+  {
+    key: 'culture',
+    label: 'Culture',
+    tags: ['culture', 'heritage', 'history', 'monasteries'],
+  },
+  { key: 'nature', label: 'Nature', tags: ['nature'] },
+  {
+    key: 'villages',
+    label: 'Villages and local life',
+    tags: ['villages', 'local-life'],
+  },
+  { key: 'trekking', label: 'Trekking', tags: ['trekking'] },
+  { key: 'hiking', label: 'Hiking', tags: ['hiking'] },
+  { key: 'wildlife', label: 'Wildlife', tags: ['wildlife'] },
+  { key: 'arts-crafts', label: 'Arts and crafts', tags: ['arts-crafts'] },
+  { key: 'mix', label: 'Mix', tags: [] },
 ] as const;
+
+export const INTEREST_KEYS = INTEREST_OPTIONS.map((option) => option.key);
+
+export const NOTE_MAX_LENGTH = 500;
 
 export const DIFFICULTIES = ['Easy', 'Moderate', 'Challenging'] as const;
 
@@ -30,22 +50,25 @@ export const MIN_DAYS = 1;
 export const MAX_DAYS = 30;
 
 export type TripMonth = (typeof MONTHS)[number];
-export type TripExperience = (typeof EXPERIENCE_KEYS)[number];
+export type TripInterest = (typeof INTEREST_OPTIONS)[number]['key'];
 export type TripDifficulty = (typeof DIFFICULTIES)[number];
 
 /** What the form holds while the traveller is still filling it in. */
 export interface TripPreferences {
   month: TripMonth;
   days: number | null;
-  experience: TripExperience | null;
+  interests: TripInterest[];
   difficulty: TripDifficulty | null;
+  /** Stored with a saved plan; not read by the rules. */
+  note: string;
 }
 
 export const DEFAULT_PREFERENCES: TripPreferences = {
   month: 'October',
   days: 3,
-  experience: null,
+  interests: [],
   difficulty: null,
+  note: '',
 };
 
 /**
@@ -59,21 +82,29 @@ export const tripPreferencesSchema = z.object({
     .int('Days must be a whole number.')
     .min(MIN_DAYS, `Choose at least ${MIN_DAYS} day.`)
     .max(MAX_DAYS, `Trips can be up to ${MAX_DAYS} days.`),
-  experience: z.enum(EXPERIENCE_KEYS, {
-    error: 'Choose the kind of experience you want.',
-  }),
+  interests: z
+    .array(z.enum(INTEREST_KEYS))
+    .min(1, 'Choose at least one thing you want to experience.'),
   difficulty: z.enum(DIFFICULTIES, {
     error: 'Choose how challenging the trip should feel.',
   }),
+  note: z
+    .string()
+    .max(NOTE_MAX_LENGTH, `Keep the note under ${NOTE_MAX_LENGTH} characters.`),
 });
 
+/** Body of POST /api/recommendations: {month, days, interests[], difficulty, note?}. */
 export const recommendationRequestSchema = tripPreferencesSchema.transform(
-  (value) => ({
-    month: MONTHS.indexOf(value.month) + 1,
-    days: value.days,
-    experience: value.experience,
-    difficulty: value.difficulty.toLowerCase() as Lowercase<TripDifficulty>,
-  }),
+  (value) => {
+    const note = value.note.trim();
+    return {
+      month: MONTHS.indexOf(value.month) + 1,
+      days: value.days,
+      interests: value.interests,
+      difficulty: value.difficulty.toLowerCase() as Lowercase<TripDifficulty>,
+      ...(note ? { note } : {}),
+    };
+  },
 );
 
 export type RecommendationRequest = z.output<
