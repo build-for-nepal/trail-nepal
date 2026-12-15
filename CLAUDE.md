@@ -21,6 +21,14 @@ repo-level context it lacks.
   panel today (`frontend/src/app/admin-panel/**`,
   `frontend/src/components/admin/**`), not the public site.
 
+## Design system
+
+- [`docs/design/trails-design-system.md`](docs/design/trails-design-system.md) —
+  tokens, component rules and contrast for Plan My Trip first, then the rest of
+  the public site. Target look: `docs/design/plan-my-trip-reference.png`. Read it
+  before touching `frontend/src/components/plan-my-trip/**`. The admin panel
+  keeps its own rules (above).
+
 ## Verify (run from `frontend/`)
 
     npm run typecheck && npx eslint <changed files> && npm run build
