@@ -21,9 +21,8 @@ import { cn } from '@/lib/utils';
 import { removeTripWithFeedback } from '@/lib/trips';
 import { ShareTripModal } from '@/components/common/ShareTripModal';
 import { MatchRow } from '@/components/plan-my-trip/MatchCards';
-import { getCategory } from '@/components/plan-my-trip/tripOptions';
 import { buildShareUrl } from '@/lib/sharedTrip';
-import { trailHref } from '@/lib/trail';
+import { getCategory, trailHref } from '@/lib/trail';
 import type { TrailPins } from '@/lib/savedTripPins';
 import { TRAILS } from '@/static/trek';
 import {

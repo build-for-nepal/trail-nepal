@@ -21,9 +21,8 @@ import {
   Mountain,
   Share2,
 } from 'lucide-react';
-import { trailHref } from '@/lib/trail';
+import { getCategory, trailHref } from '@/lib/trail';
 import type { Trek } from '@/types/trek';
-import { getCategory } from './tripOptions';
 
 /**
  * Shared duration, altitude, season and optional price information.

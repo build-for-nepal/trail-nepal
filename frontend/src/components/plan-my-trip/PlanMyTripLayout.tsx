@@ -10,9 +10,13 @@ import PlanMyTripLoading from './PlanMyTripLoading';
 import PlanMyTripWelcome from './PlanMyTripWelcome';
 import {
   fetchRecommendations,
+  optionTrails,
   RecommendationError,
-  type TripOption,
-} from './recommendations';
+} from '@/features/plan-my-trip/api';
+import type {
+  PlanOption,
+  RecommendationSource,
+} from '@/features/plan-my-trip/types';
 import {
   AlternativeCard,
   MatchCard,
@@ -34,7 +38,8 @@ type Status = 'idle' | 'loading' | 'success' | 'error';
 /** The in-progress plan, kept across a detour to the login page. */
 interface PlanSnapshot {
   preferences: TripPreferences;
-  options: TripOption[];
+  options: PlanOption[];
+  source?: RecommendationSource;
   month?: string;
 }
 
@@ -74,7 +79,8 @@ const PlanMyTripLayout = () => {
   // Counts failed submits so the form can shake again on each one.
   const [invalidAttempts, setInvalidAttempts] = useState(0);
   const [status, setStatus] = useState<Status>('idle');
-  const [options, setOptions] = useState<TripOption[]>([]);
+  const [options, setOptions] = useState<PlanOption[]>([]);
+  const [source, setSource] = useState<RecommendationSource>('live');
   // Month the shown results were searched for (the form may change afterwards).
   const [searchedMonth, setSearchedMonth] = useState<string>();
   const [errorMessage, setErrorMessage] = useState('');
@@ -126,8 +132,8 @@ const PlanMyTripLayout = () => {
   };
 
   const stashCurrentPlan = useCallback(
-    () => stashPlan({ preferences, options, month: searchedMonth }),
-    [preferences, options, searchedMonth],
+    () => stashPlan({ preferences, options, source, month: searchedMonth }),
+    [preferences, options, source, searchedMonth],
   );
 
   // Coming back from login: put the form and results back as they were.
@@ -139,6 +145,7 @@ const PlanMyTripLayout = () => {
     setTimeout(() => {
       setPreferences(plan.preferences);
       setOptions(plan.options);
+      setSource(plan.source ?? 'live');
       setSearchedMonth(plan.month);
       setStatus(plan.options.length > 0 ? 'success' : 'idle');
     }, 0);
@@ -169,7 +176,8 @@ const PlanMyTripLayout = () => {
         result.request,
         controller.signal,
       );
-      setOptions(next);
+      setOptions(next.options);
+      setSource(next.source);
       setSearchedMonth(preferences.month);
       setStatus('success');
     } catch (error) {
@@ -199,7 +207,15 @@ const PlanMyTripLayout = () => {
     />
   );
 
-  const [strongest, ...otherOptions] = options;
+  // The cards still render trips; they move onto the doc in the next step.
+  const resolved = options.map((option) => ({
+    ...option,
+    totalDays: option.doc.totalDays,
+    trails: optionTrails(option),
+  }));
+  const [strongest, ...otherOptions] = resolved.filter(
+    (option) => option.trails.length > 0,
+  );
   const matchCount = strongest?.trails.length ?? 0;
 
   /*
@@ -269,6 +285,16 @@ const PlanMyTripLayout = () => {
                     difficulty, here are the experiences that fit you best.
                   </p>
                 </header>
+
+                {source === 'sample' && (
+                  <p
+                    role="status"
+                    className="mb-4 rounded-xl bg-white px-4 py-3 text-sm text-gray-700 shadow-sm"
+                  >
+                    This is a sample plan. Live plans need the Trails server,
+                    which isn&apos;t connected here.
+                  </p>
+                )}
 
                 {matchCount > 0 ? (
                   <>

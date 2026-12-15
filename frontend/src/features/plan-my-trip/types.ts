@@ -62,3 +62,23 @@ export interface ItineraryDoc {
   segments: Segment[];
   match?: MatchBreakdown;
 }
+
+/** One ranked plan from POST /api/recommendations (§5). */
+export interface PlanOption {
+  rank: number;
+  /** 0-100. Absent on sample plans: nothing was scored. */
+  percent?: number;
+  criteria: MatchCriterion[];
+  why: string[];
+  misses: string[];
+  nearMisses: string[];
+  doc: ItineraryDoc;
+}
+
+/** `sample` = the labelled fixture shown when no backend is configured. */
+export type RecommendationSource = 'live' | 'sample';
+
+export interface RecommendationResult {
+  source: RecommendationSource;
+  options: PlanOption[];
+}

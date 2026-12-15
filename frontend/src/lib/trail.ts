@@ -40,3 +40,10 @@ export function trailHref(card: Trek): string {
   if (isCraft(card)) return `/arts-crafts/${card.id}`;
   return `/treks/${card.id}`;
 }
+
+/** Display category of a trail card: Cultural, Hiking or Trekking. */
+export function getCategory(trek: Trek): string {
+  if (isCultural(trek)) return 'Cultural';
+  if (isHike(trek)) return 'Hiking';
+  return 'Trekking';
+}
