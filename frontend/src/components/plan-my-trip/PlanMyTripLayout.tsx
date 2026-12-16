@@ -16,6 +16,7 @@ import type {
   PlanOption,
   RecommendationSource,
 } from '@/features/plan-my-trip/types';
+import { ItineraryEditor } from '@/features/plan-my-trip/ItineraryEditor';
 import { TripActions } from './MatchCards';
 import { OptionCard, optionTrailIds } from '@/features/plan-my-trip/OptionCard';
 import { Button } from '@/components/ui/button';
@@ -79,6 +80,8 @@ const PlanMyTripLayout = () => {
   const [searchedMonth, setSearchedMonth] = useState<string>();
   const [errorMessage, setErrorMessage] = useState('');
   const [filtersOpen, setFiltersOpen] = useState(false);
+  // The option open in the day editor; it replaces the page body.
+  const [editing, setEditing] = useState<PlanOption | null>(null);
   const isDesktop = useMediaQuery('(min-width: 1024px)');
   const abortRef = useRef<AbortController | null>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
@@ -207,125 +210,140 @@ const PlanMyTripLayout = () => {
   return (
     <div className="min-h-screen w-full bg-[#EBF0F8] pb-20 pt-[88px]">
       <div className="mx-auto w-full max-w-[1600px] px-4 pt-6 md:px-8 lg:px-12">
-        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(290px,0.43fr)_minmax(0,1fr)] xl:grid-cols-[320px_minmax(0,1fr)] 2xl:grid-cols-[400px_minmax(0,1fr)]">
-          {/* Left: trip preference form (a slide-in panel on small screens) */}
-          {filtersInPanel ? (
-            <>
-              <button
-                type="button"
-                onClick={() => setFiltersOpen(true)}
-                className="sticky top-[96px] z-20 flex w-fit items-center gap-2 rounded-full bg-white px-4 py-2.5 font-poppins text-sm font-medium text-[#272922] shadow-md"
-              >
-                <SlidersHorizontal className="size-4" />
-                Filters
-              </button>
-
-              <Sheet open={filtersOpen} onOpenChange={setFiltersOpen}>
-                <SheetContent
-                  side="left"
-                  aria-describedby={undefined}
-                  className="plan-scrollbar w-[88vw] max-w-[380px] overflow-y-auto rounded-r-2xl border-none p-0"
+        {editing ? (
+          <ItineraryEditor
+            key={editing.rank}
+            initial={editing.doc}
+            onBack={() => setEditing(null)}
+          />
+        ) : (
+          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(290px,0.43fr)_minmax(0,1fr)] xl:grid-cols-[320px_minmax(0,1fr)] 2xl:grid-cols-[400px_minmax(0,1fr)]">
+            {/* Left: trip preference form (a slide-in panel on small screens) */}
+            {filtersInPanel ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setFiltersOpen(true)}
+                  className="sticky top-[96px] z-20 flex w-fit items-center gap-2 rounded-full bg-white px-4 py-2.5 font-poppins text-sm font-medium text-[#272922] shadow-md"
                 >
-                  <SheetTitle className="sr-only">Plan a new trip</SheetTitle>
-                  <div ref={formRef} className="[&>form]:pt-16">
-                    {form}
-                  </div>
-                </SheetContent>
-              </Sheet>
-            </>
-          ) : (
-            <aside
-              ref={formRef}
-              className="plan-scrollbar rounded-2xl bg-white lg:sticky lg:top-24 lg:max-h-[calc(100vh-112px)] lg:overflow-y-auto"
-            >
-              {form}
-            </aside>
-          )}
+                  <SlidersHorizontal className="size-4" />
+                  Filters
+                </button>
 
-          {/* Right: welcome screen, trail loader, or matching results */}
-          <div
-            ref={resultsRef}
-            className="min-w-0 scroll-mt-24"
-            aria-live="polite"
-          >
-            {status === 'loading' ? (
-              <PlanMyTripLoading />
-            ) : status === 'error' ? (
-              <PlanMyTripError message={errorMessage} onRetry={handleSubmit} />
-            ) : status === 'success' ? (
-              <section className="min-w-0 animate-rise motion-reduce:animate-fade">
-                <header className="mb-5">
-                  <h1 className="font-fraunces text-2xl font-bold text-[#252820]">
-                    Your trip, matched to you.
-                  </h1>
-
-                  <p className="mt-1 text-sm leading-relaxed text-gray-600">
-                    Based on your travel month, time, interests, and preferred
-                    difficulty, here are the experiences that fit you best.
-                  </p>
-                </header>
-
-                {source === 'sample' && (
-                  <p
-                    role="status"
-                    className="mb-4 rounded-xl bg-white px-4 py-3 text-sm text-gray-700 shadow-sm"
+                <Sheet open={filtersOpen} onOpenChange={setFiltersOpen}>
+                  <SheetContent
+                    side="left"
+                    aria-describedby={undefined}
+                    className="plan-scrollbar w-[88vw] max-w-[380px] overflow-y-auto rounded-r-2xl border-none p-0"
                   >
-                    This is a sample plan. Live plans need the Trails server,
-                    which isn&apos;t connected here.
-                  </p>
-                )}
-
-                {shown.length > 0 ? (
-                  <div className="flex flex-col gap-5">
-                    {shown.map((option) => (
-                      <OptionCard
-                        key={option.rank}
-                        option={option}
-                        live={source === 'live'}
-                        actions={
-                          <TripActions
-                            trailIds={optionTrailIds(option)}
-                            totalDays={option.doc.totalDays}
-                            month={searchedMonth}
-                            onBeforeLogin={stashCurrentPlan}
-                          />
-                        }
-                      />
-                    ))}
-                  </div>
-                ) : (
-                  <section className="rounded-2xl bg-white p-8 text-center">
-                    <Sparkles size={28} className="mx-auto text-[#719900]" />
-
-                    <h2 className="mt-3 font-fraunces text-xl font-bold text-gray-900">
-                      Let&apos;s try a different combination.
-                    </h2>
-
-                    <p className="mx-auto mt-2 max-w-md text-sm text-gray-600">
-                      We couldn&apos;t find a suitable match for these
-                      preferences. Try adjusting your travel dates, duration, or
-                      difficulty.
-                    </p>
-
-                    <Button
-                      type="button"
-                      variant="neutral"
-                      size="md"
-                      className="mt-5"
-                      onClick={() => setStatus('idle')}
-                    >
-                      Change preferences
-                    </Button>
-                  </section>
-                )}
-              </section>
+                    <SheetTitle className="sr-only">Plan a new trip</SheetTitle>
+                    <div ref={formRef} className="[&>form]:pt-16">
+                      {form}
+                    </div>
+                  </SheetContent>
+                </Sheet>
+              </>
             ) : (
-              <div className="min-w-0">
-                <PlanMyTripWelcome />
-              </div>
+              <aside
+                ref={formRef}
+                className="plan-scrollbar rounded-2xl bg-white lg:sticky lg:top-24 lg:max-h-[calc(100vh-112px)] lg:overflow-y-auto"
+              >
+                {form}
+              </aside>
             )}
+
+            {/* Right: welcome screen, trail loader, or matching results */}
+            <div
+              ref={resultsRef}
+              className="min-w-0 scroll-mt-24"
+              aria-live="polite"
+            >
+              {status === 'loading' ? (
+                <PlanMyTripLoading />
+              ) : status === 'error' ? (
+                <PlanMyTripError
+                  message={errorMessage}
+                  onRetry={handleSubmit}
+                />
+              ) : status === 'success' ? (
+                <section className="min-w-0 animate-rise motion-reduce:animate-fade">
+                  <header className="mb-5">
+                    <h1 className="font-fraunces text-2xl font-bold text-[#252820]">
+                      Your trip, matched to you.
+                    </h1>
+
+                    <p className="mt-1 text-sm leading-relaxed text-gray-600">
+                      Based on your travel month, time, interests, and preferred
+                      difficulty, here are the experiences that fit you best.
+                    </p>
+                  </header>
+
+                  {source === 'sample' && (
+                    <p
+                      role="status"
+                      className="mb-4 rounded-xl bg-white px-4 py-3 text-sm text-gray-700 shadow-sm"
+                    >
+                      This is a sample plan. Live plans need the Trails server,
+                      which isn&apos;t connected here.
+                    </p>
+                  )}
+
+                  {shown.length > 0 ? (
+                    <div className="flex flex-col gap-5">
+                      {shown.map((option) => (
+                        <OptionCard
+                          key={option.rank}
+                          option={option}
+                          live={source === 'live'}
+                          onPlan={() => {
+                            setEditing(option);
+                            window.scrollTo({ top: 0 });
+                          }}
+                          actions={
+                            <TripActions
+                              trailIds={optionTrailIds(option)}
+                              totalDays={option.doc.totalDays}
+                              month={searchedMonth}
+                              onBeforeLogin={stashCurrentPlan}
+                            />
+                          }
+                        />
+                      ))}
+                    </div>
+                  ) : (
+                    <section className="rounded-2xl bg-white p-8 text-center">
+                      <Sparkles size={28} className="mx-auto text-[#719900]" />
+
+                      <h2 className="mt-3 font-fraunces text-xl font-bold text-gray-900">
+                        Let&apos;s try a different combination.
+                      </h2>
+
+                      <p className="mx-auto mt-2 max-w-md text-sm text-gray-600">
+                        We couldn&apos;t find a suitable match for these
+                        preferences. Try adjusting your travel dates, duration,
+                        or difficulty.
+                      </p>
+
+                      <Button
+                        type="button"
+                        variant="neutral"
+                        size="md"
+                        className="mt-5"
+                        onClick={() => setStatus('idle')}
+                      >
+                        Change preferences
+                      </Button>
+                    </section>
+                  )}
+                </section>
+              ) : (
+                <div className="min-w-0">
+                  <PlanMyTripWelcome />
+                </div>
+              )}
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );

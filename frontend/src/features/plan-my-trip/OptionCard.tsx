@@ -3,6 +3,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Check, TriangleAlert } from 'lucide-react';
 
+import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { trailHref } from '@/lib/trail';
 import { TRAILS } from '@/static/trek';
@@ -100,11 +101,14 @@ export function OptionCard({
   option,
   live,
   actions,
+  onPlan,
 }: {
   option: PlanOption;
   live: boolean;
   /** Save and share controls, owned by the page. */
   actions: ReactNode;
+  /** Opens the day editor. Offered on Option 1 only. */
+  onPlan?: () => void;
 }) {
   const isBest = option.rank === 1;
   const blocks = option.doc.segments.filter(
@@ -232,7 +236,14 @@ export function OptionCard({
         </div>
       )}
 
-      <div className="mt-5 border-t border-line-subtle pt-4">{actions}</div>
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line-subtle pt-4">
+        {actions}
+        {isBest && onPlan && (
+          <Button type="button" variant="brand" size="md" onClick={onPlan}>
+            Plan day by day
+          </Button>
+        )}
+      </div>
     </article>
   );
 }
