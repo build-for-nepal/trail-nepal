@@ -1,25 +1,28 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Image from 'next/image';
 import { cn } from '@/lib/utils';
-
-/** What the search is doing, in order. The last one holds until results land. */
-const STEPS = [
-  'Scanning trails…',
-  'Matching your fitness level…',
-  'Checking the season…',
-  'Planning rest days…',
-  'Almost there…',
-];
+import {
+  loadingSteps,
+  type PeakuRequest,
+} from '@/features/plan-my-trip/peakuCopy';
 
 const STEP_MS = 2200;
 
-const PlanMyTripLoading = ({ className }: { className?: string }) => {
+const PlanMyTripLoading = ({
+  request,
+  className,
+}: {
+  request: PeakuRequest;
+  className?: string;
+}) => {
+  const steps = loadingSteps(request);
   const [step, setStep] = useState(0);
 
   useEffect(() => {
     const timer = setInterval(
-      () => setStep((current) => Math.min(current + 1, STEPS.length - 1)),
+      () => setStep((current) => Math.min(current + 1, 2)),
       STEP_MS,
     );
     return () => clearInterval(timer);
@@ -33,56 +36,18 @@ const PlanMyTripLoading = ({ className }: { className?: string }) => {
         className,
       )}
     >
-      <svg
-        viewBox="0 0 260 110"
-        className="w-[240px] max-w-full"
-        fill="none"
-        aria-hidden="true"
-      >
-        {/* Dotted trail that slowly marches toward the flag */}
-        <path
-          className="pmt-loader-trail"
-          d="M14 84 C 54 84, 56 42, 96 42 S 140 84, 180 84 S 216 46, 238 58"
-          stroke="#CFD9E6"
-          strokeWidth="4"
-          strokeLinecap="round"
-          strokeDasharray="2 13"
-        />
-
-        {/* Trailhead */}
-        <circle cx="14" cy="84" r="4.5" fill="#8DC63F" />
-
-        {/* Peaku walking the trail, hopping as they go */}
-        <g className="pmt-loader-walker">
-          <g className="pmt-loader-hiker">
-            <circle
-              className="pmt-loader-pulse"
-              cx="0"
-              cy="0"
-              r="6"
-              fill="#8DC63F"
-            />
-            <circle cx="0" cy="0" r="5" fill="#8DC63F" />
-            <circle cx="0" cy="0" r="2" fill="#ffffff" />
-          </g>
-        </g>
-
-        {/* Destination flag */}
-        <g transform="translate(238 58)">
-          <path
-            d="M0 0 V -24"
-            stroke="#272922"
-            strokeWidth="2.6"
-            strokeLinecap="round"
-          />
-          <path d="M1 -23 L16 -17.5 L1 -12 Z" fill="#8DC63F" />
-          <circle cx="0" cy="0" r="2.2" fill="#272922" />
-        </g>
-      </svg>
+      <Image
+        src="/images/mascot/peaku binoculars.png"
+        alt="Peaku mascot looking through binoculars"
+        width={273}
+        height={250}
+        priority
+        className="h-auto w-[200px] max-w-full"
+      />
 
       <div>
         <p className="font-fraunces text-lg font-semibold text-[#272922]">
-          Finding your perfect trail
+          Finding your plans
         </p>
         {/* Screen readers get the heading once; the cycling text is visual. */}
         <p
@@ -90,7 +55,7 @@ const PlanMyTripLoading = ({ className }: { className?: string }) => {
           aria-hidden="true"
           className="mt-1 h-5 animate-fade font-poppins text-sm text-[#606359]"
         >
-          {STEPS[step]}
+          {steps[step]}
         </p>
       </div>
 

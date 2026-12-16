@@ -3,11 +3,11 @@ import Link from 'next/link';
 import {
   Leaf,
   Landmark,
-  PersonStanding,
   type LucideIcon,
   Sparkle,
 } from 'lucide-react';
 import mascotMap from '@/assets/trivia/mascot_map.png';
+import { welcomeLine } from '@/features/plan-my-trip/peakuCopy';
 
 type Feature = {
   icon: LucideIcon;
@@ -36,9 +36,7 @@ const PlanMyTripWelcome = () => {
           explore Nepal
         </h2>
         <p className="max-w-[600px] font-poppins text-base leading-relaxed text-[#606359]">
-          Answer a few simple questions and we&apos;ll show you handpicked
-          treks, hikes and cultural experiences that match your time and
-          interests.
+          {welcomeLine()}
         </p>
       </div>
 

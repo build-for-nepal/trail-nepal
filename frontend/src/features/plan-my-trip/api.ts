@@ -45,7 +45,37 @@ const optionSchema = z.object({
 
 const responseSchema = z.object({ options: z.array(optionSchema) });
 
-export class RecommendationError extends Error {}
+/**
+ * `message` is plain wording; `detail` is what actually went wrong (the
+ * server's own message, the status, or the network error). It is for the
+ * browser console only and is never shown on screen.
+ */
+export class RecommendationError extends Error {
+  readonly detail: string;
+
+  constructor(message: string, detail: string = message) {
+    super(message);
+    this.detail = detail;
+  }
+}
+
+/** The server's error message when the body has one, else its status. */
+async function describeFailure(response: Response): Promise<string> {
+  const status = `HTTP ${response.status}${response.statusText ? ` ${response.statusText}` : ''}`;
+  const body: unknown = await response.json().catch(() => null);
+  const error =
+    body && typeof body === 'object'
+      ? (body as { error?: unknown; message?: unknown })
+      : null;
+  const nested =
+    error?.error && typeof error.error === 'object'
+      ? (error.error as { message?: unknown }).message
+      : error?.error;
+  const text = [nested, error?.message].find(
+    (value): value is string => typeof value === 'string' && value !== '',
+  );
+  return text ? `${status}: ${text}` : status;
+}
 
 /** `data` of the `{ success, data }` envelope, or the bare body. */
 function unwrap(body: unknown): unknown {
@@ -89,16 +119,18 @@ export async function fetchRecommendations(
         signal,
       },
     );
-  } catch {
+  } catch (error) {
     if (signal?.aborted) throw signal.reason;
     throw new RecommendationError(
       'I can’t reach Trails Nepal right now. Your choices are kept.',
+      error instanceof Error ? error.message : String(error),
     );
   }
 
   if (!response.ok) {
     throw new RecommendationError(
       'Something went wrong while finding your trip. Please try again.',
+      await describeFailure(response),
     );
   }
 
@@ -108,6 +140,7 @@ export async function fetchRecommendations(
   if (!parsed.success) {
     throw new RecommendationError(
       'We received an unexpected response. Please try again.',
+      `Response did not match the expected shape: ${parsed.error.message}`,
     );
   }
 

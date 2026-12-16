@@ -1,7 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { SlidersHorizontal, Sparkles, TriangleAlert } from 'lucide-react';
+import Image from 'next/image';
+import { SlidersHorizontal } from 'lucide-react';
 
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
@@ -12,6 +13,12 @@ import {
   fetchRecommendations,
   RecommendationError,
 } from '@/features/plan-my-trip/api';
+import {
+  emptyLine,
+  errorLine,
+  peakuNotes,
+  sampleLine,
+} from '@/features/plan-my-trip/peakuCopy';
 import type {
   PlanOption,
   RecommendationSource,
@@ -38,34 +45,44 @@ interface PlanSnapshot {
   month?: string;
 }
 
-const PlanMyTripError = ({
-  message,
-  onRetry,
-}: {
-  message: string;
-  onRetry: () => void;
-}) => (
+const PlanMyTripError = ({ onRetry }: { onRetry: () => void }) => (
   <section
     role="alert"
-    className="rounded-2xl bg-white p-8 text-center shadow-sm"
+    className="flex flex-col items-center gap-4 rounded-panel border border-error-line bg-error-surface p-8 text-center"
   >
-    <TriangleAlert size={28} className="mx-auto text-red-500" />
-
-    <h2 className="mt-3 font-fraunces text-xl font-bold text-gray-900">
-      We couldn&apos;t find your trip.
-    </h2>
-
-    <p className="mx-auto mt-2 max-w-md text-sm text-gray-600">{message}</p>
-
-    <button
-      type="button"
-      onClick={onRetry}
-      className="mt-5 rounded-full bg-[#82B300] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#6F9900]"
-    >
+    <Image
+      src="/images/mascot/peaku welcome.png"
+      alt="Peaku mascot waving"
+      width={273}
+      height={250}
+      className="h-auto w-[160px] max-w-full"
+    />
+    <p className="max-w-md text-body text-ink">{errorLine()}</p>
+    <Button type="button" variant="brand" size="md" onClick={onRetry}>
       Try again
-    </button>
+    </Button>
   </section>
 );
+
+/** Rule-based notes under the filters. Text only: the screen's one Peaku image sits elsewhere. */
+const PeakuNotes = ({ notes }: { notes: string[] }) => {
+  if (notes.length === 0) return null;
+  return (
+    <section
+      aria-label="Peaku notes"
+      className="border-t border-line-subtle px-6 pb-8 pt-6"
+    >
+      <h3 className="font-fraunces text-h3 text-ink">Peaku notes</h3>
+      <ul className="mt-2 space-y-2">
+        {notes.map((note) => (
+          <li key={note} className="font-poppins text-body text-ink-muted">
+            {note}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+};
 
 const PlanMyTripLayout = () => {
   const [preferences, setPreferences] =
@@ -78,7 +95,9 @@ const PlanMyTripLayout = () => {
   const [source, setSource] = useState<RecommendationSource>('live');
   // Month the shown results were searched for (the form may change afterwards).
   const [searchedMonth, setSearchedMonth] = useState<string>();
-  const [errorMessage, setErrorMessage] = useState('');
+  // What the shown results were searched for; the form may change afterwards.
+  const [searched, setSearched] =
+    useState<TripPreferences>(DEFAULT_PREFERENCES);
   const [filtersOpen, setFiltersOpen] = useState(false);
   // The option open in the day editor; it replaces the page body.
   const [editing, setEditing] = useState<PlanOption | null>(null);
@@ -144,6 +163,7 @@ const PlanMyTripLayout = () => {
       setOptions(plan.options);
       setSource(plan.source ?? 'live');
       setSearchedMonth(plan.month);
+      setSearched(plan.preferences);
       setStatus(plan.options.length > 0 ? 'success' : 'idle');
     }, 0);
   }, []);
@@ -176,13 +196,14 @@ const PlanMyTripLayout = () => {
       setOptions(next.options);
       setSource(next.source);
       setSearchedMonth(preferences.month);
+      setSearched(preferences);
       setStatus('success');
     } catch (error) {
       if (controller.signal.aborted) return;
-      setErrorMessage(
-        error instanceof RecommendationError
-          ? error.message
-          : 'Something went wrong while finding your trip. Please try again.',
+      // The card keeps the fixed Peaku line; the real reason goes to the console.
+      console.error(
+        '[plan-my-trip] recommendation request failed:',
+        error instanceof RecommendationError ? error.detail : error,
       );
       setStatus('error');
     }
@@ -206,6 +227,7 @@ const PlanMyTripLayout = () => {
 
   // Only plans with at least one block can be shown as a card.
   const shown = options.filter((option) => optionTrailIds(option).length > 0);
+  const notes = status === 'success' ? peakuNotes(searched, shown) : [];
 
   return (
     <div className="min-h-screen w-full bg-[#EBF0F8] pb-20 pt-[88px]">
@@ -239,6 +261,7 @@ const PlanMyTripLayout = () => {
                     <SheetTitle className="sr-only">Plan a new trip</SheetTitle>
                     <div ref={formRef} className="[&>form]:pt-16">
                       {form}
+                      <PeakuNotes notes={notes} />
                     </div>
                   </SheetContent>
                 </Sheet>
@@ -249,6 +272,7 @@ const PlanMyTripLayout = () => {
                 className="plan-scrollbar rounded-2xl bg-white lg:sticky lg:top-24 lg:max-h-[calc(100vh-112px)] lg:overflow-y-auto"
               >
                 {form}
+                <PeakuNotes notes={notes} />
               </aside>
             )}
 
@@ -259,12 +283,9 @@ const PlanMyTripLayout = () => {
               aria-live="polite"
             >
               {status === 'loading' ? (
-                <PlanMyTripLoading />
+                <PlanMyTripLoading request={preferences} />
               ) : status === 'error' ? (
-                <PlanMyTripError
-                  message={errorMessage}
-                  onRetry={handleSubmit}
-                />
+                <PlanMyTripError onRetry={handleSubmit} />
               ) : status === 'success' ? (
                 <section className="min-w-0 animate-rise motion-reduce:animate-fade">
                   <header className="mb-5">
@@ -283,8 +304,7 @@ const PlanMyTripLayout = () => {
                       role="status"
                       className="mb-4 rounded-xl bg-white px-4 py-3 text-sm text-gray-700 shadow-sm"
                     >
-                      This is a sample plan. Live plans need the Trails server,
-                      which isn&apos;t connected here.
+                      {sampleLine()}
                     </p>
                   )}
 
@@ -311,27 +331,24 @@ const PlanMyTripLayout = () => {
                       ))}
                     </div>
                   ) : (
-                    <section className="rounded-2xl bg-white p-8 text-center">
-                      <Sparkles size={28} className="mx-auto text-[#719900]" />
-
-                      <h2 className="mt-3 font-fraunces text-xl font-bold text-gray-900">
-                        Let&apos;s try a different combination.
-                      </h2>
-
-                      <p className="mx-auto mt-2 max-w-md text-sm text-gray-600">
-                        We couldn&apos;t find a suitable match for these
-                        preferences. Try adjusting your travel dates, duration,
-                        or difficulty.
+                    <section className="flex flex-col items-center gap-4 rounded-panel border border-line-subtle bg-surface p-8 text-center shadow-soft">
+                      <Image
+                        src="/images/mascot/peaku map.png"
+                        alt="Peaku mascot reading a map"
+                        width={273}
+                        height={250}
+                        className="h-auto w-[160px] max-w-full"
+                      />
+                      <p className="max-w-md text-body text-ink">
+                        {emptyLine(searched)}
                       </p>
-
                       <Button
                         type="button"
-                        variant="neutral"
+                        variant="brand"
                         size="md"
-                        className="mt-5"
                         onClick={() => setStatus('idle')}
                       >
-                        Change preferences
+                        Change filters
                       </Button>
                     </section>
                   )}

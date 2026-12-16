@@ -6,6 +6,7 @@ import {
   ArrowLeft,
   ArrowDown,
   ArrowUp,
+  Backpack,
   Plus,
   TriangleAlert,
   StickyNote,
@@ -29,6 +30,7 @@ import {
   segmentSpans,
   setNote,
 } from './itinerary';
+import { GuidancePanel } from './GuidancePanel';
 import type { ItineraryDoc, Segment } from './types';
 import { useDraftItinerary } from './useDraftItinerary';
 import { planWarnings, type PlanWarning } from './warnings';
@@ -241,6 +243,7 @@ export function ItineraryEditor({
   const { doc, update, reset, persisted } = useDraftItinerary(initial);
   const [selectedDay, setSelectedDay] = useState(1);
   const [adding, setAdding] = useState<'activity' | 'note' | null>(null);
+  const [showPacking, setShowPacking] = useState(false);
 
   const days = listDays(doc);
   const warnings = planWarnings(doc);
@@ -298,6 +301,10 @@ export function ItineraryEditor({
     );
   }
 
+  if (showPacking) {
+    return <GuidancePanel doc={doc} onBack={() => setShowPacking(false)} />;
+  }
+
   const { segment, offset } = current;
   const trek = segment.slug ? TRAILS_BY_ID.get(segment.slug) : undefined;
   const note = segment.notes?.[offset];
@@ -324,9 +331,18 @@ export function ItineraryEditor({
             </p>
           </div>
         </div>
-        <Button variant="quiet" size="md" onClick={reset}>
-          Start again
-        </Button>
+        <div className="flex gap-2">
+          <Button
+            variant="neutral"
+            size="md"
+            onClick={() => setShowPacking(true)}
+          >
+            <Backpack /> Packing
+          </Button>
+          <Button variant="quiet" size="md" onClick={reset}>
+            Start again
+          </Button>
+        </div>
       </header>
 
       <WarningBanners

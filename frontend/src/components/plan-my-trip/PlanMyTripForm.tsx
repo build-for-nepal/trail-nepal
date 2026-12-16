@@ -23,6 +23,7 @@ import { DropdownMenu as DropdownMenuPrimitive } from 'radix-ui';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
+import { NOTE_CAPTION } from '@/features/plan-my-trip/peakuCopy';
 import {
   DIFFICULTIES,
   INTEREST_OPTIONS,
@@ -394,11 +395,7 @@ const PlanMyTripForm = ({
 
       {/* Step 5 — note (stored with a saved plan, not used to rank) */}
       <div className="flex flex-col gap-3">
-        <StepHeading
-          step={5}
-          label="Anything else we should know?"
-          helper="Optional. Saved with your plan."
-        />
+        <StepHeading step={5} label="Anything else?" helper="Optional" />
         <Textarea
           value={value.note}
           onChange={(event) => onChange({ note: event.target.value })}
@@ -410,6 +407,9 @@ const PlanMyTripForm = ({
           placeholder="e.g. travelling with kids, or avoiding crowds"
           className="rounded-control border-line bg-surface font-poppins text-body text-ink"
         />
+        <p className="font-poppins text-caption text-ink-muted">
+          {NOTE_CAPTION}
+        </p>
         <FieldError id="pmt-note-error" message={errors.note} />
       </div>
 
