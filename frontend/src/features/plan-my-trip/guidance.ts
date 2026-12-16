@@ -1,4 +1,3 @@
-import { altitudeSicknessData } from '@/static/altitudesickness';
 import { CULTURAL_TOUR_DETAILS } from '@/static/culturalTours';
 import { HIKE_DETAILS } from '@/static/hikeDetails';
 import { TRAILS } from '@/static/trek';
@@ -13,9 +12,13 @@ import type { ItineraryDoc } from './types';
  */
 
 /**
- * Altitude guidance appears when a trip reaches this height. It is the
- * threshold the existing altitude content itself uses ("no more than 300-500m
- * per day above 3,000m" in `altitudeSicknessData`).
+ * Altitude guidance appears when a trip reaches this height. The 3,000 m
+ * figure follows the Trails Nepal Altitude Sickness Guide, whose threshold is
+ * about SLEEPING altitude ("once above 3,000 m, ... sleeping altitude" in the
+ * guide's HAPE and HACE tips). Sleeping altitude per night is not in our data, so
+ * the code uses the trip's maximum elevation (`altitude` in `static/trek.ts`)
+ * as a stand-in. They are not the same: a trip can reach 3,000 m on a day hike
+ * or pass and sleep lower. Expert must confirm this stand-in.
  */
 export const ALTITUDE_GUIDANCE_FROM_M = 3000;
 
@@ -77,13 +80,3 @@ export function planGuidance(doc: ItineraryDoc): PlanGuidance {
 
   return { packing, highTrips };
 }
-
-/** The three altitude conditions' own prevention tips, verbatim. */
-export const ALTITUDE_PREVENTION = Object.entries(altitudeSicknessData).map(
-  ([name, data]) => ({ name, tips: data.prevention_tips }),
-);
-
-/** What the existing content says to do for each AMS severity, verbatim. */
-export const AMS_SEVERITY = Object.entries(
-  altitudeSicknessData['Acute Mountain Sickness (AMS)'].severity,
-);

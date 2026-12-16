@@ -8,12 +8,57 @@ import { Checkbox } from '@/components/ui/checkbox';
 import type { GearItem } from '@/types/trek';
 import {
   ALTITUDE_GUIDANCE_FROM_M,
-  ALTITUDE_PREVENTION,
-  AMS_SEVERITY,
   planGuidance,
   type PackingGroup,
 } from './guidance';
 import type { ItineraryDoc } from './types';
+
+/** Wording copied exactly from the Trails Nepal Altitude Sickness Guide. */
+const GOLDEN_RULE =
+  'Never go higher with symptoms. If breathing is hard or the person is confused/unsteady, descend now.';
+const GUIDE_DISCLAIMER =
+  'Disclaimer: This guide is for informational and awareness purposes only and is not a substitute for professional medical advice, diagnosis, or treatment. Trails Nepal is not a medical organization.';
+const GUIDE_SOURCE =
+  'Source: Trails Nepal Altitude Sickness Guide (Build for Nepal). Expert review pending.';
+
+/**
+ * The guide's page-2 prevention tips, word for word. Kept here, not read from
+ * `static/altitudesickness.ts`, because that file words two tips differently
+ * from the guide (HAPE: a trailing full stop on the first tip, and "familiar
+ * with altitude medicine" on the last). The panel shows only guide text.
+ */
+const GUIDE_PREVENTION = [
+  {
+    name: '(AMS) Acute Mountain Sickness',
+    tips: [
+      'Ascend slowly (no more than 300-500m per day above 3,000m)',
+      'Stay hydrated (3-4 liters per day)',
+      'Avoid alcohol and sleeping pills',
+      'Eat light, high-carb meals',
+      'Listen to your body and rest when needed',
+    ],
+  },
+  {
+    name: '(HAPE) High-Altitude Pulmonary Edema',
+    tips: [
+      'Ascend gradually',
+      'Once above 3,000 m, increase sleeping altitude by no more than about 500 m per night.',
+      'Add an extra acclimatization night for every 1,000 m of sleeping-altitude gain.',
+      'Avoid overexertion during the first 48 hours at altitude.',
+      'Known HAPE-prone trekkers may need preventive medication from a clinician.',
+    ],
+  },
+  {
+    name: '(HACE) High-Altitude Cerebral Edema',
+    tips: [
+      'Ascend gradually and avoid going too high too fast.',
+      'Once above 3,000 m, limit sleeping-altitude gain to about 500 m per night.',
+      'Add an acclimatization day for every 1,000 m of sleeping-altitude gain.',
+      'Do not ascend with worsening AMS symptoms.',
+      'Dexamethasone is used mainly for treatment or emergency backup, while acetazolamide is preferred for prevention of AMS during ascent.',
+    ],
+  },
+];
 
 function GearList({
   title,
@@ -156,6 +201,10 @@ export function GuidancePanel({
                 Altitude guidance
               </h2>
             </div>
+            <p className="mt-2 text-body font-medium text-ink">
+              <span className="font-semibold">Golden Rule: </span>
+              {GOLDEN_RULE}
+            </p>
             <p className="mt-2 text-body text-ink">
               Your plan reaches {ALTITUDE_GUIDANCE_FROM_M.toLocaleString('en')}{' '}
               m or higher:{' '}
@@ -166,7 +215,7 @@ export function GuidancePanel({
             </p>
 
             <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
-              {ALTITUDE_PREVENTION.map(({ name, tips }) => (
+              {GUIDE_PREVENTION.map(({ name, tips }) => (
                 <div key={name}>
                   <h3 className="text-body font-medium text-ink">{name}</h3>
                   <ul className="mt-1 list-disc space-y-1 pl-5 text-body text-ink">
@@ -176,20 +225,6 @@ export function GuidancePanel({
                   </ul>
                 </div>
               ))}
-            </div>
-
-            <div className="mt-4">
-              <h3 className="text-body font-medium text-ink">
-                If you feel unwell (Acute Mountain Sickness)
-              </h3>
-              <dl className="mt-1 space-y-1 text-body text-ink">
-                {AMS_SEVERITY.map(([level, action]) => (
-                  <div key={level}>
-                    <dt className="inline font-medium capitalize">{level}: </dt>
-                    <dd className="inline">{action}</dd>
-                  </div>
-                ))}
-              </dl>
             </div>
           </article>
         )}
@@ -207,6 +242,13 @@ export function GuidancePanel({
               onToggle={toggle}
             />
           ))
+        )}
+
+        {highTrips.length > 0 && (
+          <footer className="space-y-1 text-caption text-ink-muted">
+            <p>{GUIDE_DISCLAIMER}</p>
+            <p>{GUIDE_SOURCE}</p>
+          </footer>
         )}
       </div>
     </section>

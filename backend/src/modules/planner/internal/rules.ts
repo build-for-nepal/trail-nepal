@@ -31,12 +31,24 @@ export const SHORT_TRIP_DAY_ONE_BLOCK_DAYS = 1;
 /** R2: the plan ends at this hub. expert must confirm */
 export const RETURN_HUB: HubId = 'KATHMANDU';
 
-/** R3: a rest day follows a block at or above this height. expert must confirm */
+/**
+ * R3: a rest day follows a block at or above this height. expert must confirm
+ *
+ * The 3,000 m figure follows the altitude guide's threshold, which is about
+ * SLEEPING altitude ("once above 3,000 m, ... sleeping altitude"). Sleeping
+ * altitude per night is not in our data, so the code uses the block's maximum
+ * elevation as a stand-in. The two are not the same thing: a day hike or pass
+ * can top 3,000 m while every night is spent lower.
+ */
 export const REST_MIN_ELEVATION_M = 3000;
 /** R3: ...that is at least this many days long. expert must confirm */
 export const REST_MIN_BLOCK_DAYS = 5;
 
-/** R7: a block at or above this height counts as "high". expert must confirm */
+/**
+ * R7: a block at or above this height counts as "high". expert must confirm
+ * (Maximum elevation again, not sleeping altitude. This 4,000 m figure is not
+ * taken from the altitude guide.)
+ */
 export const HIGH_ELEVATION_M = 4000;
 /** R7: non-trek days needed between two high blocks. expert must confirm */
 export const HIGH_SPACING_MIN_NON_TREK_DAYS = 2;
