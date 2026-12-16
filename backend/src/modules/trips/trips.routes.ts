@@ -6,6 +6,8 @@ import {
   getTripController,
   listTripsController,
   replaceTripController,
+  shareTripController,
+  unshareTripController,
 } from './trips.controller.js';
 
 export const tripsRouter = Router();
@@ -18,3 +20,5 @@ tripsRouter.post('/', createTripController);
 tripsRouter.get('/:id', getTripController);
 tripsRouter.patch('/:id', replaceTripController);
 tripsRouter.delete('/:id', deleteTripController);
+tripsRouter.post('/:id/share', shareTripController);
+tripsRouter.delete('/:id/share', unshareTripController);

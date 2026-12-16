@@ -4,9 +4,13 @@ import { handleResponse, type ApiResponse } from '../../utils/handleResponse.js'
 import {
   createTrip,
   deleteTrip,
+  getSharedTrip,
   getTrip,
   listTrips,
   replaceTrip,
+  shareTrip,
+  unshareTrip,
+  type SharedTrip,
   type TripDetail,
   type TripListItem,
 } from './trips.service.js';
@@ -48,6 +52,33 @@ export async function replaceTripController(
   const input = parseTripBody(updateTripSchema, req.body);
   const trip = await replaceTrip(getAuthUser(req).id, req.params.id, input);
   return handleResponse(res, trip, 'Plan updated');
+}
+
+// POST /api/me/trips/:id/share
+export async function shareTripController(
+  req: Request<{ id: string }>,
+  res: Response,
+): Promise<Response<ApiResponse<{ shareToken: string }>>> {
+  return handleResponse(res, await shareTrip(getAuthUser(req).id, req.params.id));
+}
+
+// DELETE /api/me/trips/:id/share
+export async function unshareTripController(
+  req: Request<{ id: string }>,
+  res: Response,
+): Promise<Response<ApiResponse<{ shared: false }>>> {
+  const result = await unshareTrip(getAuthUser(req).id, req.params.id);
+  return handleResponse(res, result, 'Share link revoked');
+}
+
+// GET /api/shared-trips/:token (public)
+export async function getSharedTripController(
+  req: Request<{ token: string }>,
+  res: Response,
+): Promise<Response<ApiResponse<SharedTrip>>> {
+  // Shared plans can be revoked or edited at any time: never cache.
+  res.set('Cache-Control', 'no-store');
+  return handleResponse(res, await getSharedTrip(req.params.token));
 }
 
 // DELETE /api/me/trips/:id

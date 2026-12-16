@@ -31,10 +31,11 @@ const fake = vi.hoisted(() => {
         .map(([key]) => [key, row[key as keyof Row]]),
     );
   };
-  // Honours exactly the filters the service uses: id, userId, updatedAt.
+  // Honours exactly the filters the service uses: id, userId, updatedAt, shareToken.
   const matches = (row: Row, where: Partial<Row>) =>
     (where.id === undefined || row.id === where.id) &&
     (where.userId === undefined || row.userId === where.userId) &&
+    (where.shareToken === undefined || row.shareToken === where.shareToken) &&
     (where.updatedAt === undefined ||
       row.updatedAt.getTime() === where.updatedAt.getTime());
 
@@ -68,7 +69,8 @@ const fake = vi.hoisted(() => {
     }),
     updateMany: vi.fn(async ({ where, data }: any) => {
       const hit = state.rows.filter((r) => matches(r, where));
-      for (const row of hit) Object.assign(row, data, { updatedAt: tick() });
+      // Like Prisma's @updatedAt: set now, unless the caller passes its own value.
+      for (const row of hit) Object.assign(row, { updatedAt: tick() }, data);
       return { count: hit.length };
     }),
     deleteMany: vi.fn(async ({ where }: any) => {
@@ -84,6 +86,13 @@ vi.mock('../../config/db.js', () => ({ db: { savedRecommendation: fake.model } }
 
 import { errorHandler } from '../../middleware/errorHandler.js';
 import { tripsRouter } from './trips.routes.js';
+import { sharedTripsRouter } from './shared-trips.routes.js';
+import {
+  generateShareToken,
+  SHARE_MAX_ATTEMPTS,
+  SHARE_TOKEN_BYTES,
+  SHARE_TOKEN_LENGTH,
+} from './trips.service.js';
 import {
   itineraryDocSchema,
   MAX_ACTIVITIES_PER_SEGMENT,
@@ -106,16 +115,20 @@ const BOB = { id: 'b0000000-0000-4000-8000-000000000002', email: 'bob@example.co
 
 let server: Server;
 let base: string;
+let sharedBase: string;
 
 beforeAll(async () => {
   const app = express();
   app.use(express.json());
   app.use('/api/me/trips', tripsRouter);
+  app.use('/api/shared-trips', sharedTripsRouter);
   app.use(errorHandler);
   await new Promise<void>((resolve) => {
     server = app.listen(0, "127.0.0.1", () => resolve());
   });
-  base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/me/trips`;
+  const origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  base = `${origin}/api/me/trips`;
+  sharedBase = `${origin}/api/shared-trips`;
 });
 
 afterAll(
@@ -507,6 +520,238 @@ describe('privacy', () => {
       expect(res.text).not.toContain(ALICE.id);
       expect(res.text).not.toContain(ALICE.email);
       expect(res.text).not.toContain('userId');
+    }
+  });
+});
+
+describe('sharing', () => {
+  const TOKEN_FORMAT = /^[A-Za-z0-9_-]{22}$/;
+
+  async function share(as: 'alice' | 'bob' | null, id: string) {
+    return call(as, 'POST', `/${id}/share`);
+  }
+  async function revoke(as: 'alice' | 'bob' | null, id: string) {
+    return call(as, 'DELETE', `/${id}/share`);
+  }
+  async function shared(token: string) {
+    const res = await fetch(`${sharedBase}/${token}`);
+    const text = await res.text();
+    return { status: res.status, text, headers: res.headers, json: JSON.parse(text) as any };
+  }
+
+  it('creates a 22-character base64url token, and sharing twice returns the same one', async () => {
+    const { id } = await saveAs('alice');
+    const first = await share('alice', id);
+    expect(first.status).toBe(200);
+    expect(Object.keys(first.json.data)).toEqual(['shareToken']);
+    expect(first.json.data.shareToken).toMatch(TOKEN_FORMAT);
+    expect(Buffer.from(first.json.data.shareToken, 'base64url')).toHaveLength(SHARE_TOKEN_BYTES);
+    expect(first.json.data.shareToken).toHaveLength(SHARE_TOKEN_LENGTH);
+
+    const second = await share('alice', id);
+    expect(second.status).toBe(200);
+    expect(second.json.data.shareToken).toBe(first.json.data.shareToken);
+    expect(fake.state.rows[0]?.shareToken).toBe(first.json.data.shareToken);
+  });
+
+  it('does not change updatedAt, so an open editor can still save', async () => {
+    const { id, updatedAt } = await saveAs('alice');
+    await share('alice', id);
+    expect(fake.state.rows[0]?.updatedAt.toISOString()).toBe(updatedAt);
+    const patched = await call('alice', 'PATCH', `/${id}`, { doc: makeDoc(), updatedAt });
+    expect(patched.status).toBe(200);
+    // The saved plan reports its link.
+    expect(patched.json.data.shareToken).toMatch(TOKEN_FORMAT);
+  });
+
+  it('resolves the token, then revoke makes it a 404 and re-sharing makes a new token', async () => {
+    const { id } = await saveAs('alice');
+    const { shareToken } = (await share('alice', id)).json.data;
+    expect((await shared(shareToken)).status).toBe(200);
+
+    const revoked = await revoke('alice', id);
+    expect(revoked.status).toBe(200);
+    expect(fake.state.rows[0]?.shareToken).toBeNull();
+    const gone = await shared(shareToken);
+    expect(gone.status).toBe(404);
+
+    const again = (await share('alice', id)).json.data.shareToken;
+    expect(again).toMatch(TOKEN_FORMAT);
+    expect(again).not.toBe(shareToken);
+    expect((await shared(shareToken)).status).toBe(404);
+    expect((await shared(again)).status).toBe(200);
+  });
+
+  it('revoke returns 200 whether or not the plan was shared', async () => {
+    const { id } = await saveAs('alice');
+    expect((await revoke('alice', id)).status).toBe(200);
+    expect((await revoke('alice', id)).status).toBe(200);
+    await share('alice', id);
+    expect((await revoke('alice', id)).status).toBe(200);
+    expect((await revoke('alice', id)).status).toBe(200);
+  });
+
+  it("is a 404 for another user's plan, a missing plan and a malformed id, all identical", async () => {
+    const { id } = await saveAs('alice');
+    const missing = crypto.randomUUID();
+    const probes = (planId: string) => [share('bob', planId), revoke('bob', planId)];
+    const theirs = await Promise.all(probes(id));
+    const none = await Promise.all([...probes(missing), ...probes('not-a-uuid')]);
+
+    for (const res of [...theirs, ...none]) expect(res.status).toBe(404);
+    expect(new Set([...theirs, ...none].map((r) => r.text)).size).toBe(1);
+
+    // Bob changed nothing of Alice's, and Alice's plan is still unshared.
+    expect(fake.state.rows[0]?.shareToken).toBeNull();
+    expect(fake.model.updateMany).not.toHaveBeenCalled();
+
+    // Bob cannot revoke Alice's live link either.
+    const { shareToken } = (await share('alice', id)).json.data;
+    expect((await revoke('bob', id)).status).toBe(404);
+    expect(fake.state.rows[0]?.shareToken).toBe(shareToken);
+  });
+
+  it('filters every share and revoke query by the session user id', async () => {
+    const { id } = await saveAs('alice');
+    fake.model.findFirst.mockClear();
+    await share('alice', id);
+    await revoke('alice', id);
+    const wheres = [
+      ...fake.model.findFirst.mock.calls,
+      ...fake.model.updateMany.mock.calls,
+    ].map(([arg]) => arg.where);
+    expect(wheres.length).toBeGreaterThan(0);
+    for (const where of wheres) expect(where.userId).toBe(ALICE.id);
+  });
+
+  it('share and revoke return 401 when signed out; the public GET needs no cookie', async () => {
+    const { id } = await saveAs('alice');
+    const { shareToken } = (await share('alice', id)).json.data;
+    vi.clearAllMocks();
+
+    const id2 = crypto.randomUUID();
+    expect((await share(null, id2)).status).toBe(401);
+    expect((await revoke(null, id2)).status).toBe(401);
+    expect((await share(null, id)).status).toBe(401);
+    expect((await revoke(null, id)).status).toBe(401);
+    for (const fn of Object.values(fake.model)) expect(fn).not.toHaveBeenCalled();
+    expect(fake.state.rows[0]?.shareToken).toBe(shareToken);
+
+    // fetch sends no cookie header here, and the public route never asks for a session.
+    getSession.mockClear();
+    expect((await shared(shareToken)).status).toBe(200);
+    expect(getSession).not.toHaveBeenCalled();
+  });
+
+  it('returns exactly title and doc, with Cache-Control: no-store', async () => {
+    const { id } = await saveAs('alice');
+    const { shareToken } = (await share('alice', id)).json.data;
+    const res = await shared(shareToken);
+
+    expect(res.status).toBe(200);
+    expect(res.headers.get('cache-control')).toBe('no-store');
+    expect(Object.keys(res.json.data).sort()).toEqual(['doc', 'title']);
+    expect(res.json.data).toEqual({ title: 'My October plan', doc: makeDoc() });
+    // Nothing else about the plan or its owner.
+    for (const leak of [ALICE.id, ALICE.email, id, 'first idea', 'userId', 'preferences', 'mountains']) {
+      expect(res.text).not.toContain(leak);
+    }
+    // The select never asks for more than title and data.
+    const select = fake.model.findFirst.mock.calls.at(-1)?.[0].select;
+    expect(Object.keys(select).sort()).toEqual(['data', 'title']);
+  });
+
+  it('shows the latest saved version, because the token points at the live row', async () => {
+    const { id, updatedAt } = await saveAs('alice');
+    const { shareToken } = (await share('alice', id)).json.data;
+    const newDoc = makeDoc({
+      totalDays: 1,
+      segments: [{ id: 'n', kind: 'rest', days: 1 }],
+    });
+    await call('alice', 'PATCH', `/${id}`, { title: 'Edited', doc: newDoc, updatedAt });
+    expect((await shared(shareToken)).json.data).toEqual({ title: 'Edited', doc: newDoc });
+  });
+
+  it('answers a malformed, unknown and revoked token with the same 404, and checks format before the db', async () => {
+    const { id } = await saveAs('alice');
+    const revokedToken = (await share('alice', id)).json.data.shareToken;
+    await revoke('alice', id);
+    fake.model.findFirst.mockClear();
+
+    const malformed = [
+      'short',
+      'a'.repeat(21),
+      'a'.repeat(23),
+      'a'.repeat(21) + '+',
+      'a'.repeat(21) + '=',
+      'a'.repeat(21) + '.',
+      'a'.repeat(21) + '%20',
+      '..%2F..%2Fetc',
+    ];
+    const results = await Promise.all(malformed.map((t) => shared(t)));
+    for (const res of results) expect(res.status).toBe(404);
+    expect(fake.model.findFirst).not.toHaveBeenCalled();
+
+    const unknown = await shared(generateShareToken());
+    const revoked = await shared(revokedToken);
+    expect(fake.model.findFirst).toHaveBeenCalledTimes(2);
+    for (const res of [unknown, revoked]) expect(res.status).toBe(404);
+    expect(new Set([...results, unknown, revoked].map((r) => r.text)).size).toBe(1);
+  });
+
+  it('retries a token collision, then fails with 500 when it keeps colliding', async () => {
+    const { id } = await saveAs('alice');
+    const collision = () => Object.assign(new Error('unique'), { code: 'P2002' });
+
+    fake.model.updateMany.mockImplementationOnce(async () => {
+      throw collision();
+    });
+    const ok = await share('alice', id);
+    expect(ok.status).toBe(200);
+    expect(ok.json.data.shareToken).toMatch(TOKEN_FORMAT);
+    expect(fake.model.updateMany).toHaveBeenCalledTimes(2);
+
+    await revoke('alice', id);
+    fake.model.updateMany.mockClear();
+    fake.model.updateMany.mockImplementation(async () => {
+      throw collision();
+    });
+    const failed = await share('alice', id);
+    expect(failed.status).toBe(500);
+    expect(failed.json.success).toBe(false);
+    expect(fake.model.updateMany).toHaveBeenCalledTimes(SHARE_MAX_ATTEMPTS);
+    expect(fake.state.rows[0]?.shareToken).toBeNull();
+  });
+
+  it('never logs a token, even when the database error echoes it', async () => {
+    const { id } = await saveAs('alice');
+    const spies = [
+      vi.spyOn(console, 'error').mockImplementation(() => {}),
+      vi.spyOn(console, 'log').mockImplementation(() => {}),
+      vi.spyOn(console, 'warn').mockImplementation(() => {}),
+    ];
+    let leaked = '';
+    fake.model.updateMany.mockImplementationOnce(async ({ data }: any) => {
+      leaked = data.shareToken;
+      throw new Error(`Invalid invocation: data: { shareToken: "${data.shareToken}" }`);
+    });
+    const res = await share('alice', id);
+    expect(res.status).toBe(500);
+    expect(res.text).not.toContain(leaked);
+
+    const token = generateShareToken();
+    fake.model.findFirst.mockImplementationOnce(async () => {
+      throw new Error(`Invalid invocation: where: { shareToken: "${token}" }`);
+    });
+    const pub = await shared(token);
+    expect(pub.status).toBe(500);
+    expect(pub.text).not.toContain(token);
+
+    expect(leaked).not.toBe('');
+    for (const spy of spies) {
+      expect(JSON.stringify(spy.mock.calls)).not.toContain(leaked);
+      expect(JSON.stringify(spy.mock.calls)).not.toContain(token);
+      spy.mockRestore();
     }
   });
 });

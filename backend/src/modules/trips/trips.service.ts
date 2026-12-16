@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { db } from '../../config/db.js';
 import type { Prisma } from '../../generated/prisma/client.js';
 import { AppError } from '../../middleware/errorHandler.js';
@@ -194,4 +195,115 @@ export async function deleteTrip(userId: string, id: string): Promise<{ id: stri
   const { count } = await db.savedRecommendation.deleteMany({ where: { id, userId } });
   if (count === 0) throw notFound();
   return { id };
+}
+
+// ---- sharing ---------------------------------------------------------------
+
+// 128 random bits, base64url: always 22 characters, no padding.
+export const SHARE_TOKEN_BYTES = 16;
+export const SHARE_TOKEN_LENGTH = 22;
+const SHARE_TOKEN_FORMAT = /^[A-Za-z0-9_-]{22}$/;
+// Attempts to settle a share/revoke against a collision or a concurrent write.
+export const SHARE_MAX_ATTEMPTS = 4;
+
+export const generateShareToken = () =>
+  randomBytes(SHARE_TOKEN_BYTES).toString('base64url');
+
+// One 404 for every way a shared link can fail: unknown, revoked, malformed.
+const sharedNotFound = () => new AppError(404, 'Shared plan not found');
+
+// Queries here carry the token, and Prisma error text can echo query arguments,
+// so these errors are never passed on or logged as-is: only the error name and
+// code are logged.
+function failWithoutLeaking(err: unknown): never {
+  if (err instanceof AppError) throw err;
+  const code = (err as { code?: unknown })?.code;
+  console.error(
+    'share query failed:',
+    err instanceof Error ? err.name : 'unknown',
+    typeof code === 'string' ? code : '',
+  );
+  throw new AppError(500, 'Internal Server Error');
+}
+
+const isUniqueViolation = (err: unknown) =>
+  (err as { code?: unknown } | null)?.code === 'P2002';
+
+// POST /api/me/trips/:id/share. Idempotent: an already shared plan keeps its token.
+// The write pins and re-sets updatedAt, so sharing does not look like an edit and
+// does not make an open editor's next save a 409.
+export async function shareTrip(userId: string, id: string): Promise<{ shareToken: string }> {
+  assertId(id);
+  try {
+    for (let attempt = 0; attempt < SHARE_MAX_ATTEMPTS; attempt++) {
+      const row = await db.savedRecommendation.findFirst({
+        where: { id, userId },
+        select: { shareToken: true, updatedAt: true },
+      });
+      if (!row) throw notFound();
+      if (row.shareToken) return { shareToken: row.shareToken };
+
+      const shareToken = generateShareToken();
+      try {
+        const { count } = await db.savedRecommendation.updateMany({
+          where: { id, userId, shareToken: null, updatedAt: row.updatedAt },
+          data: { shareToken, updatedAt: row.updatedAt },
+        });
+        if (count === 1) return { shareToken };
+        // Changed under us (shared or edited at the same moment): read again.
+      } catch (err) {
+        if (!isUniqueViolation(err)) throw err;
+        // Token collision: draw a new one.
+      }
+    }
+  } catch (err) {
+    failWithoutLeaking(err);
+  }
+  throw new AppError(500, 'Could not create a share link. Try again.');
+}
+
+// DELETE /api/me/trips/:id/share. 200 whether or not it was shared; 404 only
+// when the plan is not the caller's.
+export async function unshareTrip(userId: string, id: string): Promise<{ shared: false }> {
+  assertId(id);
+  try {
+    for (let attempt = 0; attempt < SHARE_MAX_ATTEMPTS; attempt++) {
+      const row = await db.savedRecommendation.findFirst({
+        where: { id, userId },
+        select: { shareToken: true, updatedAt: true },
+      });
+      if (!row) throw notFound();
+      if (!row.shareToken) return { shared: false };
+
+      const { count } = await db.savedRecommendation.updateMany({
+        where: { id, userId, shareToken: row.shareToken, updatedAt: row.updatedAt },
+        data: { shareToken: null, updatedAt: row.updatedAt },
+      });
+      if (count === 1) return { shared: false };
+    }
+  } catch (err) {
+    failWithoutLeaking(err);
+  }
+  throw new AppError(500, 'Could not revoke the share link. Try again.');
+}
+
+export interface SharedTrip {
+  title: string | null;
+  doc: unknown;
+}
+
+// GET /api/shared-trips/:token. The format is checked first so a malformed
+// token never reaches the database. Only title and doc leave the service.
+export async function getSharedTrip(token: string): Promise<SharedTrip> {
+  if (!SHARE_TOKEN_FORMAT.test(token)) throw sharedNotFound();
+  try {
+    const row = await db.savedRecommendation.findFirst({
+      where: { shareToken: token },
+      select: { title: true, data: true },
+    });
+    if (!row) throw sharedNotFound();
+    return { title: row.title, doc: row.data };
+  } catch (err) {
+    failWithoutLeaking(err);
+  }
 }
