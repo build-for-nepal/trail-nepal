@@ -68,6 +68,11 @@ export interface PlanOption {
   rank: number;
   /** 0-100. Absent on sample plans: nothing was scored. */
   percent?: number;
+  /**
+   * Live plans only (§3.6): nothing here fits closely. A flag, never a change
+   * to `percent`. Sample plans never set it.
+   */
+  lowMatch?: boolean;
   criteria: MatchCriterion[];
   why: string[];
   misses: string[];
@@ -78,7 +83,22 @@ export interface PlanOption {
 /** `sample` = the labelled fixture shown when no backend is configured. */
 export type RecommendationSource = 'live' | 'sample';
 
+/** Why `options` is empty. Sent by the backend; absent when there are options. */
+export const EMPTY_REASONS = [
+  'invalid-request',
+  'no-trips',
+  'too-hard',
+  'too-short',
+  'no-valid-sequence',
+] as const;
+
+export type EmptyReason = (typeof EMPTY_REASONS)[number];
+
 export interface RecommendationResult {
   source: RecommendationSource;
   options: PlanOption[];
+  /** Set only when `options` is empty. */
+  reason?: EmptyReason;
+  /** "{Trip} needs {n} more days." Trips that would fit with more days. */
+  nearMisses?: string[];
 }

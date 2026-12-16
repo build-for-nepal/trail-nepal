@@ -14,15 +14,17 @@ import {
   RecommendationError,
 } from '@/features/plan-my-trip/api';
 import {
-  emptyLine,
+  emptyReasonLine,
   errorLine,
   peakuNotes,
   sampleLine,
 } from '@/features/plan-my-trip/peakuCopy';
 import type {
+  EmptyReason,
   PlanOption,
   RecommendationSource,
 } from '@/features/plan-my-trip/types';
+import { NearMissList } from '@/features/plan-my-trip/NearMissList';
 import { ItineraryEditor } from '@/features/plan-my-trip/ItineraryEditor';
 import { TripActions } from './MatchCards';
 import { OptionCard, optionTrailIds } from '@/features/plan-my-trip/OptionCard';
@@ -43,6 +45,8 @@ interface PlanSnapshot {
   options: PlanOption[];
   source?: RecommendationSource;
   month?: string;
+  reason?: EmptyReason;
+  nearMisses?: string[];
 }
 
 const PlanMyTripError = ({ onRetry }: { onRetry: () => void }) => (
@@ -93,6 +97,9 @@ const PlanMyTripLayout = () => {
   const [status, setStatus] = useState<Status>('idle');
   const [options, setOptions] = useState<PlanOption[]>([]);
   const [source, setSource] = useState<RecommendationSource>('live');
+  // Why the shown results are empty, and trips that would fit with more days.
+  const [reason, setReason] = useState<EmptyReason>();
+  const [nearMisses, setNearMisses] = useState<string[]>([]);
   // Month the shown results were searched for (the form may change afterwards).
   const [searchedMonth, setSearchedMonth] = useState<string>();
   // What the shown results were searched for; the form may change afterwards.
@@ -144,12 +151,22 @@ const PlanMyTripLayout = () => {
     setPreferences(DEFAULT_PREFERENCES);
     setErrors({});
     setOptions([]);
+    setReason(undefined);
+    setNearMisses([]);
     setStatus('idle');
   };
 
   const stashCurrentPlan = useCallback(
-    () => stashPlan({ preferences, options, source, month: searchedMonth }),
-    [preferences, options, source, searchedMonth],
+    () =>
+      stashPlan({
+        preferences,
+        options,
+        source,
+        month: searchedMonth,
+        reason,
+        nearMisses,
+      }),
+    [preferences, options, source, searchedMonth, reason, nearMisses],
   );
 
   // Coming back from login: put the form and results back as they were.
@@ -162,6 +179,8 @@ const PlanMyTripLayout = () => {
       setPreferences(plan.preferences);
       setOptions(plan.options);
       setSource(plan.source ?? 'live');
+      setReason(plan.reason);
+      setNearMisses(plan.nearMisses ?? []);
       setSearchedMonth(plan.month);
       setSearched(plan.preferences);
       setStatus(plan.options.length > 0 ? 'success' : 'idle');
@@ -195,6 +214,8 @@ const PlanMyTripLayout = () => {
       );
       setOptions(next.options);
       setSource(next.source);
+      setReason(next.reason);
+      setNearMisses(next.nearMisses ?? []);
       setSearchedMonth(preferences.month);
       setSearched(preferences);
       setStatus('success');
@@ -329,6 +350,7 @@ const PlanMyTripLayout = () => {
                           }
                         />
                       ))}
+                      <NearMissList nearMisses={nearMisses} className="px-1" />
                     </div>
                   ) : (
                     <section className="flex flex-col items-center gap-4 rounded-panel border border-line-subtle bg-surface p-8 text-center shadow-soft">
@@ -340,8 +362,12 @@ const PlanMyTripLayout = () => {
                         className="h-auto w-[160px] max-w-full"
                       />
                       <p className="max-w-md text-body text-ink">
-                        {emptyLine(searched)}
+                        {emptyReasonLine(reason, searched)}
                       </p>
+                      <NearMissList
+                        nearMisses={nearMisses}
+                        className="w-full max-w-md text-left"
+                      />
                       <Button
                         type="button"
                         variant="brand"

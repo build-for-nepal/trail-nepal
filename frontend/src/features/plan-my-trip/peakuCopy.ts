@@ -1,5 +1,5 @@
 import { INTEREST_OPTIONS, type TripPreferences } from './preferences';
-import type { PlanOption } from './types';
+import type { EmptyReason, PlanOption } from './types';
 
 /**
  * Everything Peaku says (docs/plan-my-trip-plan.md §7). Rule-based: each line
@@ -62,6 +62,36 @@ export const TRAVEL_ESTIMATE_LINE =
 export function emptyLine(request: PeakuRequest): string {
   return `I couldn't fit a plan into ${dayText(request.days)} with these choices. Try more days or another difficulty.`;
 }
+
+/**
+ * Peaku's line for each reason code the backend sends with an empty result.
+ * Short, honest, no blame. A missing or unknown code falls back to
+ * {@link emptyLine}.
+ */
+const EMPTY_REASON_LINES: Record<EmptyReason, string> = {
+  'invalid-request':
+    "I couldn't read those choices. Please check them and try again.",
+  'no-trips': "I don't have any trips to plan from right now.",
+  'too-hard':
+    'The trips I have for these choices are harder than the level you picked.',
+  'too-short': 'The trips I have for these choices need more days than that.',
+  'no-valid-sequence':
+    "I couldn't fit these trips together with the rest and travel days they need.",
+};
+
+export function emptyReasonLine(
+  reason: EmptyReason | undefined,
+  request: PeakuRequest,
+): string {
+  return reason ? EMPTY_REASON_LINES[reason] : emptyLine(request);
+}
+
+/** Heading over the near-miss list, under results and in the empty state. */
+export const NEAR_MISS_HEADING = 'Trips that need more days';
+
+/** Peaku's warning on a live plan flagged `lowMatch`. */
+export const LOW_MATCH_LINE =
+  'Low match: nothing here fits closely. Here is the closest we have.';
 
 export function errorLine(): string {
   return "I can't reach Trails Nepal right now. Your choices are kept.";

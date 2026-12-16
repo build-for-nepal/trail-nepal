@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { logEnv } from '@/lib/envLog';
 import { SAMPLE_OPTIONS } from './fixture';
 import type { RecommendationRequest } from './preferences';
-import type { RecommendationResult } from './types';
+import { EMPTY_REASONS, type RecommendationResult } from './types';
 
 const segmentSchema = z.object({
   id: z.string(),
@@ -29,6 +29,7 @@ const criterionSchema = z.object({
 const optionSchema = z.object({
   rank: z.number(),
   percent: z.number().optional(),
+  lowMatch: z.boolean().optional(),
   criteria: z.array(criterionSchema),
   why: z.array(z.string()),
   misses: z.array(z.string()),
@@ -43,7 +44,13 @@ const optionSchema = z.object({
   }),
 });
 
-const responseSchema = z.object({ options: z.array(optionSchema) });
+const responseSchema = z.object({
+  options: z.array(optionSchema),
+  // `null` when there are options. An unknown code is read as no code, so a
+  // new backend reason never breaks the screen; the generic line is shown.
+  reason: z.enum(EMPTY_REASONS).nullish().catch(undefined),
+  nearMisses: z.array(z.string()).optional(),
+});
 
 /**
  * `message` is plain wording; `detail` is what actually went wrong (the
@@ -144,5 +151,10 @@ export async function fetchRecommendations(
     );
   }
 
-  return { source: 'live', options: parsed.data.options };
+  return {
+    source: 'live',
+    options: parsed.data.options,
+    reason: parsed.data.reason ?? undefined,
+    nearMisses: parsed.data.nearMisses ?? [],
+  };
 }

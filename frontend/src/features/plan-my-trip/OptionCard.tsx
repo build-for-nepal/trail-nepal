@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { trailHref } from '@/lib/trail';
 import { TRAILS } from '@/static/trek';
+import { LOW_MATCH_LINE } from './peakuCopy';
 import type { MatchCriterion, PlanOption, SegmentKind } from './types';
 
 const TRAILS_BY_ID = new Map(TRAILS.map((trail) => [trail.id, trail]));
@@ -116,13 +117,19 @@ export function OptionCard({
   );
   const extras = extrasSummary(option);
   const showScore = live && option.percent != null;
+  // Live only: a sample is never scored, so it is never a "low match".
+  const lowMatch = live && option.lowMatch === true;
   const showCriteria = live && option.criteria.length > 0;
 
   return (
     <article className="min-w-0 rounded-panel border border-line-subtle bg-surface p-5 shadow-soft md:p-6">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          {isBest ? (
+          {isBest && lowMatch ? (
+            <span className="inline-flex rounded-full border border-line bg-surface px-3 py-1 text-caption font-medium text-ink-muted">
+              Closest we have
+            </span>
+          ) : isBest ? (
             <span className="inline-flex items-center gap-1 rounded-full border border-tint-line bg-tint px-3 py-1 text-caption font-medium text-tint-ink">
               <Check className="size-3.5" aria-hidden="true" />
               Best match
@@ -147,6 +154,13 @@ export function OptionCard({
           </p>
         )}
       </header>
+
+      {lowMatch && (
+        <p className="mt-4 flex gap-2 rounded-control border border-warn-line bg-warn-surface p-3 text-body text-ink">
+          <TriangleAlert className="mt-1 size-4 shrink-0" aria-hidden="true" />
+          {LOW_MATCH_LINE}
+        </p>
+      )}
 
       <ul className="mt-4 space-y-3">
         {blocks.map((segment) => {
