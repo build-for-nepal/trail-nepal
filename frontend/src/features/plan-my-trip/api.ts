@@ -1,10 +1,8 @@
 import { z } from 'zod';
 import { logEnv } from '@/lib/envLog';
-import { TRAILS } from '@/static/trek';
-import type { Trek } from '@/types/trek';
 import { SAMPLE_OPTIONS } from './fixture';
 import type { RecommendationRequest } from './preferences';
-import type { PlanOption, RecommendationResult } from './types';
+import type { RecommendationResult } from './types';
 
 const segmentSchema = z.object({
   id: z.string(),
@@ -114,18 +112,4 @@ export async function fetchRecommendations(
   }
 
   return { source: 'live', options: parsed.data.options };
-}
-
-const TRAILS_BY_ID = new Map(TRAILS.map((trail) => [trail.id, trail]));
-
-/**
- * The static trips an option's blocks refer to, in order. Until the option
- * cards are rebuilt around the doc, the existing cards render these.
- */
-export function optionTrails(option: PlanOption): Trek[] {
-  return option.doc.segments.flatMap((segment) =>
-    segment.kind === 'block' && segment.slug
-      ? (TRAILS_BY_ID.get(segment.slug) ?? [])
-      : [],
-  );
 }

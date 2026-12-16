@@ -4,67 +4,18 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { type ReactNode, useState } from 'react';
 import { LoginToSaveModal } from '@/components/common/LoginToSaveModal';
-import SaveButton from '@/components/common/SaveButton';
 import { ShareTripModal } from '@/components/common/ShareTripModal';
 import { buildShareUrl, tripKey } from '@/lib/sharedTrip';
 import { stashPendingSave } from '@/lib/pendingSave';
 import { removeTripWithFeedback, saveTripWithFeedback } from '@/lib/trips';
 import { useHeartPop } from '@/hooks/useHeartPop';
+import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { useAuthStore } from '@/store/authStore';
 import { useIsTripSaved } from '@/store/savedTripsStore';
-import {
-  ArrowUpRight,
-  CalendarDays,
-  Clock3,
-  Heart,
-  Mountain,
-  Share2,
-} from 'lucide-react';
+import { ArrowUpRight, Heart, Share2 } from 'lucide-react';
 import { getCategory, trailHref } from '@/lib/trail';
 import type { Trek } from '@/types/trek';
-
-/**
- * Shared duration, altitude, season and optional price information.
- */
-function TripMetadata({
-  trek,
-  compact = false,
-}: {
-  trek: Trek;
-  compact?: boolean;
-}) {
-  return (
-    <div
-      className={`mt-3 flex flex-wrap items-center text-gray-600 ${
-        compact
-          ? 'gap-x-3 gap-y-1.5 text-[10px]'
-          : 'gap-x-4 gap-y-2 text-[10px]'
-      }`}
-    >
-      <span className="flex items-center gap-1">
-        <Clock3 size={12} />
-        {trek.duration}
-      </span>
-
-      <span className="flex items-center gap-1">
-        <Mountain size={12} />
-        {trek.altitude}
-      </span>
-
-      <span className="flex items-center gap-1">
-        <CalendarDays size={12} />
-        {trek.season}
-      </span>
-
-      {trek.price != null && (
-        <span className="rounded-full border border-gray-300 px-2 py-1">
-          ~ NRs. {trek.price.toLocaleString()}
-        </span>
-      )}
-    </div>
-  );
-}
 
 /**
  * Horizontal row card used for 2 strongest matches, or 4 and more.
@@ -140,157 +91,6 @@ export function MatchRow({
 }
 
 /**
- * Compact vertical card. Used for exactly 3 strongest matches.
- */
-export function MatchCard({ trek }: { trek: Trek }) {
-  const href = trailHref(trek);
-
-  return (
-    <article className="group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
-      <Link
-        href={href}
-        className="relative block aspect-[1.8/1] overflow-hidden"
-      >
-        <Image
-          src={trek.imageUrl}
-          alt={trek.title}
-          fill
-          sizes="(min-width: 1280px) 33vw, (min-width: 640px) 50vw, 100vw"
-          className="object-cover transition duration-300 group-hover:scale-105"
-        />
-
-        <span className="absolute right-3 top-3 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-medium text-[#719900]">
-          {trek.difficulty}
-        </span>
-      </Link>
-
-      <div className="flex flex-1 flex-col p-3">
-        <Link href={href} className="hover:text-[#719900]">
-          <h3 className="line-clamp-2 font-fraunces text-[15px] font-bold text-[#292C24]">
-            {trek.title}
-          </h3>
-        </Link>
-
-        <p className="mt-0.5 text-[11px] text-gray-500">{trek.region}</p>
-
-        <p className="mt-2 line-clamp-3 text-[11px] leading-[1.55] text-gray-600">
-          {trek.description}
-        </p>
-
-        <TripMetadata trek={trek} compact />
-
-        <div className="mt-auto flex items-center gap-2 pt-3">
-          <Link
-            href={href}
-            className="flex flex-1 items-center justify-center rounded-full bg-[#82B300] px-3 py-2 text-[11px] font-semibold text-white transition hover:bg-[#6F9900]"
-          >
-            See More
-          </Link>
-
-          <SaveButton
-            title={trek.title}
-            trailId={trek.id}
-            duration={trek.duration}
-            iconSize={16}
-            className="size-8"
-          />
-        </div>
-      </div>
-    </article>
-  );
-}
-
-/**
- * Wide horizontal card for exactly one strongest match.
- */
-export function SingleMatchCard({ trek }: { trek: Trek }) {
-  const href = trailHref(trek);
-
-  return (
-    <article className="grid min-w-0 overflow-hidden rounded-2xl border border-gray-100 bg-white md:grid-cols-2">
-      <Link
-        href={href}
-        className="group relative min-h-[210px] overflow-hidden sm:min-h-[250px]"
-      >
-        <Image
-          src={trek.imageUrl}
-          alt={trek.title}
-          fill
-          sizes="(min-width: 768px) 50vw, 100vw"
-          className="object-cover transition duration-300 group-hover:scale-105"
-        />
-
-        <span className="absolute right-3 top-3 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-medium text-[#719900]">
-          {trek.difficulty}
-        </span>
-      </Link>
-
-      <div className="flex min-w-0 flex-col justify-center p-4 sm:p-5">
-        <Link href={href} className="hover:text-[#719900]">
-          <h3 className="font-fraunces text-lg font-bold text-[#292C24]">
-            {trek.title}
-          </h3>
-        </Link>
-
-        <p className="mt-0.5 text-xs text-gray-500">{trek.region}</p>
-
-        <p className="mt-3 line-clamp-3 text-xs leading-[1.6] text-gray-600">
-          {trek.description}
-        </p>
-
-        <TripMetadata trek={trek} />
-
-        <Link
-          href={href}
-          className="mt-4 inline-flex w-fit items-center gap-2 text-xs font-semibold text-[#719900] transition hover:text-[#527000]"
-        >
-          Explore destination
-          <span aria-hidden="true">→</span>
-        </Link>
-      </div>
-    </article>
-  );
-}
-
-/**
- * Compact horizontal card for alternative recommendations.
- */
-export function AlternativeCard({ trek }: { trek: Trek }) {
-  return (
-    <Link
-      href={trailHref(trek)}
-      className="flex min-w-0 gap-3 overflow-hidden rounded-xl border border-gray-200/80 bg-white p-2 transition hover:border-[#82B300]"
-    >
-      <Image
-        src={trek.imageUrl}
-        alt={trek.title}
-        width={92}
-        height={88}
-        className="h-[88px] w-[92px] shrink-0 rounded-lg object-cover"
-      />
-
-      <div className="min-w-0 self-center">
-        <p className="text-[10px] text-[#75962A]">{getCategory(trek)}</p>
-
-        <h3 className="mt-1 line-clamp-2 font-fraunces text-sm font-bold leading-tight text-[#292C24]">
-          {trek.title}
-        </h3>
-
-        <p className="mt-1 truncate text-[10px] text-gray-500">{trek.region}</p>
-
-        <div className="mt-1.5 flex flex-wrap gap-x-2 text-[9px] text-gray-500">
-          <span>{trek.duration}</span>
-          <span>•</span>
-          <span>{trek.altitude}</span>
-          <span>•</span>
-          <span>{trek.season}</span>
-        </div>
-      </div>
-    </Link>
-  );
-}
-
-/**
  * Shared save and share actions for one suggested trip.
  * Only signed-in travellers can save, and only a saved trip can be shared.
  */
@@ -339,14 +139,15 @@ export function TripActions({
 
   return (
     <div className="flex flex-wrap justify-end gap-3">
-      <button
+      <Button
         type="button"
+        variant="neutral"
+        size="md"
         ref={anchorRef}
         onClick={handleSave}
         aria-pressed={saved}
         disabled={saving}
         aria-busy={saving}
-        className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#82B300] px-4 py-2 text-sm text-[#719900] transition hover:bg-[#F3F8E8]"
       >
         <Heart
           size={17}
@@ -356,17 +157,13 @@ export function TripActions({
             saved && popping && 'animate-pop motion-reduce:animate-none',
           )}
         />
-        {saving ? 'Saving…' : saved ? 'Saved' : 'Save Trip'}
-      </button>
+        {saving ? 'Saving…' : saved ? 'Saved' : 'Save trip'}
+      </Button>
 
-      <button
-        type="button"
-        onClick={handleShare}
-        className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#82B300] px-4 py-2 text-sm text-[#719900] transition hover:bg-[#F3F8E8]"
-      >
+      <Button type="button" variant="neutral" size="md" onClick={handleShare}>
         <Share2 size={17} />
         Share
-      </button>
+      </Button>
 
       <LoginToSaveModal
         open={loginOpen}

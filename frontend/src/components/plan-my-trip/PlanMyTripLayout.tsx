@@ -10,21 +10,15 @@ import PlanMyTripLoading from './PlanMyTripLoading';
 import PlanMyTripWelcome from './PlanMyTripWelcome';
 import {
   fetchRecommendations,
-  optionTrails,
   RecommendationError,
 } from '@/features/plan-my-trip/api';
 import type {
   PlanOption,
   RecommendationSource,
 } from '@/features/plan-my-trip/types';
-import {
-  AlternativeCard,
-  MatchCard,
-  MatchRow,
-  SingleMatchCard,
-  TripActions,
-} from './MatchCards';
-import { AiSparkle } from 'src/assets/trivia';
+import { TripActions } from './MatchCards';
+import { OptionCard, optionTrailIds } from '@/features/plan-my-trip/OptionCard';
+import { Button } from '@/components/ui/button';
 import {
   DEFAULT_PREFERENCES,
   validatePreferences,
@@ -207,23 +201,8 @@ const PlanMyTripLayout = () => {
     />
   );
 
-  // The cards still render trips; they move onto the doc in the next step.
-  const resolved = options.map((option) => ({
-    ...option,
-    totalDays: option.doc.totalDays,
-    trails: optionTrails(option),
-  }));
-  const [strongest, ...otherOptions] = resolved.filter(
-    (option) => option.trails.length > 0,
-  );
-  const matchCount = strongest?.trails.length ?? 0;
-
-  /*
-   * Layout rules for strongest matches:
-   * 1      -> wide featured card
-   * 3      -> 3-column card grid
-   * 2, 4+  -> stacked horizontal rows
-   */
+  // Only plans with at least one block can be shown as a card.
+  const shown = options.filter((option) => optionTrailIds(option).length > 0);
 
   return (
     <div className="min-h-screen w-full bg-[#EBF0F8] pb-20 pt-[88px]">
@@ -296,93 +275,24 @@ const PlanMyTripLayout = () => {
                   </p>
                 )}
 
-                {matchCount > 0 ? (
-                  <>
-                    {/* Strongest match */}
-                    <section className="rounded-2xl bg-white p-4 shadow-sm sm:p-5">
-                      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-                        <h2 className="flex items-center gap-2 text-sm font-semibold text-[#34392B]">
-                          <AiSparkle className="size-7" />
-                          Your strongest match
-                        </h2>
-
-                        <span className="rounded-lg bg-[#EBF0F8] px-3 py-1.5 font-fraunces text-sm font-bold text-[#30352C]">
-                          {strongest.totalDays}{' '}
-                          {strongest.totalDays === 1 ? 'Day' : 'Days'}
-                        </span>
-                      </div>
-
-                      {matchCount === 1 ? (
-                        <SingleMatchCard trek={strongest.trails[0]} />
-                      ) : matchCount === 3 ? (
-                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                          {strongest.trails.map((trek) => (
-                            <MatchCard key={trek.id} trek={trek} />
-                          ))}
-                        </div>
-                      ) : (
-                        <div className="flex flex-col gap-3 sm:gap-4">
-                          {strongest.trails.map((trek) => (
-                            <MatchRow key={trek.id} trek={trek} />
-                          ))}
-                        </div>
-                      )}
-
-                      <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-                        <p className="max-w-md text-xs italic leading-relaxed text-gray-500">
-                          Explore each destination on Trails Nepal to see its
-                          trail information, highlights, and practical details.
-                          These are suggested experiences, not a day-by-day
-                          itinerary.
-                        </p>
-
-                        <TripActions
-                          trailIds={strongest.trails.map((trek) => trek.id)}
-                          totalDays={strongest.totalDays}
-                          month={searchedMonth}
-                          onBeforeLogin={stashCurrentPlan}
-                        />
-                      </div>
-                    </section>
-
-                    {/* Alternative options */}
-                    {otherOptions.length > 0 && (
-                      <div className="mt-5 grid grid-cols-1 items-start gap-4 xl:grid-cols-2">
-                        {otherOptions.map((option, index) => (
-                          <section
-                            key={index}
-                            className="rounded-2xl bg-white p-4 shadow-sm"
-                          >
-                            <div className="mb-4 flex items-center justify-between gap-2">
-                              <h2 className="text-sm font-semibold text-[#75962A]">
-                                Option {index + 2}
-                              </h2>
-
-                              <span className="rounded-lg bg-[#EBF0F8] px-3 py-1.5 font-fraunces text-sm font-bold text-[#30352C]">
-                                {option.totalDays}{' '}
-                                {option.totalDays === 1 ? 'Day' : 'Days'}
-                              </span>
-                            </div>
-
-                            <div className="space-y-3">
-                              {option.trails.map((trek) => (
-                                <AlternativeCard key={trek.id} trek={trek} />
-                              ))}
-                            </div>
-
-                            <div className="mt-4">
-                              <TripActions
-                                trailIds={option.trails.map((trek) => trek.id)}
-                                totalDays={option.totalDays}
-                                month={searchedMonth}
-                                onBeforeLogin={stashCurrentPlan}
-                              />
-                            </div>
-                          </section>
-                        ))}
-                      </div>
-                    )}
-                  </>
+                {shown.length > 0 ? (
+                  <div className="flex flex-col gap-5">
+                    {shown.map((option) => (
+                      <OptionCard
+                        key={option.rank}
+                        option={option}
+                        live={source === 'live'}
+                        actions={
+                          <TripActions
+                            trailIds={optionTrailIds(option)}
+                            totalDays={option.doc.totalDays}
+                            month={searchedMonth}
+                            onBeforeLogin={stashCurrentPlan}
+                          />
+                        }
+                      />
+                    ))}
+                  </div>
                 ) : (
                   <section className="rounded-2xl bg-white p-8 text-center">
                     <Sparkles size={28} className="mx-auto text-[#719900]" />
@@ -397,13 +307,15 @@ const PlanMyTripLayout = () => {
                       difficulty.
                     </p>
 
-                    <button
+                    <Button
                       type="button"
+                      variant="neutral"
+                      size="md"
+                      className="mt-5"
                       onClick={() => setStatus('idle')}
-                      className="mt-5 rounded-full bg-[#82B300] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#6F9900]"
                     >
                       Change preferences
-                    </button>
+                    </Button>
                   </section>
                 )}
               </section>
