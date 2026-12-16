@@ -40,6 +40,22 @@ export const requireAuth: RequestHandler = async (
   }
 };
 
+// Same session check as requireAuth, then 403 unless the user is an ADMIN.
+export const requireAdmin: RequestHandler = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  await requireAuth(req, res, (err?: unknown) => {
+    if (err) return next(err);
+    const user = req.auth?.user as { role?: string } | undefined;
+    if (user?.role !== 'ADMIN') {
+      return next(new AppError(403, 'Admin access required'));
+    }
+    return next();
+  });
+};
+
 // The signed-in user. Only valid behind requireAuth; a missing session here is
 // a wiring mistake, so it fails closed with a 401 rather than a TypeError.
 export function getAuthUser(req: Request): AuthUser {
