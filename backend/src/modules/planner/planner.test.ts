@@ -68,6 +68,7 @@ describe('toRecommendationResponse', () => {
         {
           rank: 1,
           percent: 88,
+          lowMatch: false,
           criteria: [{ name: 'season', score: 1, misses: [] }],
           why: ['In season'],
           misses: [],
@@ -82,6 +83,7 @@ describe('toRecommendationResponse', () => {
     expect(out.options[0]).toMatchObject({
       rank: 1,
       percent: 88,
+      lowMatch: false,
       nearMisses: ['Trip A needs 2 more days.'],
     });
     expect(out.nearMisses).toEqual(['Trip A needs 2 more days.']);

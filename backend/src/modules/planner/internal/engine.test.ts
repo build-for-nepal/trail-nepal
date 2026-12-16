@@ -211,6 +211,45 @@ describe('a very short request', () => {
   });
 });
 
+describe('lowMatch and near-miss relevance', () => {
+  it('flags a challenging mountains request for 2 days and drops heritage near-misses', () => {
+    const r = generatePlans(
+      BLOCKS,
+      req({ days: 2, interests: ['mountains'], difficulty: 'challenging' }),
+    );
+    expect(r.options.length).toBeGreaterThan(0);
+    expect(r.options[0]!.lowMatch).toBe(true);
+    expect(
+      r.nearMisses.find((n) => n.slug === 'kathmandu-valley-heritage-tour'),
+    ).toBeUndefined();
+    // Every near-miss is a trip tagged for the requested interest.
+    for (const n of r.nearMisses) {
+      expect(bySlug(n.slug).tags).toContain('mountains');
+    }
+  });
+
+  it('does not flag a normal 12-day moderate request', () => {
+    const r = generatePlans(BLOCKS, req());
+    expect(r.options[0]!.lowMatch).toBe(false);
+  });
+
+  it('never changes the percent: lowMatch is a flag only', () => {
+    const r = generatePlans(
+      BLOCKS,
+      req({ days: 2, interests: ['mountains'], difficulty: 'challenging' }),
+    );
+    const o = r.options[0]!;
+    expect(o.percent).toBe(o.doc.match!.percent);
+  });
+
+  it('keeps near-misses out when R9 would exclude the trip', () => {
+    const hard = synth({ slug: 'hard', days: 5, minDays: 5, difficultyRank: 4 });
+    const easy = synth({ slug: 'easy', days: 1, minDays: 1 });
+    const r = generatePlans([hard, easy], req({ days: 2, difficulty: 'easy' }));
+    expect(r.nearMisses.find((n) => n.slug === 'hard')).toBeUndefined();
+  });
+});
+
 describe('an impossible request', () => {
   it('returns no options and "too-short" when nothing fits the days', () => {
     const treks = BLOCKS.filter((b) => b.days >= 5);

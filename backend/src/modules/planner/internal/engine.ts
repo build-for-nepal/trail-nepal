@@ -57,6 +57,12 @@ export const MAX_OPTIONS = 3;
 export const MAX_OPTION_OVERLAP = 0.5;
 /** Near-misses returned (plan §3.5 step 6). */
 export const MAX_NEAR_MISSES = 5;
+/**
+ * An option below this percent is flagged `lowMatch`. product decision, can change.
+ * The flag is also set when the interests or difficulty score is 0. The percent
+ * itself is never adjusted.
+ */
+export const LOW_MATCH_PERCENT = 60;
 
 // ---------------------------------------------------------------------------
 // Types
@@ -106,6 +112,12 @@ export interface GeneratedOption {
   rank: number;
   /** 0 to 100. */
   percent: number;
+  /**
+   * True when the plan is a weak fit: interests scored 0 (and interests were
+   * requested), difficulty scored 0, or percent < LOW_MATCH_PERCENT. The option
+   * is still returned; the frontend decides how to show it.
+   */
+  lowMatch: boolean;
   criteria: MatchBreakdown['criteria'];
   /** "Why it fits" lines, from the criteria. */
   why: string[];
@@ -149,6 +161,29 @@ const bySlug = (a: { slug: string }, b: { slug: string }) =>
   a.slug < b.slug ? -1 : a.slug > b.slug ? 1 : 0;
 
 const isWholeDay = (b: TripBlock) => !b.partDay;
+
+/**
+ * Would this trip satisfy the request's interests if it had the days? Mix (or
+ * no interests at all) accepts any trip.
+ */
+function matchesInterests(block: TripBlock, request: PlanRequest): boolean {
+  if (request.interests.length === 0 || request.interests.includes('mix')) {
+    return true;
+  }
+  const wanted = interestTags(request);
+  return block.tags.some((t) => wanted.has(t));
+}
+
+/**
+ * lowMatch: an interests or difficulty score of 0, or a percent under
+ * LOW_MATCH_PERCENT. Interests only count when they were requested: a missing
+ * criterion (no interests) is not a zero.
+ */
+function isLowMatch(match: MatchResult, percent: number): boolean {
+  const zero = (key: 'interests' | 'difficulty') =>
+    match.criteria.some((c) => c.key === key && c.score === 0);
+  return zero('interests') || zero('difficulty') || percent < LOW_MATCH_PERCENT;
+}
 
 /** Sizes a block may take, natural length first, then shorter down to minDays. */
 function sizesOf(block: TripBlock): TripBlock[] {
@@ -549,7 +584,8 @@ export function generatePlans(
         built = true;
       }
     }
-    if (!built) {
+    // Only trips that would be a fair match with enough days (already past R9).
+    if (!built && matchesInterests(anchor, request)) {
       // Not built: is it only a matter of length?
       const needs = variants
         .map((v) => minimalDays(anchor, v))
@@ -578,6 +614,7 @@ export function generatePlans(
   const options = pickDistinct(candidates).map((c, i): GeneratedOption => ({
     rank: i + 1,
     percent: c.percent,
+    lowMatch: isLowMatch(c.match, c.percent),
     criteria: c.match.criteria.map((k) => ({
       name: k.key,
       score: k.score,

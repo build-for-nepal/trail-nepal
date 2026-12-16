@@ -12,6 +12,7 @@ import type { RecommendationBody } from './planner.validator.js';
 export interface RecommendationOption {
   rank: number;
   percent: number;
+  lowMatch: boolean;
   criteria: { name: string; score: number; misses: string[] }[];
   why: string[];
   misses: string[];
@@ -44,6 +45,7 @@ export function toRecommendationResponse(
     options: plans.options.map((option) => ({
       rank: option.rank,
       percent: option.percent,
+      lowMatch: option.lowMatch,
       criteria: option.criteria,
       why: option.why,
       misses: option.misses,
