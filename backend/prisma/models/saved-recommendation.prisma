@@ -7,6 +7,8 @@ model SavedRecommendation {
   note        String?
   data        Json?
 
+  shareToken String? @unique @map("share_token") // null = not shared
+
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   createdAt DateTime @default(now()) @map("created_at")
