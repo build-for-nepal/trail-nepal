@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { requireAdmin } from '../../middleware/auth.js';
 import { validate } from '../../middleware/validate.js';
 import {
   createExperienceController,
@@ -36,18 +37,21 @@ experienceRouter.get(
 
 experienceRouter.post(
   '/',
+  requireAdmin,
   validate({ body: createExperienceSchema }),
   createExperienceController,
 );
 
 experienceRouter.patch(
   '/:id',
+  requireAdmin,
   validate({ params: getExperienceParamsSchema, body: updateExperienceSchema }),
   updateExperienceController,
 );
 
 experienceRouter.delete(
   '/:id',
+  requireAdmin,
   validate({ params: getExperienceParamsSchema }),
   deleteExperienceController,
 );

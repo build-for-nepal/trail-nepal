@@ -38,6 +38,8 @@ export async function apiRequest<T>(
   try {
     response = await fetch(`${API_URL}${path}`, {
       method: init.method ?? 'GET',
+      // Sends the Better Auth session cookie (the backend CORS allows it).
+      credentials: 'include',
       headers: init.body ? { 'Content-Type': 'application/json' } : undefined,
       body: init.body ? JSON.stringify(init.body) : undefined,
     });

@@ -12,6 +12,7 @@
     "db:setup": "prisma migrate dev",
     "db:reset": "prisma migrate reset",
     "db:seed": "prisma db seed",
+    "db:make-admin": "tsx prisma/seed/make-admin.ts",
     "db:studio": "prisma studio",
     "test": "vitest run"
   },
