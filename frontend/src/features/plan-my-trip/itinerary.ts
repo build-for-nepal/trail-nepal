@@ -110,11 +110,11 @@ export function removeSegment(
   );
 }
 
-/** Add a one-day rest or free day after the given segment. */
+/** Add a one-day rest, spare or free day after the given segment. */
 export function addExtraDay(
   doc: ItineraryDoc,
   afterSegmentId: string,
-  kind: 'rest' | 'free',
+  kind: 'rest' | 'buffer' | 'free',
 ): ItineraryDoc {
   const index = doc.segments.findIndex(
     (segment) => segment.id === afterSegmentId,
@@ -123,7 +123,7 @@ export function addExtraDay(
   const added: Segment =
     kind === 'free'
       ? { id: newId('free'), kind, days: 1, partDay: [] }
-      : { id: newId('rest'), kind, days: 1 };
+      : { id: newId(kind), kind, days: 1 };
   const segments = [...doc.segments];
   segments.splice(index + 1, 0, added);
   return withSegments(doc, segments);

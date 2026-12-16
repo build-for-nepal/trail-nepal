@@ -7,6 +7,7 @@ import {
   ArrowDown,
   ArrowUp,
   Plus,
+  TriangleAlert,
   StickyNote,
   Trash2,
   X,
@@ -30,6 +31,7 @@ import {
 } from './itinerary';
 import type { ItineraryDoc, Segment } from './types';
 import { useDraftItinerary } from './useDraftItinerary';
+import { planWarnings, type PlanWarning } from './warnings';
 
 const TRAILS_BY_ID = new Map(TRAILS.map((trail) => [trail.id, trail]));
 
@@ -82,6 +84,52 @@ function segmentMeta(segment: Segment, offset: number): string {
     case 'arrival':
       return 'Settle in';
   }
+}
+
+function warningText(warning: PlanWarning): string {
+  if (warning.type === 'hub') {
+    return `This day leaves from ${HUB_NAMES[warning.from]}, but the day before ends in ${HUB_NAMES[warning.at]}. A travel day may be missing.`;
+  }
+  const trip = segmentTitle(warning.segment);
+  return warning.type === 'rest'
+    ? `${trip} needs a rest day after it. A rest day helps you recover.`
+    : `${trip} relies on mountain flights. A spare day after it protects your plan from weather delays.`;
+}
+
+function WarningBanners({
+  warnings,
+  onAdd,
+}: {
+  warnings: PlanWarning[];
+  onAdd: (segmentId: string, kind: 'rest' | 'buffer') => void;
+}) {
+  if (warnings.length === 0) return null;
+  return (
+    <ul className="mb-4 space-y-2">
+      {warnings.map((warning) => (
+        <li
+          key={`${warning.type}-${warning.segmentId}`}
+          role="status"
+          className="flex flex-wrap items-center gap-3 rounded-control border border-warn-line bg-warn-surface px-4 py-3"
+        >
+          <TriangleAlert aria-hidden className="size-5 shrink-0 text-ink" />
+          <p className="min-w-0 flex-1 text-body text-ink">
+            {warningText(warning)}
+          </p>
+          {warning.type !== 'hub' && (
+            <Button
+              variant="neutral"
+              size="md"
+              onClick={() => onAdd(warning.segmentId, warning.type)}
+            >
+              <Plus />{' '}
+              {warning.type === 'rest' ? 'Add rest day' : 'Add spare day'}
+            </Button>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 /** The one-line text field with Add / Cancel used for activities and notes. */
@@ -195,6 +243,7 @@ export function ItineraryEditor({
   const [adding, setAdding] = useState<'activity' | 'note' | null>(null);
 
   const days = listDays(doc);
+  const warnings = planWarnings(doc);
   const spans = segmentSpans(doc);
   const current = days[Math.min(selectedDay, days.length) - 1];
   const span =
@@ -279,6 +328,13 @@ export function ItineraryEditor({
           Start again
         </Button>
       </header>
+
+      <WarningBanners
+        warnings={warnings}
+        onAdd={(segmentId, kind) =>
+          change((value) => addExtraDay(value, segmentId, kind))
+        }
+      />
 
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[300px_minmax(0,1fr)]">
         {/* Left: the Days list */}
