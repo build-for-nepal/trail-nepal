@@ -135,8 +135,15 @@ export function OptionCard({
               Best match
             </span>
           ) : (
-            <span className="inline-flex rounded-full border border-line bg-surface px-3 py-1 text-caption font-medium text-ink-muted">
-              Option {option.rank}
+            <span className="flex flex-wrap gap-2">
+              <span className="inline-flex rounded-full border border-line bg-surface px-3 py-1 text-caption font-medium text-ink-muted">
+                Option {option.rank}
+              </span>
+              {lowMatch && (
+                <span className="inline-flex rounded-full border border-line bg-surface px-3 py-1 text-caption font-medium text-ink-muted">
+                  Low match
+                </span>
+              )}
             </span>
           )}
           <h3 className="mt-2 font-fraunces text-h2 text-ink">
@@ -155,7 +162,7 @@ export function OptionCard({
         )}
       </header>
 
-      {lowMatch && (
+      {isBest && lowMatch && (
         <p className="mt-4 flex gap-2 rounded-control border border-warn-line bg-warn-surface p-3 text-body text-ink">
           <TriangleAlert className="mt-1 size-4 shrink-0" aria-hidden="true" />
           {LOW_MATCH_LINE}
