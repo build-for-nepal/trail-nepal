@@ -1,4 +1,44 @@
+import {
+  MAX_ACTIVITIES_PER_SEGMENT,
+  MAX_ACTIVITY_LENGTH,
+  MAX_DAY_NOTE_LENGTH,
+  MAX_SEGMENT_DAYS,
+  MAX_TOTAL_DAYS,
+} from './constants';
 import type { ItineraryDoc, Segment } from './types';
+
+/** Room for one more day in the plan. */
+export function canAddDay(doc: ItineraryDoc): boolean {
+  return doc.totalDays < MAX_TOTAL_DAYS;
+}
+
+/** Room for one more activity line on this segment. */
+export function canAddActivity(segment: Segment): boolean {
+  return (segment.activities?.length ?? 0) < MAX_ACTIVITIES_PER_SEGMENT;
+}
+
+/**
+ * Why this plan cannot be saved, or null when it can. The editor's own
+ * operations never get past the limits, so this guards plans that arrive
+ * already over them (an old draft, a changed engine).
+ */
+export function saveProblem(doc: ItineraryDoc): string | null {
+  if (doc.segments.length === 0) return 'Add a day before you save.';
+  if (doc.totalDays > MAX_TOTAL_DAYS)
+    return `A plan can have up to ${MAX_TOTAL_DAYS} days.`;
+  const tooLong = doc.segments.some((s) => s.days > MAX_SEGMENT_DAYS);
+  if (tooLong)
+    return `One part of this plan is over ${MAX_SEGMENT_DAYS} days, which is the most I can save.`;
+  const tooMany = doc.segments.some(
+    (s) =>
+      (s.activities?.length ?? 0) > MAX_ACTIVITIES_PER_SEGMENT ||
+      (s.activities ?? []).some((line) => line.length > MAX_ACTIVITY_LENGTH) ||
+      Object.values(s.notes ?? {}).some(
+        (note) => note.length > MAX_DAY_NOTE_LENGTH,
+      ),
+  );
+  return tooMany ? 'A day has more or longer lines than I can save.' : null;
+}
 
 /**
  * Pure operations on an `ItineraryDoc` for the day editor. Nothing here
@@ -116,6 +156,7 @@ export function addExtraDay(
   afterSegmentId: string,
   kind: 'rest' | 'buffer' | 'free',
 ): ItineraryDoc {
+  if (!canAddDay(doc)) return doc;
   const index = doc.segments.findIndex(
     (segment) => segment.id === afterSegmentId,
   );
@@ -148,11 +189,12 @@ export function addActivity(
   text: string,
 ): ItineraryDoc {
   const line = text.trim();
-  if (!line) return doc;
-  return updateSegment(doc, segmentId, (segment) => ({
-    ...segment,
-    activities: [...(segment.activities ?? []), line],
-  }));
+  if (!line || line.length > MAX_ACTIVITY_LENGTH) return doc;
+  return updateSegment(doc, segmentId, (segment) =>
+    canAddActivity(segment)
+      ? { ...segment, activities: [...(segment.activities ?? []), line] }
+      : segment,
+  );
 }
 
 export function removeActivity(
@@ -174,6 +216,7 @@ export function setNote(
   text: string,
 ): ItineraryDoc {
   const note = text.trim();
+  if (note.length > MAX_DAY_NOTE_LENGTH) return doc;
   return updateSegment(doc, segmentId, (segment) => {
     const notes = { ...segment.notes };
     if (note) notes[offset] = note;

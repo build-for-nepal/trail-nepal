@@ -6,7 +6,24 @@ import { useAuthStore } from '@/store/authStore';
 import { Toaster } from '@/components/common/Toaster';
 import { EMAIL_AUTH_ENABLED, fetchCurrentUser } from '@/lib/auth';
 import { takePendingSave } from '@/lib/pendingSave';
-import { saveTripWithFeedback } from '@/lib/trips';
+import { saveLocalTripWithFeedback } from '@/lib/localTrips';
+import { clearSaveLinks } from '@/features/plan-my-trip/planSave';
+import { ownerOf } from '@/store/savedTripsStore';
+
+/**
+ * A draft remembers the saved plan it belongs to. When the signed-in traveller
+ * is a different person from the one who saved it, that link must not be used.
+ */
+function ClearStaleSaveLinks() {
+  const user = useAuthStore((state) => state.user);
+
+  useEffect(() => {
+    const owner = ownerOf(user);
+    if (owner) clearSaveLinks(owner);
+  }, [user]);
+
+  return null;
+}
 
 /** Finishes a save the visitor started before signing in. */
 function ResumePendingSave() {
@@ -15,7 +32,7 @@ function ResumePendingSave() {
   useEffect(() => {
     if (!user) return;
     const trip = takePendingSave();
-    if (trip) void saveTripWithFeedback(trip);
+    if (trip) void saveLocalTripWithFeedback(trip);
   }, [user]);
 
   return null;
@@ -61,6 +78,7 @@ export function Providers({ children }: { children: ReactNode }) {
     <>
       <HydrateSession />
       <ResumePendingSave />
+      <ClearStaleSaveLinks />
       {children}
       <Toaster />
     </>

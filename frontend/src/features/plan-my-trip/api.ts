@@ -26,6 +26,16 @@ const criterionSchema = z.object({
   misses: z.array(z.string()),
 });
 
+/** Also reads the doc of a saved plan (`lib/trips.ts`). */
+export const itineraryDocSchema = z.object({
+  schemaVersion: z.literal(1),
+  totalDays: z.number(),
+  segments: z.array(segmentSchema),
+  match: z
+    .object({ percent: z.number(), criteria: z.array(criterionSchema) })
+    .optional(),
+});
+
 const optionSchema = z.object({
   rank: z.number(),
   percent: z.number().optional(),
@@ -34,14 +44,7 @@ const optionSchema = z.object({
   why: z.array(z.string()),
   misses: z.array(z.string()),
   nearMisses: z.array(z.string()),
-  doc: z.object({
-    schemaVersion: z.literal(1),
-    totalDays: z.number(),
-    segments: z.array(segmentSchema),
-    match: z
-      .object({ percent: z.number(), criteria: z.array(criterionSchema) })
-      .optional(),
-  }),
+  doc: itineraryDocSchema,
 });
 
 const responseSchema = z.object({

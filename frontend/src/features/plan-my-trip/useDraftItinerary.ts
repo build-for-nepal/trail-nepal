@@ -5,12 +5,31 @@ import { useCallback, useRef, useState } from 'react';
 import type { ItineraryDoc } from './types';
 
 const PREFIX = 'trails:plan-draft:';
+/** Every draft key, and its `:save` record, starts with this. */
+export const DRAFT_PREFIX = PREFIX;
 
 /** A draft belongs to the plan it started from: same segments, same key. */
 export function draftKey(doc: ItineraryDoc): string {
   return `${PREFIX}${doc.segments
-    .map((segment) => `${segment.kind}:${segment.slug ?? segment.id}`)
+    .map(
+      (segment) =>
+        `${segment.kind}:${segment.slug ?? segment.id}:${segment.days}`,
+    )
     .join('|')}`;
+}
+
+/** A saved plan keeps its own draft, apart from the option it came from. */
+export function savedDraftKey(id: string): string {
+  return `${PREFIX}saved:${id}`;
+}
+
+/** Replaces the stored draft, e.g. with the server's copy of a saved plan. */
+export function writeDraft(key: string, doc: ItineraryDoc): void {
+  try {
+    window.localStorage.setItem(key, JSON.stringify(doc));
+  } catch {
+    // Storage blocked: the draft lives in memory only.
+  }
 }
 
 function isDoc(value: unknown): value is ItineraryDoc {
@@ -23,7 +42,10 @@ function isDoc(value: unknown): value is ItineraryDoc {
   );
 }
 
-function load(key: string, fallback: ItineraryDoc): ItineraryDoc {
+function load<F extends ItineraryDoc | null>(
+  key: string,
+  fallback: F,
+): ItineraryDoc | F {
   try {
     const raw = window.localStorage.getItem(key);
     if (!raw) return fallback;
@@ -34,13 +56,18 @@ function load(key: string, fallback: ItineraryDoc): ItineraryDoc {
   }
 }
 
+/** The stored draft under a key, or null when there is none. */
+export function readDraft(key: string): ItineraryDoc | null {
+  return load(key, null);
+}
+
 /**
  * The editable copy of a plan, kept in localStorage so a reload keeps it.
  * Storage can be blocked (private windows); the draft then lives in memory
  * and `persisted` turns false so the editor can say so.
  */
-export function useDraftItinerary(initial: ItineraryDoc) {
-  const key = draftKey(initial);
+export function useDraftItinerary(initial: ItineraryDoc, storageKey?: string) {
+  const key = storageKey ?? draftKey(initial);
   const [doc, setDoc] = useState<ItineraryDoc>(() => load(key, initial));
   const [persisted, setPersisted] = useState(true);
 
@@ -62,16 +89,20 @@ export function useDraftItinerary(initial: ItineraryDoc) {
     [key],
   );
 
+  // The stored draft is replaced, never removed: for a plan whose saved copy
+  // is gone, `initial` is the traveller's only copy, and it must stay stored
+  // until the new state is in place. If the write fails the old one stays.
   const reset = useCallback(() => {
+    let stored = true;
     try {
-      window.localStorage.removeItem(key);
+      window.localStorage.setItem(key, JSON.stringify(initial));
     } catch {
-      // Nothing stored, nothing to clear.
+      stored = false;
     }
     docRef.current = initial;
     setDoc(initial);
-    setPersisted(true);
+    setPersisted(stored);
   }, [key, initial]);
 
-  return { doc, update, reset, persisted };
+  return { doc, update, reset, persisted, key };
 }

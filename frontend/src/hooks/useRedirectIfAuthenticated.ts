@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { getPendingReturnTo } from '@/lib/pendingSave';
 import { useAuthStore } from '@/store/authStore';
 
 /** Sends an already signed-in visitor away from the login/signup pages. */
@@ -10,6 +11,7 @@ export function useRedirectIfAuthenticated(to = '/') {
   const status = useAuthStore((state) => state.status);
 
   useEffect(() => {
-    if (status === 'authenticated') router.replace(to);
+    // A visitor sent to sign in from a page goes back to it.
+    if (status === 'authenticated') router.replace(getPendingReturnTo() ?? to);
   }, [status, router, to]);
 }

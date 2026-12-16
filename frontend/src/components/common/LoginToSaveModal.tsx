@@ -17,6 +17,12 @@ type LoginToSaveModalProps = {
   onOpenChange: (open: boolean) => void;
   /** Runs when the visitor chooses to log in, before they leave for the login page. */
   onLogIn?: () => void;
+  /** Runs when the modal is closed without choosing to log in. */
+  onDismiss?: () => void;
+  /** Heading; defaults to the generic trip wording. */
+  title?: string;
+  /** Supporting line; defaults to the generic trip wording. */
+  description?: string;
 };
 
 /**
@@ -27,9 +33,20 @@ export function LoginToSaveModal({
   open,
   onOpenChange,
   onLogIn,
+  onDismiss,
+  title = 'Log in to save your trip',
+  description = 'To add this trip to your saved plans and access it again later, you’ll need to be signed in.',
 }: LoginToSaveModalProps) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        // The Log In link closes the modal through `onOpenChange` directly,
+        // so this only sees X, Escape and an outside click.
+        if (!next) onDismiss?.();
+        onOpenChange(next);
+      }}
+    >
       <DialogContent
         showCloseButton={false}
         className="flex max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] flex-col items-center gap-0 overflow-y-auto rounded-3xl bg-white px-6 pb-8 pt-10 text-center ring-0 sm:h-[364px] sm:max-w-[520px] sm:rounded-[32px] sm:px-12 sm:pb-10 sm:pt-9"
@@ -50,12 +67,11 @@ export function LoginToSaveModal({
         />
 
         <DialogTitle className="mt-4 font-fraunces text-xl font-semibold leading-tight text-[#2D2F27] sm:text-2xl">
-          Log in to save your trip
+          {title}
         </DialogTitle>
 
         <DialogDescription className="mt-2 max-w-[400px] font-poppins text-[13px] leading-[1.5] text-[#404337] sm:text-sm">
-          To add this trip to your saved plans and access it again later,
-          you&rsquo;ll need to be signed in.
+          {description}
         </DialogDescription>
 
         <Button

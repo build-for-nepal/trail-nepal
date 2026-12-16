@@ -9,7 +9,9 @@ import { useRouter } from 'next/navigation';
 import { fetchCurrentUser, signUp } from '@/lib/auth';
 import { useAuthStore } from '@/store/authStore';
 import { checkPassword, validateEmail } from '@/lib/authValidation';
+import { useClearPendingOnLeave } from '@/hooks/useClearPendingOnLeave';
 import { useRedirectIfAuthenticated } from '@/hooks/useRedirectIfAuthenticated';
+import { getPendingReturnTo } from '@/lib/pendingSave';
 import { PasswordChecklist } from './PasswordChecklist';
 import { AuthShell } from './AuthShell';
 import {
@@ -21,6 +23,7 @@ import {
 export function SignUpPage() {
   const router = useRouter();
   useRedirectIfAuthenticated();
+  useClearPendingOnLeave();
   const setUser = useAuthStore((state) => state.setUser);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -68,7 +71,7 @@ export function SignUpPage() {
       const user = await fetchCurrentUser();
       if (!user) throw new Error('Could not load your account.');
       setUser(user);
-      router.replace('/');
+      router.replace(getPendingReturnTo() ?? '/');
     } catch (error) {
       setFormError(
         error instanceof Error

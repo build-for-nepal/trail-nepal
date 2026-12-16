@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import {
   ArrowLeft,
@@ -8,31 +8,63 @@ import {
   ArrowUp,
   Backpack,
   Plus,
+  Save,
   TriangleAlert,
   StickyNote,
   Trash2,
   X,
 } from 'lucide-react';
 
+import { LoginToSaveModal } from '@/components/common/LoginToSaveModal';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { clearPendingSave, stashPendingSave } from '@/lib/pendingSave';
+import { savingAvailable } from '@/lib/trips';
 import { cn } from '@/lib/utils';
 import { TRAILS } from '@/static/trek';
+import { useAuthStore } from '@/store/authStore';
+import { useToastStore } from '@/store/toastStore';
+import {
+  MAX_ACTIVITIES_PER_SEGMENT,
+  MAX_ACTIVITY_LENGTH,
+  MAX_DAY_NOTE_LENGTH,
+  MAX_PLAN_NOTE_LENGTH,
+  MAX_PLAN_TITLE_LENGTH,
+  MAX_TOTAL_DAYS,
+} from './constants';
 import {
   addActivity,
   addExtraDay,
+  canAddActivity,
+  canAddDay,
   canMove,
   canRemove,
   listDays,
   moveSegment,
   removeActivity,
   removeSegment,
+  saveProblem,
   segmentSpans,
   setNote,
 } from './itinerary';
 import { GuidancePanel } from './GuidancePanel';
+import {
+  SAVE_UNAVAILABLE_LINE,
+  SESSION_ENDED_LINE,
+  SIGN_IN_KEPT_LINE,
+  SIGN_IN_TO_SAVE_LINE,
+} from './peakuCopy';
+import type { RecommendationRequest } from './preferences';
 import type { ItineraryDoc, Segment } from './types';
-import { useDraftItinerary } from './useDraftItinerary';
+import { savedDraftKey, useDraftItinerary } from './useDraftItinerary';
+import {
+  DIVERGED_MESSAGE,
+  MISSING_MESSAGE,
+  type SaveMeta,
+  type SaveProblemKind,
+} from './planSave';
+import { usePlanSave, type PlanMove } from './usePlanSave';
 import { planWarnings, type PlanWarning } from './warnings';
 
 const TRAILS_BY_ID = new Map(TRAILS.map((trail) => [trail.id, trail]));
@@ -100,9 +132,12 @@ function warningText(warning: PlanWarning): string {
 
 function WarningBanners({
   warnings,
+  canAdd,
   onAdd,
 }: {
   warnings: PlanWarning[];
+  /** False once the plan is at its day limit. */
+  canAdd: boolean;
   onAdd: (segmentId: string, kind: 'rest' | 'buffer') => void;
 }) {
   if (warnings.length === 0) return null;
@@ -122,6 +157,7 @@ function WarningBanners({
             <Button
               variant="neutral"
               size="md"
+              disabled={!canAdd}
               onClick={() => onAdd(warning.segmentId, warning.type)}
             >
               <Plus />{' '}
@@ -139,12 +175,14 @@ function InlineForm({
   label,
   placeholder,
   initial = '',
+  maxLength,
   onSubmit,
   onCancel,
 }: {
   label: string;
   placeholder: string;
   initial?: string;
+  maxLength: number;
   onSubmit: (text: string) => void;
   onCancel: () => void;
 }) {
@@ -162,7 +200,7 @@ function InlineForm({
         aria-label={label}
         placeholder={placeholder}
         value={text}
-        maxLength={200}
+        maxLength={maxLength}
         onChange={(event) => setText(event.target.value)}
         className="min-w-0 flex-1"
       />
@@ -172,6 +210,15 @@ function InlineForm({
       <Button type="button" variant="quiet" size="md" onClick={onCancel}>
         Cancel
       </Button>
+      <p
+        className={cn(
+          'w-full text-caption',
+          text.length >= maxLength ? 'text-ink' : 'text-ink-muted',
+        )}
+      >
+        {text.length} of {maxLength} characters
+        {text.length >= maxLength && '. That is the most I can save.'}
+      </p>
     </form>
   );
 }
@@ -235,15 +282,165 @@ function DayRow({
  */
 export function ItineraryEditor({
   initial,
+  request,
+  savedId,
+  resumeSave = false,
+  notice,
+  onMoved,
+  carriedMeta,
   onBack,
+  onBeforeLogin,
 }: {
   initial: ItineraryDoc;
+  /** The choices a NEW plan came from; sent with its first save. */
+  request?: RecommendationRequest;
+  /** Set when the plan was opened from the saved list. */
+  savedId?: string;
+  /** Finish a save that was waiting on sign-in. */
+  resumeSave?: boolean;
+  /**
+   * Shown as a banner on open: the saved plan is gone from the account
+   * ('missing'), or this browser holds unsaved edits that differ from it
+   * ('diverged').
+   */
+  notice?: 'missing' | 'diverged';
+  /** The plan was lost and saved again: its new id, and the state to keep. */
+  onMoved?: (move: PlanMove) => void;
+  /** That state, handed back after the editor remounts on the new id. */
+  carriedMeta?: SaveMeta;
   onBack: () => void;
+  /** Called before the traveller leaves to sign in, so the page keeps its plan. */
+  onBeforeLogin: () => void;
 }) {
-  const { doc, update, reset, persisted } = useDraftItinerary(initial);
+  const { doc, update, reset, persisted, key } = useDraftItinerary(
+    initial,
+    savedId ? savedDraftKey(savedId) : undefined,
+  );
   const [selectedDay, setSelectedDay] = useState(1);
   const [adding, setAdding] = useState<'activity' | 'note' | null>(null);
   const [showPacking, setShowPacking] = useState(false);
+  const [loginOpen, setLoginOpen] = useState(false);
+  const [sessionEnded, setSessionEnded] = useState(false);
+
+  const user = useAuthStore((state) => state.user);
+  const authStatus = useAuthStore((state) => state.status);
+  const adoptDoc = useCallback(
+    (next: ItineraryDoc) => update(() => next),
+    [update],
+  );
+  const plan = usePlanSave({
+    storageKey: key,
+    doc,
+    request,
+    adoptDoc,
+    initialProblem:
+      notice === 'missing'
+        ? { kind: 'missing', message: MISSING_MESSAGE }
+        : notice === 'diverged'
+          ? { kind: 'diverged', message: DIVERGED_MESSAGE }
+          : undefined,
+    savedId,
+    onMoved,
+    carriedMeta,
+  });
+  const available = savingAvailable();
+  const blocked = saveProblem(doc);
+
+  // "Keep my edits" and "Use the saved version" talk to the server too: a
+  // session that ended there reopens the sign-in prompt, draft kept.
+  const recover = async (run: () => Promise<SaveProblemKind | null>) => {
+    if ((await run()) === 'unauthorized') {
+      setSessionEnded(true);
+      setLoginOpen(true);
+    }
+  };
+
+  const handleSave = async () => {
+    if (!available || blocked) return;
+    if (!user) {
+      setSessionEnded(false);
+      setLoginOpen(true);
+      return;
+    }
+    const failure = await plan.save();
+    if (failure === 'unauthorized') {
+      setSessionEnded(true);
+      setLoginOpen(true);
+    } else if (!failure) {
+      useToastStore.getState().showToast({
+        title: 'Plan saved',
+        description: 'Find it any time under Saved Trips in your account menu.',
+      });
+    }
+  };
+
+  // A save that was waiting on sign-in finishes once the traveller is back.
+  const saveRef = useRef(handleSave);
+  useEffect(() => {
+    saveRef.current = handleSave;
+  });
+  const resumed = useRef(false);
+  useEffect(() => {
+    if (!resumeSave || !user || resumed.current) return;
+    const timer = setTimeout(() => {
+      resumed.current = true;
+      void saveRef.current();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [resumeSave, user]);
+
+  const saveLabel = plan.saving
+    ? 'Saving…'
+    : !plan.link
+      ? 'Save plan'
+      : plan.dirty
+        ? 'Save changes'
+        : 'Saved';
+  const saveDisabled =
+    !available ||
+    !!blocked ||
+    plan.saving ||
+    authStatus === 'loading' ||
+    plan.problem?.kind === 'conflict' ||
+    plan.problem?.kind === 'diverged' ||
+    (!!plan.link && !plan.dirty);
+  const saveStatus = !available
+    ? SAVE_UNAVAILABLE_LINE
+    : blocked
+      ? blocked
+      : plan.saving
+        ? 'Saving…'
+        : !plan.link
+          ? 'Not saved yet'
+          : plan.dirty
+            ? 'Unsaved changes'
+            : 'All changes saved';
+
+  const saveButton = (
+    <Button
+      variant="brand"
+      size="md"
+      disabled={saveDisabled}
+      aria-describedby="plan-save-status"
+      onClick={() => void handleSave()}
+    >
+      <Save /> {saveLabel}
+    </Button>
+  );
+
+  const loginModal = (
+    <LoginToSaveModal
+      open={loginOpen}
+      onOpenChange={setLoginOpen}
+      title={SIGN_IN_TO_SAVE_LINE}
+      description={sessionEnded ? SESSION_ENDED_LINE : SIGN_IN_KEPT_LINE}
+      onLogIn={() => {
+        stashPendingSave(null);
+        onBeforeLogin();
+      }}
+      onDismiss={clearPendingSave}
+    />
+  );
 
   const days = listDays(doc);
   const warnings = planWarnings(doc);
@@ -289,14 +486,19 @@ export function ItineraryEditor({
         <p className="mt-1 text-body text-ink-muted">
           Every day was removed. Start again from the original plan.
         </p>
-        <div className="mt-4 flex gap-2">
+        <div className="mt-4 flex flex-wrap items-center gap-2">
           <Button variant="neutral" size="md" onClick={reset}>
             Start again
           </Button>
           <Button variant="quiet" size="md" onClick={onBack}>
             Back to options
           </Button>
+          {saveButton}
         </div>
+        <p id="plan-save-status" className="mt-2 text-caption text-ink-muted">
+          {saveStatus}
+        </p>
+        {loginModal}
       </section>
     );
   }
@@ -327,11 +529,15 @@ export function ItineraryEditor({
             <h1 className="font-fraunces text-h1 text-ink">Plan day by day</h1>
             <p className="text-caption text-ink-muted">
               {dayCount(doc.totalDays)}
-              {!persisted && ' · Draft not saved on this browser'}
+              {!canAddDay(doc) &&
+                `, the most a plan can have (${MAX_TOTAL_DAYS})`}
+              {!persisted && ' · Draft not kept on this browser'}
+              {' · '}
+              <span id="plan-save-status">{saveStatus}</span>
             </p>
           </div>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button
             variant="neutral"
             size="md"
@@ -342,11 +548,84 @@ export function ItineraryEditor({
           <Button variant="quiet" size="md" onClick={reset}>
             Start again
           </Button>
+          {saveButton}
         </div>
       </header>
 
+      {plan.problem && (
+        <div
+          role="alert"
+          className={cn(
+            'mb-4 flex flex-wrap items-center gap-3 rounded-control border px-4 py-3',
+            plan.problem.kind === 'conflict' ||
+              plan.problem.kind === 'diverged' ||
+              plan.problem.kind === 'limit' ||
+              plan.problem.kind === 'missing'
+              ? 'border-warn-line bg-warn-surface'
+              : 'border-error-line bg-error-surface',
+          )}
+        >
+          <TriangleAlert aria-hidden className="size-5 shrink-0 text-ink" />
+          <p className="min-w-0 flex-1 text-body text-ink">
+            {plan.problem.message}
+          </p>
+          {(plan.problem.kind === 'conflict' ||
+            plan.problem.kind === 'diverged') && (
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="neutral"
+                size="md"
+                disabled={plan.saving}
+                onClick={() => void recover(plan.keepMine)}
+              >
+                Keep my edits
+              </Button>
+              <Button
+                variant="neutral"
+                size="md"
+                disabled={plan.saving}
+                onClick={() => void recover(plan.reload)}
+              >
+                Use the saved version
+              </Button>
+            </div>
+          )}
+        </div>
+      )}
+
+      <section
+        aria-label="About this plan"
+        className="mb-4 grid grid-cols-1 gap-3 rounded-panel border border-line-subtle bg-surface p-4 shadow-soft md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]"
+      >
+        <label className="block text-caption text-ink-muted">
+          Plan name
+          <Input
+            value={plan.title}
+            maxLength={MAX_PLAN_TITLE_LENGTH}
+            onChange={(event) => plan.setTitle(event.target.value)}
+            className="mt-1"
+          />
+        </label>
+        <label className="block text-caption text-ink-muted">
+          Note for this plan
+          <Textarea
+            value={plan.note}
+            maxLength={MAX_PLAN_NOTE_LENGTH}
+            rows={2}
+            onChange={(event) => plan.setNote(event.target.value)}
+            className="mt-1"
+          />
+          <span className="mt-1 block">
+            {plan.note.length} of {MAX_PLAN_NOTE_LENGTH} characters
+            {plan.note.length >= MAX_PLAN_NOTE_LENGTH &&
+              '. That is the most I can save.'}
+          </span>
+        </label>
+      </section>
+
       <WarningBanners
         warnings={warnings}
+        canAdd={canAddDay(doc)}
         onAdd={(segmentId, kind) =>
           change((value) => addExtraDay(value, segmentId, kind))
         }
@@ -379,6 +658,7 @@ export function ItineraryEditor({
             variant="neutral"
             size="md"
             className="mt-3 w-full"
+            disabled={!canAddDay(doc)}
             onClick={() => {
               change((value) => addExtraDay(value, current.segment.id, 'rest'));
               setSelectedDay(span.lastDay + 1);
@@ -386,6 +666,12 @@ export function ItineraryEditor({
           >
             <Plus /> Add rest day after day {span.lastDay}
           </Button>
+          {!canAddDay(doc) && (
+            <p className="mt-2 text-caption text-ink-muted">
+              A plan can have up to {MAX_TOTAL_DAYS} days. Remove a day to add
+              another.
+            </p>
+          )}
         </aside>
 
         {/* Right: the selected day */}
@@ -516,6 +802,7 @@ export function ItineraryEditor({
                 <InlineForm
                   label="Activity"
                   placeholder="For example, short walk to the viewpoint"
+                  maxLength={MAX_ACTIVITY_LENGTH}
                   onSubmit={(text) => {
                     change((value) => addActivity(value, segment.id, text));
                     setAdding(null);
@@ -528,6 +815,7 @@ export function ItineraryEditor({
                   label="Note"
                   placeholder="For example, carry warm layers"
                   initial={note ?? ''}
+                  maxLength={MAX_DAY_NOTE_LENGTH}
                   onSubmit={(text) => {
                     change((value) => setNote(value, segment.id, offset, text));
                     setAdding(null);
@@ -540,6 +828,7 @@ export function ItineraryEditor({
                   <Button
                     variant="quiet"
                     size="md"
+                    disabled={!canAddActivity(segment)}
                     onClick={() => setAdding('activity')}
                   >
                     <Plus /> Add activity
@@ -555,6 +844,7 @@ export function ItineraryEditor({
                     <Button
                       variant="quiet"
                       size="md"
+                      disabled={!canAddDay(doc)}
                       onClick={() => {
                         change((value) =>
                           addExtraDay(value, segment.id, 'free'),
@@ -567,10 +857,17 @@ export function ItineraryEditor({
                   )}
                 </div>
               )}
+              {adding === null && !canAddActivity(segment) && (
+                <p className="mt-2 text-caption text-ink-muted">
+                  This part of the plan has {MAX_ACTIVITIES_PER_SEGMENT} lines,
+                  the most I can save. Remove one to add another.
+                </p>
+              )}
             </div>
           </article>
         </div>
       </div>
+      {loginModal}
     </section>
   );
 }

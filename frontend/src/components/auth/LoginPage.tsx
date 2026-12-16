@@ -15,6 +15,8 @@ import {
   getGoogleSignInUrl,
   signInWithEmail,
 } from '@/lib/auth';
+import { useClearPendingOnLeave } from '@/hooks/useClearPendingOnLeave';
+import { getPendingReturnTo } from '@/lib/pendingSave';
 import { useAuthStore } from '@/store/authStore';
 import { PasswordChecklist } from './PasswordChecklist';
 import { AuthShell } from './AuthShell';
@@ -54,6 +56,8 @@ export function LoginPage() {
   const setUser = useAuthStore((state) => state.setUser);
   useRedirectIfAuthenticated();
 
+  useClearPendingOnLeave();
+
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -85,7 +89,7 @@ export function LoginPage() {
       const user = await fetchCurrentUser();
       if (!user) throw new Error('Could not load your account.');
       setUser(user);
-      router.replace('/');
+      router.replace(getPendingReturnTo() ?? '/');
     } catch (error) {
       if (
         error instanceof AuthRequestError &&
@@ -105,7 +109,9 @@ export function LoginPage() {
   const handleGoogleSignIn = async () => {
     setNotice(null);
     try {
-      const url = await getGoogleSignInUrl(`${window.location.origin}/`);
+      const url = await getGoogleSignInUrl(
+        `${window.location.origin}${process.env.NEXT_PUBLIC_BASE_PATH ?? ''}${getPendingReturnTo() ?? '/'}`,
+      );
       window.location.href = url;
     } catch (error) {
       setNotice(

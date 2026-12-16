@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
 import { SlidersHorizontal } from 'lucide-react';
 
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
@@ -35,7 +36,22 @@ import {
   type TripFieldErrors,
   type TripPreferences,
 } from '@/features/plan-my-trip/preferences';
-import { stashPlan, takePlan } from '@/lib/pendingSave';
+import {
+  clearSaveLink,
+  prepareSavedPlan,
+  type SaveMeta,
+} from '@/features/plan-my-trip/planSave';
+import type { PlanMove } from '@/features/plan-my-trip/usePlanSave';
+import {
+  readDraft,
+  savedDraftKey,
+} from '@/features/plan-my-trip/useDraftItinerary';
+import type { ItineraryDoc } from '@/features/plan-my-trip/types';
+import { ApiError } from '@/lib/api/client';
+import { stashPendingSave, stashPlan, takePlan } from '@/lib/pendingSave';
+import { fetchTrip, savingAvailable } from '@/lib/trips';
+import { useAuthStore } from '@/store/authStore';
+import { ownerOf } from '@/store/savedTripsStore';
 
 type Status = 'idle' | 'loading' | 'success' | 'error';
 
@@ -47,7 +63,32 @@ interface PlanSnapshot {
   month?: string;
   reason?: EmptyReason;
   nearMisses?: string[];
+  /** The option open in the editor, so sign-in brings the traveller back to it. */
+  editingRank?: number;
+  /** A save was waiting on sign-in: the editor finishes it. */
+  resumeSave?: boolean;
 }
+
+/** What the day editor has open: an option, or a plan from the saved list. */
+interface EditingPlan {
+  /** Option being edited; absent for a plan opened from the saved list. */
+  option?: PlanOption;
+  doc: ItineraryDoc;
+  savedId?: string;
+  resumeSave: boolean;
+  /**
+   * 'missing': the saved plan is gone from the account, only a local draft is
+   * left. 'diverged': this browser holds unsaved edits that differ from it.
+   */
+  notice?: 'missing' | 'diverged';
+  /** Set after a lost plan was saved again: its record, held in memory. */
+  carriedMeta?: SaveMeta;
+}
+
+/** Why a plan from the saved list did not open (or is still opening). */
+type OpeningState =
+  | { state: 'loading' }
+  | { state: 'error'; message: string; signedOut: boolean; retry: boolean };
 
 const PlanMyTripError = ({ onRetry }: { onRetry: () => void }) => (
   <section
@@ -107,7 +148,14 @@ const PlanMyTripLayout = () => {
     useState<TripPreferences>(DEFAULT_PREFERENCES);
   const [filtersOpen, setFiltersOpen] = useState(false);
   // The option open in the day editor; it replaces the page body.
-  const [editing, setEditing] = useState<PlanOption | null>(null);
+  const [editing, setEditing] = useState<EditingPlan | null>(null);
+  const [opening, setOpening] = useState<OpeningState | null>(null);
+  const startedRef = useRef(false);
+  const [planToOpen, setPlanToOpen] = useState<{
+    id: string;
+    resume: boolean;
+  } | null>(null);
+  const authStatus = useAuthStore((state) => state.status);
   const isDesktop = useMediaQuery('(min-width: 1024px)');
   const abortRef = useRef<AbortController | null>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
@@ -157,7 +205,7 @@ const PlanMyTripLayout = () => {
   };
 
   const stashCurrentPlan = useCallback(
-    () =>
+    (resumeSave = false) =>
       stashPlan({
         preferences,
         options,
@@ -165,27 +213,143 @@ const PlanMyTripLayout = () => {
         month: searchedMonth,
         reason,
         nearMisses,
-      }),
-    [preferences, options, source, searchedMonth, reason, nearMisses],
+        editingRank: editing?.option?.rank,
+        resumeSave,
+      } satisfies PlanSnapshot),
+    [preferences, options, source, searchedMonth, reason, nearMisses, editing],
   );
 
-  // Coming back from login: put the form and results back as they were.
+  // Opens a plan from the saved list (`?plan=<id>`).
+  const openSaved = useCallback(async (id: string, resumeSave: boolean) => {
+    setOpening({ state: 'loading' });
+    try {
+      const detail = await fetchTrip(id);
+      const { diverged } = prepareSavedPlan(
+        detail,
+        ownerOf(useAuthStore.getState().user),
+      );
+      // Show the traveller's own unsaved edits if there are any; the editor
+      // reads its draft from storage.
+      setEditing({
+        doc: detail.doc,
+        savedId: detail.id,
+        resumeSave,
+        notice: diverged ? 'diverged' : undefined,
+      });
+      setOpening(null);
+      window.scrollTo({ top: 0 });
+    } catch (error) {
+      console.error('[plan-my-trip] could not open saved plan:', error);
+      const status = error instanceof ApiError ? error.status : 0;
+      if (status === 404) {
+        // Gone from the account: forget the link, and keep any local draft
+        // open so its work is not lost, with the banner saying why.
+        const key = savedDraftKey(id);
+        clearSaveLink(key);
+        const draft = readDraft(key);
+        if (draft) {
+          setEditing({
+            doc: draft,
+            savedId: id,
+            resumeSave: false,
+            notice: 'missing',
+          });
+          setOpening(null);
+          return;
+        }
+      }
+      setOpening({
+        state: 'error',
+        signedOut: status === 401,
+        retry: status !== 404,
+        message:
+          status === 401
+            ? 'Sign in to open your saved plans.'
+            : status === 404
+              ? 'This plan is no longer in your account.'
+              : "I couldn't open that plan right now. Please try again.",
+      });
+    }
+  }, []);
+
+  // Back from the saved list or from login: bring the page back as it was.
   // Deferred (and not cancelled) so Strict Mode's double effect, which has
   // already consumed the snapshot, still applies it.
   useEffect(() => {
+    if (startedRef.current) return;
+    startedRef.current = true;
     const plan = takePlan<PlanSnapshot>();
-    if (!plan || !Array.isArray(plan.options) || !plan.preferences) return;
+    const savedId = new URLSearchParams(window.location.search).get('plan');
+    const resume = plan?.resumeSave === true;
     setTimeout(() => {
-      setPreferences(plan.preferences);
-      setOptions(plan.options);
-      setSource(plan.source ?? 'live');
-      setReason(plan.reason);
-      setNearMisses(plan.nearMisses ?? []);
-      setSearchedMonth(plan.month);
-      setSearched(plan.preferences);
-      setStatus(plan.options.length > 0 ? 'success' : 'idle');
+      if (plan && Array.isArray(plan.options) && plan.preferences) {
+        setPreferences(plan.preferences);
+        setOptions(plan.options);
+        setSource(plan.source ?? 'live');
+        setReason(plan.reason);
+        setNearMisses(plan.nearMisses ?? []);
+        setSearchedMonth(plan.month);
+        setSearched(plan.preferences);
+        setStatus(plan.options.length > 0 ? 'success' : 'idle');
+        const option = plan.options.find((o) => o.rank === plan.editingRank);
+        if (option && !savedId) {
+          setEditing({ option, doc: option.doc, resumeSave: resume });
+        }
+      }
+      if (savedId && savingAvailable()) {
+        // Opened once the session has settled, so the plan's record always
+        // gets its owner (see the effect below).
+        setOpening({ state: 'loading' });
+        setPlanToOpen({ id: savedId, resume });
+      }
     }, 0);
   }, []);
+
+  useEffect(() => {
+    if (!planToOpen || authStatus === 'loading') return;
+    const { id, resume } = planToOpen;
+    const timer = setTimeout(() => {
+      setPlanToOpen(null);
+      void openSaved(id, resume);
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [planToOpen, authStatus, openSaved]);
+
+  const openOption = (option: PlanOption) => {
+    setEditing({ option, doc: option.doc, resumeSave: false });
+    window.scrollTo({ top: 0 });
+  };
+
+  /** A lost plan was saved again: follow its new id in state and in the URL. */
+  const followMovedPlan = useCallback((move: PlanMove) => {
+    // The doc and record travel with the move, so the remounted editor does
+    // not depend on storage having accepted them.
+    setEditing((current) =>
+      current
+        ? {
+            ...current,
+            doc: move.doc,
+            savedId: move.id,
+            resumeSave: false,
+            notice: undefined,
+            carriedMeta: move.meta,
+          }
+        : current,
+    );
+    window.history.replaceState(
+      null,
+      '',
+      `${window.location.pathname}?plan=${encodeURIComponent(move.id)}`,
+    );
+  }, []);
+
+  const closeEditor = () => {
+    setEditing(null);
+    // A plan opened from the saved list is addressed by the URL.
+    if (new URLSearchParams(window.location.search).has('plan')) {
+      window.history.replaceState(null, '', window.location.pathname);
+    }
+  };
 
   const handleSubmit = useCallback(async () => {
     const result = validatePreferences(preferences);
@@ -247,6 +411,10 @@ const PlanMyTripLayout = () => {
   );
 
   // Only plans with at least one block can be shown as a card.
+  const searchedRequest = (() => {
+    const result = validatePreferences(searched);
+    return result.success ? result.request : undefined;
+  })();
   const shown = options.filter((option) => optionTrailIds(option).length > 0);
   const notes = status === 'success' ? peakuNotes(searched, shown) : [];
 
@@ -255,10 +423,67 @@ const PlanMyTripLayout = () => {
       <div className="mx-auto w-full max-w-[1600px] px-4 pt-6 md:px-8 lg:px-12">
         {editing ? (
           <ItineraryEditor
-            key={editing.rank}
+            key={editing.savedId ?? editing.option?.rank}
             initial={editing.doc}
-            onBack={() => setEditing(null)}
+            // A saved plan carries its own request; never the form's.
+            request={editing.savedId ? undefined : searchedRequest}
+            savedId={editing.savedId}
+            resumeSave={editing.resumeSave}
+            notice={editing.notice}
+            onMoved={followMovedPlan}
+            carriedMeta={editing.carriedMeta}
+            onBack={closeEditor}
+            onBeforeLogin={() => stashCurrentPlan(true)}
           />
+        ) : opening ? (
+          <section
+            role={opening.state === 'error' ? 'alert' : 'status'}
+            className="mx-auto max-w-xl rounded-panel border border-line-subtle bg-surface p-8 text-center shadow-soft"
+          >
+            <p className="text-body text-ink">
+              {opening.state === 'loading'
+                ? 'Opening your plan…'
+                : opening.message}
+            </p>
+            {opening.state === 'error' && (
+              <div className="mt-4 flex flex-wrap justify-center gap-2">
+                {opening.signedOut ? (
+                  <Button asChild variant="neutral" size="md">
+                    <Link href="/login/" onClick={() => stashPendingSave(null)}>
+                      Sign in
+                    </Link>
+                  </Button>
+                ) : opening.retry ? (
+                  <Button
+                    variant="neutral"
+                    size="md"
+                    onClick={() => {
+                      const id = new URLSearchParams(
+                        window.location.search,
+                      ).get('plan');
+                      if (id) void openSaved(id, false);
+                    }}
+                  >
+                    Try again
+                  </Button>
+                ) : null}
+                <Button
+                  variant="quiet"
+                  size="md"
+                  onClick={() => {
+                    setOpening(null);
+                    window.history.replaceState(
+                      null,
+                      '',
+                      window.location.pathname,
+                    );
+                  }}
+                >
+                  Plan a new trip
+                </Button>
+              </div>
+            )}
+          </section>
         ) : (
           <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(290px,0.43fr)_minmax(0,1fr)] xl:grid-cols-[320px_minmax(0,1fr)] 2xl:grid-cols-[400px_minmax(0,1fr)]">
             {/* Left: trip preference form (a slide-in panel on small screens) */}
@@ -336,16 +561,17 @@ const PlanMyTripLayout = () => {
                           key={option.rank}
                           option={option}
                           live={source === 'live'}
-                          onPlan={() => {
-                            setEditing(option);
-                            window.scrollTo({ top: 0 });
-                          }}
+                          onPlan={() => openOption(option)}
                           actions={
                             <TripActions
                               trailIds={optionTrailIds(option)}
                               totalDays={option.doc.totalDays}
-                              month={searchedMonth}
-                              onBeforeLogin={stashCurrentPlan}
+                              // The best option has its own brand button.
+                              onCustomise={
+                                option.rank === 1
+                                  ? undefined
+                                  : () => openOption(option)
+                              }
                             />
                           }
                         />

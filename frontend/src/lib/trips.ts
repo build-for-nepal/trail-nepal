@@ -1,73 +1,112 @@
-import { useAuthStore } from '@/store/authStore';
-import {
-  ownerOf,
-  type SavedTrip,
-  useSavedTripsStore,
-} from '@/store/savedTripsStore';
-import { useToastStore } from '@/store/toastStore';
-
-export type NewTrip = Omit<SavedTrip, 'savedAt' | 'owner'>;
+import { z } from 'zod';
+import { itineraryDocSchema } from '@/features/plan-my-trip/api';
+import type { RecommendationRequest } from '@/features/plan-my-trip/preferences';
+import type { ItineraryDoc } from '@/features/plan-my-trip/types';
+import { apiRequest } from '@/lib/api/client';
 
 /**
- * Storage seam for saving a trip. Today it writes to this browser's store;
- * once the trip API exists, replace the body with the request and keep the
- * contract: resolve when the trip is stored, reject when it is not. A trip is
- * always added as a new entry and never replaces an existing one.
+ * Saved plans for a signed-in traveller, from `/api/me/trips`.
+ *
+ * `updatedAt` is the server's own string. Keep it exactly as returned and send
+ * it back unchanged on the next save: the server compares it to detect a plan
+ * changed somewhere else (409). Never parse or reformat it.
  */
-export async function createTrip(trip: NewTrip): Promise<void> {
-  const owner = ownerOf(useAuthStore.getState().user);
-  if (!owner) throw new Error('Sign in to save a trip.');
 
-  useSavedTripsStore.getState().saveTrip({ ...trip, owner });
-
-  const stored = useSavedTripsStore
-    .getState()
-    .trips.some((saved) => saved.id === trip.id && saved.owner === owner);
-  if (!stored) throw new Error('The trip was not stored.');
+/**
+ * Staging is built without NEXT_PUBLIC_API_URL: there is no backend, so
+ * nothing here may call the API. Same test as `fetchRecommendations`.
+ */
+export function savingAvailable(): boolean {
+  return Boolean(process.env.NEXT_PUBLIC_API_URL);
 }
 
-/**
- * Saves a trip and reports the outcome in a toast; a failure offers a retry.
- * `onSaving` mirrors the in-flight state for buttons that show it.
- */
-export async function saveTripWithFeedback(
-  trip: NewTrip,
-  onSaving?: (saving: boolean) => void,
-): Promise<boolean> {
-  const { showToast } = useToastStore.getState();
-  onSaving?.(true);
+const listItemSchema = z.object({
+  id: z.string(),
+  title: z.string().nullable(),
+  note: z.string().nullable(),
+  updatedAt: z.string(),
+  shareToken: z.string().nullable(),
+  summary: z.object({
+    totalDays: z.number(),
+    blockNames: z.array(z.string()),
+  }),
+});
 
-  try {
-    await createTrip(trip);
-    showToast({
-      title: 'Trip saved',
-      description: 'Find it any time under Saved Trips in your account menu.',
-    });
-    return true;
-  } catch (error) {
-    console.error('Unable to save trip:', error);
-    showToast({
-      tone: 'error',
-      title: "We couldn't save your trip",
-      description: 'Something went wrong. Please try again.',
-      action: {
-        label: 'Retry',
-        onClick: () => void saveTripWithFeedback(trip, onSaving),
-      },
-    });
-    return false;
-  } finally {
-    onSaving?.(false);
+const detailSchema = z.object({
+  id: z.string(),
+  title: z.string().nullable(),
+  note: z.string().nullable(),
+  /** What the plan was made from; read back only to re-create a lost plan. */
+  preferences: z.unknown(),
+  doc: itineraryDocSchema,
+  shareToken: z.string().nullable(),
+  updatedAt: z.string(),
+});
+
+export type TripListItem = z.output<typeof listItemSchema>;
+export type TripDetail = Omit<z.output<typeof detailSchema>, 'doc'> & {
+  doc: ItineraryDoc;
+};
+
+function parse<T>(schema: z.ZodType<T>, data: unknown): T {
+  const result = schema.safeParse(data);
+  if (!result.success) {
+    throw new Error(
+      `Unexpected response from the trips API: ${result.error.message}`,
+    );
   }
+  return result.data;
 }
 
-/** Removes a saved trip and confirms it in a toast. */
-export function removeTripWithFeedback(id: string): void {
-  const owner = ownerOf(useAuthStore.getState().user);
-  if (!owner) return;
+/** GET /api/me/trips, newest first. */
+export async function fetchTrips(): Promise<TripListItem[]> {
+  return parse(
+    z.array(listItemSchema),
+    await apiRequest<unknown>('/api/me/trips'),
+  );
+}
 
-  useSavedTripsStore.getState().removeTrip(id, owner);
-  useToastStore
-    .getState()
-    .showToast({ title: 'Trip removed from saved trips' });
+/** GET /api/me/trips/:id */
+export async function fetchTrip(id: string): Promise<TripDetail> {
+  return parse(
+    detailSchema,
+    await apiRequest<unknown>(`/api/me/trips/${encodeURIComponent(id)}`),
+  ) as TripDetail;
+}
+
+/** POST /api/me/trips: the first save of a plan. */
+export async function createTrip(body: {
+  title: string;
+  note?: string;
+  preferences: RecommendationRequest;
+  doc: ItineraryDoc;
+}): Promise<TripDetail> {
+  return parse(
+    detailSchema,
+    await apiRequest<unknown>('/api/me/trips', { method: 'POST', body }),
+  ) as TripDetail;
+}
+
+/**
+ * PATCH /api/me/trips/:id: replaces the doc. `updatedAt` must be the exact
+ * string the API last returned; a stale one answers 409.
+ */
+export async function updateTrip(
+  id: string,
+  body: { doc: ItineraryDoc; updatedAt: string; title?: string; note?: string },
+): Promise<TripDetail> {
+  return parse(
+    detailSchema,
+    await apiRequest<unknown>(`/api/me/trips/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body,
+    }),
+  ) as TripDetail;
+}
+
+/** DELETE /api/me/trips/:id */
+export async function deleteTrip(id: string): Promise<void> {
+  await apiRequest<unknown>(`/api/me/trips/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  });
 }

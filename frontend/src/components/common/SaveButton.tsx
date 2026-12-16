@@ -9,7 +9,10 @@ import { useIsTripSaved } from '@/store/savedTripsStore';
 import { useAuthStore } from '@/store/authStore';
 import { useHeartPop } from '@/hooks/useHeartPop';
 import { stashPendingSave } from '@/lib/pendingSave';
-import { removeTripWithFeedback, saveTripWithFeedback } from '@/lib/trips';
+import {
+  removeLocalTripWithFeedback,
+  saveLocalTripWithFeedback,
+} from '@/lib/localTrips';
 import { LoginToSaveModal } from './LoginToSaveModal';
 
 /** The platform-wide heart: white circle, green heart outline (filled coral once saved).
@@ -58,9 +61,9 @@ const SaveButton = ({
       return;
     }
 
-    if (saved) removeTripWithFeedback(id);
+    if (saved) removeLocalTripWithFeedback(id);
     else {
-      void saveTripWithFeedback(trip, setSaving).then((stored) => {
+      void saveLocalTripWithFeedback(trip, setSaving).then((stored) => {
         if (stored) pop();
       });
     }

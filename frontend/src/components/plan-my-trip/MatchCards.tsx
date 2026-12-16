@@ -3,17 +3,10 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { type ReactNode, useState } from 'react';
-import { LoginToSaveModal } from '@/components/common/LoginToSaveModal';
 import { ShareTripModal } from '@/components/common/ShareTripModal';
-import { buildShareUrl, tripKey } from '@/lib/sharedTrip';
-import { stashPendingSave } from '@/lib/pendingSave';
-import { removeTripWithFeedback, saveTripWithFeedback } from '@/lib/trips';
-import { useHeartPop } from '@/hooks/useHeartPop';
+import { buildShareUrl } from '@/lib/sharedTrip';
 import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
-import { useAuthStore } from '@/store/authStore';
-import { useIsTripSaved } from '@/store/savedTripsStore';
-import { ArrowUpRight, Heart, Share2 } from 'lucide-react';
+import { ArrowUpRight, Share2 } from 'lucide-react';
 import { getCategory, trailHref } from '@/lib/trail';
 import type { Trek } from '@/types/trek';
 
@@ -91,45 +84,21 @@ export function MatchRow({
 }
 
 /**
- * Shared save and share actions for one suggested trip.
- * Only signed-in travellers can save, and only a saved trip can be shared.
+ * Actions for one suggested plan. Saving happens only in the day editor, so
+ * the card offers a way into it, plus the existing share link.
  */
 export function TripActions({
   trailIds,
   totalDays,
-  month,
-  onBeforeLogin,
+  onCustomise,
 }: {
   trailIds: string[];
   totalDays: number;
-  month?: string;
-  /** Called before the visitor leaves to log in, so the page can keep its plan. */
-  onBeforeLogin?: () => void;
+  /** Opens this option in the day editor, where it can be saved. */
+  onCustomise?: () => void;
 }) {
-  const user = useAuthStore((state) => state.user);
-  const id = tripKey(trailIds, totalDays);
-  const saved = useIsTripSaved(id);
-
-  const [loginOpen, setLoginOpen] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const { popping, anchorRef, pop, onAnimationEnd } = useHeartPop();
-  const trip = { id, trailIds, totalDays, month };
   const [shareOpen, setShareOpen] = useState(false);
   const [shareUrl, setShareUrl] = useState('');
-  const handleSave = () => {
-    if (!user) {
-      setLoginOpen(true);
-      return;
-    }
-
-    if (saved) {
-      removeTripWithFeedback(id);
-    } else {
-      void saveTripWithFeedback(trip, setSaving).then((stored) => {
-        if (stored) pop();
-      });
-    }
-  };
 
   // Sharing needs neither a login nor a saved trip: the link carries the trip.
   const handleShare = () => {
@@ -139,40 +108,15 @@ export function TripActions({
 
   return (
     <div className="flex flex-wrap justify-end gap-3">
-      <Button
-        type="button"
-        variant="neutral"
-        size="md"
-        ref={anchorRef}
-        onClick={handleSave}
-        aria-pressed={saved}
-        disabled={saving}
-        aria-busy={saving}
-      >
-        <Heart
-          size={17}
-          onAnimationEnd={onAnimationEnd}
-          className={cn(
-            saved && 'fill-[#F0605D] text-[#F0605D]',
-            saved && popping && 'animate-pop motion-reduce:animate-none',
-          )}
-        />
-        {saving ? 'Saving…' : saved ? 'Saved' : 'Save trip'}
-      </Button>
-
+      {onCustomise && (
+        <Button type="button" variant="neutral" size="md" onClick={onCustomise}>
+          Customise and save
+        </Button>
+      )}
       <Button type="button" variant="neutral" size="md" onClick={handleShare}>
         <Share2 size={17} />
         Share
       </Button>
-
-      <LoginToSaveModal
-        open={loginOpen}
-        onOpenChange={setLoginOpen}
-        onLogIn={() => {
-          stashPendingSave(trip);
-          onBeforeLogin?.();
-        }}
-      />
       <ShareTripModal
         open={shareOpen}
         onOpenChange={setShareOpen}

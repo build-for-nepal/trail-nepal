@@ -117,3 +117,12 @@ export function peakuNotes(
   if (hasTransfer) notes.push(TRAVEL_ESTIMATE_LINE);
   return notes.slice(0, 3);
 }
+
+/** Save, signed out: the heading of the sign-in modal. */
+export const SIGN_IN_TO_SAVE_LINE = 'Sign in to save this plan.';
+export const SIGN_IN_KEPT_LINE = 'Your plan is kept while you sign in.';
+/** Save, session ended while saving. */
+export const SESSION_ENDED_LINE =
+  'Your session has ended. Sign in and I will finish saving. Your plan is kept.';
+/** Save, staging build with no API. */
+export const SAVE_UNAVAILABLE_LINE = "Saving isn't available on this preview.";

@@ -11,6 +11,7 @@ import {
   Heart,
   Mountain,
   Share2,
+  Trash2,
 } from 'lucide-react';
 import { Button } from 'src/components/ui/button';
 import {
@@ -18,7 +19,11 @@ import {
   SAVED_HEART_CLASS,
 } from '@/components/common/SaveButton';
 import { cn } from '@/lib/utils';
-import { removeTripWithFeedback } from '@/lib/trips';
+import { ApiError } from '@/lib/api/client';
+import { removeLocalTripWithFeedback } from '@/lib/localTrips';
+import type { TripListItem } from '@/lib/trips';
+import { useToastStore } from '@/store/toastStore';
+import { useSavedPlans } from '@/features/plan-my-trip/useSavedPlans';
 import { ShareTripModal } from '@/components/common/ShareTripModal';
 import { MatchRow } from '@/components/plan-my-trip/MatchCards';
 import { buildShareUrl } from '@/lib/sharedTrip';
@@ -148,6 +153,102 @@ const SavedTripsLoading = () => (
     <div className="h-[360px] animate-pulse rounded-2xl bg-white/70 motion-reduce:animate-none lg:h-[calc(100vh-8rem)]" />
   </div>
 );
+
+/** "Last saved today", from the server's timestamp. Display only: never sent back. */
+function lastSaved(updatedAt: string): string {
+  const days = Math.floor((Date.now() - Date.parse(updatedAt)) / 86_400_000);
+  if (!Number.isFinite(days) || days < 1) return 'Last saved today';
+  if (days === 1) return 'Last saved yesterday';
+  return `Last saved ${days} days ago`;
+}
+
+/** One plan saved to the traveller's account: open it, or delete it. */
+function SavedPlanCard({
+  plan,
+  onDelete,
+}: {
+  plan: TripListItem;
+  onDelete: (id: string) => Promise<void>;
+}) {
+  const [confirming, setConfirming] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const { blockNames, totalDays } = plan.summary;
+
+  const handleDelete = async () => {
+    setDeleting(true);
+    try {
+      await onDelete(plan.id);
+      useToastStore.getState().showToast({ title: 'Plan deleted' });
+    } catch (error) {
+      console.error('[saved-trips] delete failed:', error);
+      useToastStore.getState().showToast({
+        tone: 'error',
+        title: "We couldn't delete that plan",
+        description:
+          error instanceof ApiError && error.status === 401
+            ? 'Your session has ended. Sign in and try again.'
+            : 'Something went wrong. Please try again.',
+      });
+      setDeleting(false);
+      setConfirming(false);
+    }
+  };
+
+  return (
+    <article className="rounded-card border border-line-subtle bg-surface p-4 shadow-soft">
+      <h3 className="font-fraunces text-h3 text-ink">
+        {plan.title ?? 'Untitled plan'}
+      </h3>
+      <p className="mt-1 text-body text-ink-muted">
+        {totalDays} {totalDays === 1 ? 'day' : 'days'}
+        {blockNames.length > 0 && ` · ${blockNames.join(', ')}`}
+      </p>
+      <p className="mt-1 text-caption text-ink-muted">
+        {lastSaved(plan.updatedAt)}
+      </p>
+
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        {confirming ? (
+          <>
+            <span className="text-body text-ink">Delete this plan?</span>
+            <Button
+              variant="neutral"
+              size="md"
+              disabled={deleting}
+              onClick={() => void handleDelete()}
+            >
+              {deleting ? 'Deleting…' : 'Delete'}
+            </Button>
+            <Button
+              variant="quiet"
+              size="md"
+              disabled={deleting}
+              onClick={() => setConfirming(false)}
+            >
+              Keep it
+            </Button>
+          </>
+        ) : (
+          <>
+            <Button asChild variant="neutral" size="md">
+              <Link href={`/plan-my-trip/?plan=${encodeURIComponent(plan.id)}`}>
+                Open
+              </Link>
+            </Button>
+            <Button
+              variant="quiet"
+              size="md"
+              aria-label={`Delete ${plan.title ?? 'this plan'}`}
+              onClick={() => setConfirming(true)}
+            >
+              <Trash2 /> Delete
+            </Button>
+          </>
+        )}
+      </div>
+    </article>
+  );
+}
 
 /** How long a removed card takes to fade and close up before it is deleted. */
 const REMOVE_MS = 250;
@@ -286,6 +387,7 @@ function SingleCard({
 const SavedTripsContent = ({ pins }: { pins: TrailPins }) => {
   const hydrated = useStoreHydrated();
   const trips = useMyTrips();
+  const plans = useSavedPlans();
   const [shareUrl, setShareUrl] = useState('');
   const [shareOpen, setShareOpen] = useState(false);
   // Trips mid-animation: deleted from the store once their exit finishes.
@@ -341,7 +443,7 @@ const SavedTripsContent = ({ pins }: { pins: TrailPins }) => {
     setRemovingIds(new Set(removingIds).add(id));
 
     setTimeout(() => {
-      removeTripWithFeedback(id);
+      removeLocalTripWithFeedback(id);
       setRemovingIds((current) => {
         const next = new Set(current);
         next.delete(id);
@@ -350,8 +452,10 @@ const SavedTripsContent = ({ pins }: { pins: TrailPins }) => {
     }, REMOVE_MS);
   };
 
-  if (!hydrated) return <SavedTripsLoading />;
-  if (resolved.length === 0) return <SavedTripsEmpty />;
+  if (!hydrated || plans.loading) return <SavedTripsLoading />;
+  if (resolved.length === 0 && plans.items.length === 0 && !plans.error) {
+    return <SavedTripsEmpty />;
+  }
 
   return (
     <section className="mx-auto w-full max-w-[1320px] min-w-0">
@@ -365,31 +469,66 @@ const SavedTripsContent = ({ pins }: { pins: TrailPins }) => {
         </p>
       </header>
 
-      <div className="grid items-start gap-8 lg:grid-cols-[46fr_51fr]">
-        <div className="flex min-w-0 flex-col">
-          {resolved.map((trip, index) => (
-            <TripListItem
-              key={trip.id}
-              index={index}
-              removing={removingIds.has(trip.id)}
-            >
-              {trip.treks.length > 1 ? (
-                <CollectionCard
-                  trip={trip}
-                  onShare={handleShare}
-                  onRemove={handleRemove}
+      {(plans.items.length > 0 || plans.error) && (
+        <section aria-label="Your saved plans" className="mb-10">
+          <h2 className="mb-4 font-fraunces text-h2 text-ink">Your plans</h2>
+          {plans.error ? (
+            <p role="alert" className="text-body text-ink-muted">
+              {plans.error}
+            </p>
+          ) : (
+            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+              {plans.items.map((plan) => (
+                <SavedPlanCard
+                  key={plan.id}
+                  plan={plan}
+                  onDelete={plans.remove}
                 />
-              ) : (
-                <SingleCard trip={trip} onRemove={handleRemove} />
-              )}
-            </TripListItem>
-          ))}
-        </div>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
 
-        <div className="h-[360px] overflow-hidden rounded-2xl shadow-sm sm:h-[460px] lg:sticky lg:top-24 lg:h-[calc(100vh-8rem)] lg:min-h-[480px]">
-          <SavedTripsMap pins={mapPins} />
+      {resolved.length > 0 && (
+        <div className="mb-4">
+          <h2 className="font-fraunces text-h2 text-ink">
+            Saved on this browser
+          </h2>
+          <p className="mt-1 text-body text-ink-muted">
+            These were saved here, not to your account, so they stay on this
+            browser.
+          </p>
         </div>
-      </div>
+      )}
+
+      {resolved.length > 0 && (
+        <div className="grid items-start gap-8 lg:grid-cols-[46fr_51fr]">
+          <div className="flex min-w-0 flex-col">
+            {resolved.map((trip, index) => (
+              <TripListItem
+                key={trip.id}
+                index={index}
+                removing={removingIds.has(trip.id)}
+              >
+                {trip.treks.length > 1 ? (
+                  <CollectionCard
+                    trip={trip}
+                    onShare={handleShare}
+                    onRemove={handleRemove}
+                  />
+                ) : (
+                  <SingleCard trip={trip} onRemove={handleRemove} />
+                )}
+              </TripListItem>
+            ))}
+          </div>
+
+          <div className="h-[360px] overflow-hidden rounded-2xl shadow-sm sm:h-[460px] lg:sticky lg:top-24 lg:h-[calc(100vh-8rem)] lg:min-h-[480px]">
+            <SavedTripsMap pins={mapPins} />
+          </div>
+        </div>
+      )}
 
       <ShareTripModal
         open={shareOpen}
