@@ -38,6 +38,8 @@ function ResumePendingSave() {
   return null;
 }
 
+const SESSION_TIMEOUT_MS = 5000;
+
 /**
  * Keeps the store in step with the server session (HttpOnly cookie, GET
  * /api/me): on load, and again when the tab regains focus so an expired or
@@ -60,12 +62,18 @@ function HydrateSession() {
       else if (useAuthStore.getState().status === 'loading') setUser(null);
     };
     void sync();
+    // Safety net: a hanging request must not leave the page blank or disabled.
+    // Show signed out after 5 s; a late answer still replaces it via sync().
+    const giveUp = setTimeout(() => {
+      if (useAuthStore.getState().status === 'loading') setUser(null);
+    }, SESSION_TIMEOUT_MS);
     const onVisible = () => {
       if (document.visibilityState === 'visible') void sync();
     };
     document.addEventListener('visibilitychange', onVisible);
     return () => {
       cancelled = true;
+      clearTimeout(giveUp);
       document.removeEventListener('visibilitychange', onVisible);
     };
   }, [setUser]);

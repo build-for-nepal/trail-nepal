@@ -26,6 +26,7 @@ export function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
   const user = useAuthStore((state) => state.user);
+  const sessionLoading = useAuthStore((state) => state.status === 'loading');
   const clearUser = useAuthStore((state) => state.clearUser);
 
   const handleSignOut = async () => {
@@ -131,7 +132,10 @@ export function Navbar() {
           />
           {/* Divider */}
           <div className=" h-[38px] w-px bg-white/40" />
-          {user ? (
+          {sessionLoading ? (
+            // Reserves the Log In button's space until the session resolves.
+            <div aria-hidden="true" className="h-[38px] w-[160px]" />
+          ) : user ? (
             <DropdownMenu modal={false}>
               <DropdownMenuTrigger asChild>
                 <button

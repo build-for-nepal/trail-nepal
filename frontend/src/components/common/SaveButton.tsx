@@ -56,6 +56,9 @@ const SaveButton = ({
     event.preventDefault();
     event.stopPropagation();
 
+    // Session still loading: don't guess signed out, and don't save.
+    if (useAuthStore.getState().status === 'loading') return;
+
     if (!user) {
       setLoginPromptOpen(true);
       return;
