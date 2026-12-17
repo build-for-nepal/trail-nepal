@@ -58,6 +58,8 @@ type Status = 'idle' | 'loading' | 'success' | 'error';
 /** The in-progress plan, kept across a detour to the login page. */
 interface PlanSnapshot {
   preferences: TripPreferences;
+  /** What the shown options were searched for; the draft key is built from it. */
+  searched?: TripPreferences;
   options: PlanOption[];
   source?: RecommendationSource;
   month?: string;
@@ -208,6 +210,7 @@ const PlanMyTripLayout = () => {
     (resumeSave = false) =>
       stashPlan({
         preferences,
+        searched,
         options,
         source,
         month: searchedMonth,
@@ -216,7 +219,16 @@ const PlanMyTripLayout = () => {
         editingRank: editing?.option?.rank,
         resumeSave,
       } satisfies PlanSnapshot),
-    [preferences, options, source, searchedMonth, reason, nearMisses, editing],
+    [
+      preferences,
+      searched,
+      options,
+      source,
+      searchedMonth,
+      reason,
+      nearMisses,
+      editing,
+    ],
   );
 
   // Opens a plan from the saved list (`?plan=<id>`).
@@ -289,7 +301,10 @@ const PlanMyTripLayout = () => {
         setReason(plan.reason);
         setNearMisses(plan.nearMisses ?? []);
         setSearchedMonth(plan.month);
-        setSearched(plan.preferences);
+        // The form comes back as it was; the results (and the draft key) come
+        // back for the search they were made from. A snapshot from before
+        // this field existed falls back to the form.
+        setSearched(plan.searched ?? plan.preferences);
         setStatus(plan.options.length > 0 ? 'success' : 'idle');
         const option = plan.options.find((o) => o.rank === plan.editingRank);
         if (option && !savedId) {
@@ -427,6 +442,7 @@ const PlanMyTripLayout = () => {
             initial={editing.doc}
             // A saved plan carries its own request; never the form's.
             request={editing.savedId ? undefined : searchedRequest}
+            rank={editing.option?.rank}
             savedId={editing.savedId}
             resumeSave={editing.resumeSave}
             notice={editing.notice}

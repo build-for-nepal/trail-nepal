@@ -19,5 +19,7 @@ export const MAX_TOTAL_DAYS = 60;
 export const MAX_SEGMENT_DAYS = 30;
 /** Characters in the plan note. */
 export const MAX_PLAN_NOTE_LENGTH = 500;
+/** Saved plans one account can hold; a create past it answers 409. */
+export const MAX_SAVED_PLANS = 50;
 /** Characters in the plan name. */
 export const MAX_PLAN_TITLE_LENGTH = 120;

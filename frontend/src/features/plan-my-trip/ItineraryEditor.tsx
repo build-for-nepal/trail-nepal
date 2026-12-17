@@ -57,7 +57,7 @@ import {
 } from './peakuCopy';
 import type { RecommendationRequest } from './preferences';
 import type { ItineraryDoc, Segment } from './types';
-import { savedDraftKey, useDraftItinerary } from './useDraftItinerary';
+import { draftKey, savedDraftKey, useDraftItinerary } from './useDraftItinerary';
 import {
   DIVERGED_MESSAGE,
   MISSING_MESSAGE,
@@ -283,6 +283,7 @@ function DayRow({
 export function ItineraryEditor({
   initial,
   request,
+  rank,
   savedId,
   resumeSave = false,
   notice,
@@ -294,6 +295,8 @@ export function ItineraryEditor({
   initial: ItineraryDoc;
   /** The choices a NEW plan came from; sent with its first save. */
   request?: RecommendationRequest;
+  /** Rank of the option a new plan came from; part of its draft key. */
+  rank?: number;
   /** Set when the plan was opened from the saved list. */
   savedId?: string;
   /** Finish a save that was waiting on sign-in. */
@@ -314,7 +317,7 @@ export function ItineraryEditor({
 }) {
   const { doc, update, reset, persisted, key } = useDraftItinerary(
     initial,
-    savedId ? savedDraftKey(savedId) : undefined,
+    savedId ? savedDraftKey(savedId) : draftKey(initial, request, rank),
   );
   const [selectedDay, setSelectedDay] = useState(1);
   const [adding, setAdding] = useState<'activity' | 'note' | null>(null);

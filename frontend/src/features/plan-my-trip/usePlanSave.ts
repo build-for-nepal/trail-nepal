@@ -173,14 +173,30 @@ export function usePlanSave({
 
     const sent = latest.current;
     const signedInAs = ownerOf(useAuthStore.getState().user);
-    const storedRequest = request ?? readMeta(storageKey).request;
+    const storedMeta = readMeta(storageKey);
+    const storedRequest = request ?? storedMeta.request;
+    // Another tab may have created this plan since this one opened: take the
+    // stored link when memory has none, or names a different plan. A link for
+    // the same plan stays as it is here, old updatedAt included, so a tab that
+    // is behind gets the "changed elsewhere" answer instead of overwriting.
+    const freshLink =
+      !sent.link || (storedMeta.link && storedMeta.link.id !== sent.link.id)
+        ? (storedMeta.link ?? sent.link)
+        : sent.link;
+    if (
+      freshLink &&
+      (freshLink.id !== sent.link?.id ||
+        freshLink.updatedAt !== sent.link?.updatedAt)
+    ) {
+      setLink(freshLink);
+    }
 
     const result = await savePlan({
       doc: sent.doc,
       request: storedRequest,
       title: sent.title,
       note: sent.note,
-      link: usableLink(sent.link, signedInAs),
+      link: usableLink(freshLink, signedInAs),
       owner: signedInAs,
     });
 

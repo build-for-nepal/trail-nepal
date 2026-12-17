@@ -1,7 +1,11 @@
 import { ApiError } from '@/lib/api/client';
 import { createTrip, updateTrip, type TripDetail } from '@/lib/trips';
 import { TRAILS } from '@/static/trek';
-import { MAX_PLAN_NOTE_LENGTH, MAX_PLAN_TITLE_LENGTH } from './constants';
+import {
+  MAX_PLAN_NOTE_LENGTH,
+  MAX_PLAN_TITLE_LENGTH,
+  MAX_SAVED_PLANS,
+} from './constants';
 import type { RecommendationRequest } from './preferences';
 import type { ItineraryDoc } from './types';
 import {
@@ -115,6 +119,8 @@ export const MISSING_MESSAGE =
 export const DIVERGED_MESSAGE =
   'This browser holds edits to this plan that were never saved, and the saved version is different. Keep your edits, or use the saved version? Using the saved version replaces your edits.';
 
+export const LIMIT_MESSAGE = `You already have ${MAX_SAVED_PLANS} saved plans, the most an account can hold. Delete one from Saved Trips, then save this plan.`;
+
 export const CONFLICT_MESSAGE =
   'This plan was changed somewhere else. Keep your edits and save over it, or use the saved version? Using the saved version replaces your edits.';
 
@@ -169,17 +175,19 @@ export async function savePlan(args: {
         // On update 409 means stale; on create it is the plan-count limit.
         return link
           ? { ok: false, kind: 'conflict', message: CONFLICT_MESSAGE }
-          : { ok: false, kind: 'limit', message: error.message };
+          : { ok: false, kind: 'limit', message: LIMIT_MESSAGE };
       }
       if (error.status === 404 && link) {
         return { ok: false, kind: 'missing', message: MISSING_MESSAGE };
       }
       if (error.status === 400 || error.status === 422) {
+        // The editor already stops days and lines over the limits, so this is
+        // not necessarily the traveller's edit: say what is known, no more.
         return {
           ok: false,
           kind: 'invalid',
           message:
-            "I can't save this plan as it is. Check that the days and lines are within the limits.",
+            "I couldn't save this plan because the server didn't accept it. Your edits are still here, so please try again.",
         };
       }
     }
@@ -299,11 +307,26 @@ export function clearSaveLink(storageKey: string): void {
 }
 
 /**
+ * Sign-out: removes every plan draft and every save record (which holds the
+ * owner's email) from this browser. Browser-saved trips are not touched.
+ */
+export function clearPlanStorage(): void {
+  try {
+    const storage = window.localStorage;
+    for (let i = storage.length - 1; i >= 0; i--) {
+      const key = storage.key(i);
+      if (key?.startsWith(DRAFT_PREFIX)) storage.removeItem(key);
+    }
+  } catch {
+    // Storage blocked: there is nothing stored.
+  }
+}
+
+/**
  * Drops draft-to-saved-plan records stamped with a DIFFERENT owner than the
  * signed-in traveller, so a plan saved by someone else on this browser is
- * never updated or shown as "Saved". Records survive a sign-out: the same
- * traveller signing back in keeps updating the same plan. A record with no
- * known owner is kept. Drafts, titles and notes stay.
+ * never updated or shown as "Saved". A record with no known owner is kept.
+ * Drafts, titles and notes stay.
  */
 export function clearSaveLinks(keepOwner: string): void {
   try {

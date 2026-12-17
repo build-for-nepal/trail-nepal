@@ -20,6 +20,7 @@ import {
 import { useAuthStore } from '@/store/authStore';
 import { useToastStore } from '@/store/toastStore';
 import { EMAIL_AUTH_ENABLED, signOutSession } from '@/lib/auth';
+import { clearPlanStorage } from '@/features/plan-my-trip/planSave';
 import { SAVED_TARGET_ATTR } from '@/lib/flyHeartToSaved';
 
 export function Navbar() {
@@ -31,6 +32,7 @@ export function Navbar() {
 
   const handleSignOut = async () => {
     if (!EMAIL_AUTH_ENABLED) {
+      clearPlanStorage();
       clearUser();
       router.push('/');
       return;
@@ -47,6 +49,7 @@ export function Navbar() {
       });
       return;
     }
+    clearPlanStorage();
     clearUser();
     router.push('/login/');
   };

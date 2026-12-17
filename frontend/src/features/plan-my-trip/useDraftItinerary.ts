@@ -2,20 +2,38 @@
 
 import { useCallback, useRef, useState } from 'react';
 
+import type { RecommendationRequest } from './preferences';
 import type { ItineraryDoc } from './types';
 
 const PREFIX = 'trails:plan-draft:';
 /** Every draft key, and its `:save` record, starts with this. */
 export const DRAFT_PREFIX = PREFIX;
 
-/** A draft belongs to the plan it started from: same segments, same key. */
-export function draftKey(doc: ItineraryDoc): string {
-  return `${PREFIX}${doc.segments
+/**
+ * A draft belongs to the search and option it started from: the same month,
+ * days, interests and difficulty, the same option rank, the same segments. A
+ * different search that happens to produce the same segments gets its own key.
+ */
+export function draftKey(
+  doc: ItineraryDoc,
+  request?: RecommendationRequest,
+  rank?: number,
+): string {
+  const search = request
+    ? [
+        request.month,
+        request.days,
+        [...request.interests].sort().join(','),
+        request.difficulty,
+      ].join('/')
+    : 'none';
+  const segments = doc.segments
     .map(
       (segment) =>
         `${segment.kind}:${segment.slug ?? segment.id}:${segment.days}`,
     )
-    .join('|')}`;
+    .join('|');
+  return `${PREFIX}${search}#${rank ?? 0}#${segments}`;
 }
 
 /** A saved plan keeps its own draft, apart from the option it came from. */
