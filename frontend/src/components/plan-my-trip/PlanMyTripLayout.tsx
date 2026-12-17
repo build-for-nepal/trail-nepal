@@ -449,7 +449,7 @@ const PlanMyTripLayout = () => {
             onMoved={followMovedPlan}
             carriedMeta={editing.carriedMeta}
             onBack={closeEditor}
-            onBeforeLogin={() => stashCurrentPlan(true)}
+            onBeforeLogin={stashCurrentPlan}
           />
         ) : opening ? (
           <section

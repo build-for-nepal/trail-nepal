@@ -6,6 +6,9 @@ import Footer from '@/components/layout/footer/Footer';
 export const metadata: Metadata = {
   title: 'Shared trip | Trails Nepal',
   robots: { index: false },
+  // A share token in the address must not leak to other sites through links
+  // or requests made from this page.
+  referrer: 'no-referrer',
 };
 
 export default function SharedTripPage() {

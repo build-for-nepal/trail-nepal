@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 
 import { LoginToSaveModal } from '@/components/common/LoginToSaveModal';
+import type { ApiError } from '@/lib/api/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -49,15 +50,24 @@ import {
   setNote,
 } from './itinerary';
 import { GuidancePanel } from './GuidancePanel';
+import { HUB_NAMES, segmentTitle } from './segmentLabels';
+import { ShareControls } from './ShareControls';
 import {
   SAVE_UNAVAILABLE_LINE,
   SESSION_ENDED_LINE,
+  SHARE_FAILED_LINE,
+  SIGN_IN_SHARE_KEPT_LINE,
+  SIGN_IN_TO_SHARE_LINE,
   SIGN_IN_KEPT_LINE,
   SIGN_IN_TO_SAVE_LINE,
 } from './peakuCopy';
 import type { RecommendationRequest } from './preferences';
 import type { ItineraryDoc, Segment } from './types';
-import { draftKey, savedDraftKey, useDraftItinerary } from './useDraftItinerary';
+import {
+  draftKey,
+  savedDraftKey,
+  useDraftItinerary,
+} from './useDraftItinerary';
 import {
   DIVERGED_MESSAGE,
   MISSING_MESSAGE,
@@ -69,37 +79,8 @@ import { planWarnings, type PlanWarning } from './warnings';
 
 const TRAILS_BY_ID = new Map(TRAILS.map((trail) => [trail.id, trail]));
 
-const HUB_NAMES = {
-  KATHMANDU: 'Kathmandu',
-  POKHARA: 'Pokhara',
-  BANDIPUR: 'Bandipur',
-} as const;
-
 function dayCount(days: number): string {
   return `${days} ${days === 1 ? 'day' : 'days'}`;
-}
-
-function segmentTitle(segment: Segment): string {
-  switch (segment.kind) {
-    case 'block':
-      return (
-        (segment.slug && TRAILS_BY_ID.get(segment.slug)?.title) ||
-        segment.snapshot?.name ||
-        'Trip'
-      );
-    case 'arrival':
-      return 'Arrival day';
-    case 'rest':
-      return 'Rest day';
-    case 'buffer':
-      return 'Spare day';
-    case 'free':
-      return 'Free day';
-    case 'transfer':
-      return segment.from && segment.to
-        ? `${HUB_NAMES[segment.from]} to ${HUB_NAMES[segment.to]}`
-        : 'Transfer';
-  }
 }
 
 /** Why a day exists, in one line. */
@@ -313,7 +294,7 @@ export function ItineraryEditor({
   carriedMeta?: SaveMeta;
   onBack: () => void;
   /** Called before the traveller leaves to sign in, so the page keeps its plan. */
-  onBeforeLogin: () => void;
+  onBeforeLogin: (resumeSave: boolean) => void;
 }) {
   const { doc, update, reset, persisted, key } = useDraftItinerary(
     initial,
@@ -324,6 +305,8 @@ export function ItineraryEditor({
   const [showPacking, setShowPacking] = useState(false);
   const [loginOpen, setLoginOpen] = useState(false);
   const [sessionEnded, setSessionEnded] = useState(false);
+  // The sign-in prompt was opened by Share, not Save: it never resumes a save.
+  const [shareSignIn, setShareSignIn] = useState(false);
 
   const user = useAuthStore((state) => state.user);
   const authStatus = useAuthStore((state) => state.status);
@@ -392,6 +375,15 @@ export function ItineraryEditor({
     return () => clearTimeout(timer);
   }, [resumeSave, user]);
 
+  // Share: a 401 reopens sign-in (the draft is kept); a 404 is the same
+  // "no longer in your account" handling a save uses.
+  const handleShareFailure = (error: ApiError) => {
+    if (plan.failWith(error, SHARE_FAILED_LINE) === 'unauthorized') {
+      setShareSignIn(true);
+      setLoginOpen(true);
+    }
+  };
+
   const saveLabel = plan.saving
     ? 'Saving…'
     : !plan.link
@@ -434,12 +426,22 @@ export function ItineraryEditor({
   const loginModal = (
     <LoginToSaveModal
       open={loginOpen}
-      onOpenChange={setLoginOpen}
-      title={SIGN_IN_TO_SAVE_LINE}
-      description={sessionEnded ? SESSION_ENDED_LINE : SIGN_IN_KEPT_LINE}
+      onOpenChange={(open) => {
+        setLoginOpen(open);
+        if (!open) setShareSignIn(false);
+      }}
+      title={shareSignIn ? SIGN_IN_TO_SHARE_LINE : SIGN_IN_TO_SAVE_LINE}
+      description={
+        shareSignIn
+          ? SIGN_IN_SHARE_KEPT_LINE
+          : sessionEnded
+            ? SESSION_ENDED_LINE
+            : SIGN_IN_KEPT_LINE
+      }
       onLogIn={() => {
         stashPendingSave(null);
-        onBeforeLogin();
+        // A share never resumes a save: the plan comes back as it was.
+        onBeforeLogin(!shareSignIn);
       }}
       onDismiss={clearPendingSave}
     />
@@ -595,6 +597,14 @@ export function ItineraryEditor({
           )}
         </div>
       )}
+
+      <section aria-label="Share this plan" className="mb-4">
+        <ShareControls
+          planId={plan.link?.id}
+          dirty={plan.dirty}
+          onAuthOrMissing={handleShareFailure}
+        />
+      </section>
 
       <section
         aria-label="About this plan"

@@ -24,6 +24,11 @@ import { removeLocalTripWithFeedback } from '@/lib/localTrips';
 import type { TripListItem } from '@/lib/trips';
 import { useToastStore } from '@/store/toastStore';
 import { useSavedPlans } from '@/features/plan-my-trip/useSavedPlans';
+import { ShareControls } from '@/features/plan-my-trip/ShareControls';
+import { SIGN_IN_TO_SHARE_LINE } from '@/features/plan-my-trip/peakuCopy';
+import { LoginToSaveModal } from '@/components/common/LoginToSaveModal';
+import { clearPendingSave, stashPendingSave } from '@/lib/pendingSave';
+import { useAuthStore } from '@/store/authStore';
 import { ShareTripModal } from '@/components/common/ShareTripModal';
 import { MatchRow } from '@/components/plan-my-trip/MatchCards';
 import { buildShareUrl } from '@/lib/sharedTrip';
@@ -166,9 +171,13 @@ function lastSaved(updatedAt: string): string {
 function SavedPlanCard({
   plan,
   onDelete,
+  onShareChange,
+  onShareFailure,
 }: {
   plan: TripListItem;
   onDelete: (id: string) => Promise<void>;
+  onShareChange: (id: string, token: string | null) => void;
+  onShareFailure: (id: string, error: ApiError) => void;
 }) {
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -196,9 +205,16 @@ function SavedPlanCard({
 
   return (
     <article className="rounded-card border border-line-subtle bg-surface p-4 shadow-soft">
-      <h3 className="font-fraunces text-h3 text-ink">
-        {plan.title ?? 'Untitled plan'}
-      </h3>
+      <div className="flex flex-wrap items-center gap-2">
+        <h3 className="font-fraunces text-h3 text-ink">
+          {plan.title ?? 'Untitled plan'}
+        </h3>
+        {plan.shareToken && (
+          <span className="rounded-full border border-line bg-page px-2 py-0.5 text-caption text-ink-muted">
+            Shared
+          </span>
+        )}
+      </div>
       <p className="mt-1 text-body text-ink-muted">
         {totalDays} {totalDays === 1 ? 'day' : 'days'}
         {blockNames.length > 0 && ` · ${blockNames.join(', ')}`}
@@ -206,6 +222,15 @@ function SavedPlanCard({
       <p className="mt-1 text-caption text-ink-muted">
         {lastSaved(plan.updatedAt)}
       </p>
+
+      <div className="mt-3">
+        <ShareControls
+          planId={plan.id}
+          initialToken={plan.shareToken}
+          onTokenChange={(token) => onShareChange(plan.id, token)}
+          onAuthOrMissing={(error) => onShareFailure(plan.id, error)}
+        />
+      </div>
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
         {confirming ? (
@@ -390,6 +415,7 @@ const SavedTripsContent = ({ pins }: { pins: TrailPins }) => {
   const plans = useSavedPlans();
   const [shareUrl, setShareUrl] = useState('');
   const [shareOpen, setShareOpen] = useState(false);
+  const [loginOpen, setLoginOpen] = useState(false);
   // Trips mid-animation: deleted from the store once their exit finishes.
   const [removingIds, setRemovingIds] = useState<ReadonlySet<string>>(
     new Set(),
@@ -428,6 +454,20 @@ const SavedTripsContent = ({ pins }: { pins: TrailPins }) => {
     );
   }, [resolved, pins]);
 
+  // Share or Stop sharing failed: 401 asks for sign-in again (the auth store is
+  // cleared, as the editor does); 404 means the plan is gone, so its row goes.
+  const handleShareFailure = (id: string, error: ApiError) => {
+    if (error.status === 401) {
+      useAuthStore.getState().clearUser();
+      setLoginOpen(true);
+      return;
+    }
+    plans.forget(id);
+    useToastStore.getState().showToast({
+      title: 'This plan is no longer in your account.',
+    });
+  };
+
   const handleShare = (trip: ResolvedTrip) => {
     const url = buildShareUrl(
       window.location.origin,
@@ -452,9 +492,27 @@ const SavedTripsContent = ({ pins }: { pins: TrailPins }) => {
     }, REMOVE_MS);
   };
 
+  // Kept outside the early returns: signing out (a 401) empties the list, and
+  // the prompt must stay up while it does.
+  const loginModal = (
+    <LoginToSaveModal
+      open={loginOpen}
+      onOpenChange={setLoginOpen}
+      title={SIGN_IN_TO_SHARE_LINE}
+      description="Your session has ended. Sign in and I will bring you back here."
+      onLogIn={() => stashPendingSave(null)}
+      onDismiss={clearPendingSave}
+    />
+  );
+
   if (!hydrated || plans.loading) return <SavedTripsLoading />;
   if (resolved.length === 0 && plans.items.length === 0 && !plans.error) {
-    return <SavedTripsEmpty />;
+    return (
+      <>
+        <SavedTripsEmpty />
+        {loginModal}
+      </>
+    );
   }
 
   return (
@@ -483,6 +541,8 @@ const SavedTripsContent = ({ pins }: { pins: TrailPins }) => {
                   key={plan.id}
                   plan={plan}
                   onDelete={plans.remove}
+                  onShareChange={plans.setShareToken}
+                  onShareFailure={handleShareFailure}
                 />
               ))}
             </div>
@@ -535,6 +595,7 @@ const SavedTripsContent = ({ pins }: { pins: TrailPins }) => {
         onOpenChange={setShareOpen}
         url={shareUrl}
       />
+      {loginModal}
     </section>
   );
 };

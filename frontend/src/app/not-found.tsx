@@ -1,4 +1,10 @@
+import type { Metadata } from 'next';
 import Image from 'next/image';
+
+// Same method as the shared-plan page. A mistyped share link (`?t=<token>`)
+// lands here, so the token in its address must not travel in a Referer header.
+export const metadata: Metadata = { referrer: 'no-referrer' };
+
 export default function NotFound() {
   return (
     <div className="relative min-h-screen w-full overflow-hidden m-0 p-0">

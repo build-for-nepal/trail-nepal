@@ -63,7 +63,32 @@ export function useSavedPlans() {
     );
   }, []);
 
+  /** Drops a row locally, for a plan the server says is gone (404). */
+  const forget = useCallback((id: string) => {
+    setLoaded((state) =>
+      state
+        ? { ...state, items: state.items.filter((item) => item.id !== id) }
+        : state,
+    );
+  }, []);
+
+  /** Keeps the "Shared" chip in step after sharing or stopping. */
+  const setShareToken = useCallback((id: string, token: string | null) => {
+    setLoaded((state) =>
+      state
+        ? {
+            ...state,
+            items: state.items.map((item) =>
+              item.id === id ? { ...item, shareToken: token } : item,
+            ),
+          }
+        : state,
+    );
+  }, []);
+
   return {
+    forget,
+    setShareToken,
     available,
     loading,
     items: current?.items ?? [],

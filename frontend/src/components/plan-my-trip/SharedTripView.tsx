@@ -1,10 +1,10 @@
 'use client';
 
-import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Eye, LinkIcon, type LucideIcon } from 'lucide-react';
 import { resolveSharedTrip } from '@/lib/sharedTrip';
 import { MatchRow } from './MatchCards';
+import SharedPlanView from './SharedPlanView';
 
 type UnavailableStatus = 'invalid' | 'unavailable' | 'revoked';
 
@@ -45,12 +45,13 @@ const SharedTripUnavailable = ({ status }: { status: UnavailableStatus }) => {
         {title}
       </h1>
       <p className="mx-auto mt-2 max-w-md text-sm text-gray-600">{message}</p>
-      <Link
-        href="/plan-my-trip/"
+      {/* Plain link: a full page load, like the shared plan page's. */}
+      <a
+        href={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ''}/plan-my-trip/`}
         className="mt-5 inline-block rounded-full bg-[#82B300] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#6F9900]"
       >
         Plan your own trip
-      </Link>
+      </a>
     </section>
   );
 };
@@ -60,7 +61,12 @@ const SharedTripUnavailable = ({ status }: { status: UnavailableStatus }) => {
  * no save, edit or share controls — and never writes to the viewer's account.
  */
 const SharedTripView = () => {
-  const result = resolveSharedTrip(useSearchParams());
+  const params = useSearchParams();
+  const token = params.get('t');
+  // `?t=` is a saved plan; the old `?trails=&days=` links are handled below.
+  if (token !== null) return <SharedPlanView token={token} />;
+
+  const result = resolveSharedTrip(params);
 
   if (result.status !== 'ok') {
     return <SharedTripUnavailable status={result.status} />;

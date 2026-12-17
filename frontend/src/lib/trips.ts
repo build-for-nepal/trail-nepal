@@ -104,6 +104,28 @@ export async function updateTrip(
   ) as TripDetail;
 }
 
+const shareSchema = z.object({ shareToken: z.string().min(1) });
+
+/**
+ * POST /api/me/trips/:id/share: makes the link, or returns the one that
+ * exists. It does not change the plan's `updatedAt`, so the stored one stays.
+ */
+export async function shareTrip(id: string): Promise<string> {
+  return parse(
+    shareSchema,
+    await apiRequest<unknown>(`/api/me/trips/${encodeURIComponent(id)}/share`, {
+      method: 'POST',
+    }),
+  ).shareToken;
+}
+
+/** DELETE /api/me/trips/:id/share: turns the link off. `updatedAt` is kept. */
+export async function unshareTrip(id: string): Promise<void> {
+  await apiRequest<unknown>(`/api/me/trips/${encodeURIComponent(id)}/share`, {
+    method: 'DELETE',
+  });
+}
+
 /** DELETE /api/me/trips/:id */
 export async function deleteTrip(id: string): Promise<void> {
   await apiRequest<unknown>(`/api/me/trips/${encodeURIComponent(id)}`, {
