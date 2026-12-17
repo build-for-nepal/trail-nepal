@@ -1,12 +1,13 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { Check, TriangleAlert } from 'lucide-react';
+import { Check, Minus, TriangleAlert } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { trailHref } from '@/lib/trail';
 import { TRAILS } from '@/static/trek';
+import { criterionMissLine, missLines, whyLineIsFit } from './missCopy';
 import { LOW_MATCH_LINE } from './peakuCopy';
 import type { MatchCriterion, PlanOption, SegmentKind } from './types';
 
@@ -53,7 +54,13 @@ function dayLabel(days: number): string {
   return `${days} ${days === 1 ? 'day' : 'days'}`;
 }
 
-function CriteriaBreakdown({ criteria }: { criteria: MatchCriterion[] }) {
+function CriteriaBreakdown({
+  option,
+  criteria,
+}: {
+  option: PlanOption;
+  criteria: MatchCriterion[];
+}) {
   return (
     <div>
       <h4 className="text-body font-medium text-ink">How it matches</h4>
@@ -83,7 +90,7 @@ function CriteriaBreakdown({ criteria }: { criteria: MatchCriterion[] }) {
               </div>
               {criterion.misses.length > 0 && (
                 <p className="mt-1 text-caption text-ink-muted">
-                  {criterion.misses.join(' ')}
+                  {criterionMissLine(option, criterion)}
                 </p>
               )}
             </li>
@@ -120,6 +127,8 @@ export function OptionCard({
   // Live only: a sample is never scored, so it is never a "low match".
   const lowMatch = live && option.lowMatch === true;
   const showCriteria = live && option.criteria.length > 0;
+  // Real misses only. "Needs more days" trips live in the section below.
+  const missSentences = missLines(option);
 
   return (
     <article className="min-w-0 rounded-panel border border-line-subtle bg-surface p-5 shadow-soft md:p-6">
@@ -218,12 +227,19 @@ export function OptionCard({
         <div className="mt-4">
           <h4 className="text-body font-medium text-ink">Why it fits</h4>
           <ul className="mt-1 space-y-1">
-            {option.why.map((line) => (
+            {option.why.map((line, index) => (
               <li key={line} className="flex gap-2 text-body text-ink">
-                <Check
-                  className="mt-1 size-4 shrink-0 text-tint-ink"
-                  aria-hidden="true"
-                />
+                {whyLineIsFit(option, index) ? (
+                  <Check
+                    className="mt-1 size-4 shrink-0 text-tint-ink"
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <Minus
+                    className="mt-1 size-4 shrink-0 text-ink-muted"
+                    aria-hidden="true"
+                  />
+                )}
                 {line}
               </li>
             ))}
@@ -231,14 +247,14 @@ export function OptionCard({
         </div>
       )}
 
-      {(option.misses.length > 0 || option.nearMisses.length > 0) && (
+      {missSentences.length > 0 && (
         <div
           className={cn(
             'mt-4 rounded-control border border-warn-line bg-warn-surface p-3',
           )}
         >
           <ul className="space-y-1">
-            {[...option.misses, ...option.nearMisses].map((line) => (
+            {missSentences.map((line) => (
               <li key={line} className="flex gap-2 text-body text-ink">
                 <TriangleAlert
                   className="mt-1 size-4 shrink-0"
@@ -253,7 +269,7 @@ export function OptionCard({
 
       {showCriteria && (
         <div className="mt-4 border-t border-line-subtle pt-4">
-          <CriteriaBreakdown criteria={option.criteria} />
+          <CriteriaBreakdown option={option} criteria={option.criteria} />
         </div>
       )}
 
