@@ -182,11 +182,13 @@ const AccordionItem = ({
             (day.description || day.content || '')
               .split(/\n{2,}/)
               .map((paragraph, index) => (
+                // Plain text, never HTML: a single line break stays a break.
                 <p
                   key={index}
-                  className="text-sm text-black/90 leading-relaxed cursor-text select-text"
-                  dangerouslySetInnerHTML={{ __html: paragraph }}
-                />
+                  className="text-sm text-black/90 leading-relaxed cursor-text select-text whitespace-pre-line"
+                >
+                  {paragraph}
+                </p>
               ))}
 
           {day.accommodations && day.accommodations.length > 0 && (
