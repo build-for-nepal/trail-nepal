@@ -4,6 +4,26 @@ import { SAMPLE_OPTIONS } from './fixture';
 import type { RecommendationRequest } from './preferences';
 import { EMPTY_REASONS, type RecommendationResult } from './types';
 
+// Limits match the backend `itinerary.schema.ts`.
+const dayEntryExtras = {
+  note: z.string().max(500).optional(),
+  activities: z.array(z.string().max(200)).max(20).optional(),
+};
+
+/** One day inside a trek block (schemaVersion 2 only). */
+export const dayListEntrySchema = z.discriminatedUnion('source', [
+  z.object({
+    source: z.literal('catalog'),
+    dayNumber: z.number().int().min(1).max(30),
+    ...dayEntryExtras,
+  }),
+  z.object({
+    source: z.literal('added'),
+    kind: z.literal('rest'),
+    ...dayEntryExtras,
+  }),
+]);
+
 const segmentSchema = z.object({
   id: z.string(),
   kind: z.enum(['block', 'arrival', 'rest', 'buffer', 'transfer', 'free']),
@@ -18,6 +38,7 @@ const segmentSchema = z.object({
   partDay: z.array(z.object({ slug: z.string(), name: z.string() })).optional(),
   activities: z.array(z.string()).optional(),
   notes: z.record(z.string(), z.string()).optional(),
+  dayList: z.array(dayListEntrySchema).max(30).optional(),
 });
 
 const criterionSchema = z.object({
@@ -28,7 +49,7 @@ const criterionSchema = z.object({
 
 /** Also reads the doc of a saved plan (`lib/trips.ts`). */
 export const itineraryDocSchema = z.object({
-  schemaVersion: z.literal(1),
+  schemaVersion: z.union([z.literal(1), z.literal(2)]),
   totalDays: z.number(),
   segments: z.array(segmentSchema),
   match: z

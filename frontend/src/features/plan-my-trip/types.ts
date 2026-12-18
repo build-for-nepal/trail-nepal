@@ -39,7 +39,25 @@ export interface Segment {
   activities?: string[];
   /** Day offset -> note. */
   notes?: Record<number, string>;
+  /** kind 'block', schemaVersion 2 only. Not shown yet. */
+  dayList?: DayListEntry[];
 }
+
+interface DayListEntryExtras {
+  /** At most 500 characters. */
+  note?: string;
+  /** At most 20 lines of 200 characters. */
+  activities?: string[];
+}
+
+/** One day inside a trek block. At most 30 per block. */
+export type DayListEntry =
+  | (DayListEntryExtras & {
+      source: 'catalog';
+      /** 1 to 30, a day of the block's trek in the catalogue. */
+      dayNumber: number;
+    })
+  | (DayListEntryExtras & { source: 'added'; kind: 'rest' });
 
 export interface MatchCriterion {
   /** 'season' | 'difficulty' | 'interests' | 'days' (§3.6). */
@@ -57,7 +75,7 @@ export interface MatchBreakdown {
 }
 
 export interface ItineraryDoc {
-  schemaVersion: 1;
+  schemaVersion: 1 | 2;
   totalDays: number;
   segments: Segment[];
   match?: MatchBreakdown;

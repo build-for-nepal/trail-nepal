@@ -54,7 +54,7 @@ function isDoc(value: unknown): value is ItineraryDoc {
   const doc = value as ItineraryDoc | null;
   return (
     !!doc &&
-    doc.schemaVersion === 1 &&
+    (doc.schemaVersion === 1 || doc.schemaVersion === 2) &&
     typeof doc.totalDays === 'number' &&
     Array.isArray(doc.segments)
   );
