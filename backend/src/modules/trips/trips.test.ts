@@ -386,7 +386,7 @@ describe('validation and auth', () => {
   });
 
   it.each([
-    ['wrong schemaVersion', makeDoc({ schemaVersion: 2 })],
+    ['wrong schemaVersion', makeDoc({ schemaVersion: 3 })],
     ['totalDays not the sum of segment days', makeDoc({ totalDays: 9 })],
     ['no segments', makeDoc({ totalDays: 0, segments: [] })],
     ['unknown kind', makeDoc({ segments: [{ id: 's', kind: 'flight', days: 5 }] })],

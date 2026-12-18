@@ -79,7 +79,11 @@ export interface PlanRequest {
   note?: string;
 }
 
-/** Mirrors the frontend `Segment` (plan §4.1). */
+/**
+ * Plan §4.1. This copy currently differs from the source of truth in
+ * trips/itinerary.schema.ts (no dayList, version 1 only) and from the frontend;
+ * the frontend step will bring them back in line.
+ */
 export interface Segment {
   id: string;
   kind: 'block' | 'arrival' | 'rest' | 'buffer' | 'transfer' | 'free';
