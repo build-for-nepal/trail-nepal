@@ -87,10 +87,10 @@ export const segmentSchema = z.object({
 });
 
 // This schema is the source of truth (docs/plan-my-trip-plan.md §4.1). The
-// copies in frontend/src/features/plan-my-trip/types.ts and api.ts and in
-// planner/internal/engine.ts currently differ: they only know schemaVersion 1
-// and have no dayList. The frontend step will bring them back in line. Unknown
-// keys are dropped, so only known fields are ever stored.
+// copies in frontend/src/features/plan-my-trip/ and in planner/internal/engine.ts
+// are kept in step by hand: all of them accept schemaVersion 1 and 2 and an
+// optional dayList on block segments. If this schema changes, change them too.
+// Unknown keys are dropped, so only known fields are ever stored.
 export const itineraryDocSchema = z
   .object({
     // 1: one name and a day count per block. 2: a block may also carry dayList.
@@ -124,7 +124,7 @@ export const itineraryDocSchema = z
         });
         return;
       }
-      if (segment.slug === undefined || segment.slug === '') {
+      if (segment.slug === undefined || segment.slug.trim() === '') {
         ctx.addIssue({
           code: 'custom',
           path: ['segments', i, 'slug'],

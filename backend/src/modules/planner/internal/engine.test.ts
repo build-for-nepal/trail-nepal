@@ -6,6 +6,7 @@ import {
   type TripBlock,
 } from './blocks.js';
 import {
+  attachCatalogDays,
   MAX_OPTIONS,
   MAX_OPTION_OVERLAP,
   generatePlans,
@@ -13,6 +14,12 @@ import {
   type PlanRequest,
 } from './engine.js';
 import { getTransferDays } from './hubs.js';
+import { TREK_DATA } from '../../../data/trek/trekData.js';
+import {
+  checkDayListAgainstCatalogue,
+  itineraryDocSchema,
+} from '../../trips/itinerary.schema.js';
+import { sortTrekDayRows } from '../planner.trekDays.js';
 
 const ROWS: ExperienceInput[] = Object.values(EXPERIENCE_DATA).map((e) => ({
   slug: e.slug,
@@ -496,5 +503,176 @@ describe('safety test 7: `type` is never read', () => {
         generatePlans(buildBlocks(rows, () => {}).blocks, request),
       ).not.toThrow();
     }
+  });
+});
+
+describe('attachCatalogDays (schemaVersion 2)', () => {
+  const trekRows = (slug: string) =>
+    sortTrekDayRows(
+      (TREK_DATA[slug]?.timeline?.items ?? []).map((i) => ({
+        order: i.order ?? null,
+        dayNumber: i.dayNumber ?? null,
+        title: i.title ?? null,
+        data: i.data ?? null,
+      })),
+    ).map((r) => r.dayNumber);
+  const seedDays = new Map(Object.keys(TREK_DATA).map((s) => [s, trekRows(s)] as const));
+  const lookup = (slug: string) =>
+    seedDays.has(slug) ? seedDays.get(slug)!.filter((n): n is number => n !== null) : null;
+
+  /** One option holding every segment kind, built by hand so each case is exact. */
+  const planWith = (block: { slug: string; days: number }): GeneratedPlans => ({
+    reason: null,
+    nearMisses: [],
+    options: [
+      {
+        rank: 1,
+        percent: 80,
+        lowMatch: false,
+        criteria: [],
+        why: [],
+        misses: [],
+        doc: {
+          schemaVersion: 1,
+          totalDays: block.days + 5,
+          segments: [
+            { id: 'seg-1', kind: 'arrival', days: 1 },
+            {
+              id: 'seg-2',
+              kind: 'block',
+              days: block.days,
+              slug: block.slug,
+              snapshot: { name: block.slug, days: block.days },
+              fixed: true,
+            },
+            { id: 'seg-3', kind: 'rest', days: 1 },
+            { id: 'seg-4', kind: 'buffer', days: 1 },
+            { id: 'seg-5', kind: 'transfer', days: 1, from: 'KATHMANDU', to: 'POKHARA' },
+            { id: 'seg-6', kind: 'free', days: 1 },
+          ],
+        },
+      },
+    ],
+  });
+
+  it('gives each of the 9 seeded treks a dayList that fits the catalogue, or no dayList', () => {
+    const slugs = Object.keys(TREK_DATA);
+    expect(slugs).toHaveLength(9);
+    for (const slug of slugs) {
+      const days = bySlug(slug).days;
+      const out = attachCatalogDays(planWith({ slug, days }), seedDays);
+      const doc = out.options[0]!.doc;
+      const block = doc.segments.find((s) => s.kind === 'block')!;
+      const rows = seedDays.get(slug)!;
+      if (block.dayList) {
+        expect(doc.schemaVersion, slug).toBe(2);
+        expect(block.dayList.length, slug).toBe(block.days);
+        expect(block.dayList.map((e) => e.dayNumber), slug).toEqual(rows);
+        const parsed = itineraryDocSchema.safeParse(doc);
+        expect(parsed.success, slug).toBe(true);
+        if (parsed.success) {
+          expect(checkDayListAgainstCatalogue(parsed.data, lookup), slug).toEqual([]);
+        }
+      } else {
+        expect(doc.schemaVersion, slug).toBe(1);
+        expect(rows.length === days, slug).toBe(false);
+        expect(itineraryDocSchema.safeParse(doc).success, slug).toBe(true);
+      }
+    }
+  });
+
+  it('attaches dayLists to real engine output and the plans still validate', () => {
+    const plans = attachCatalogDays(generatePlans(BLOCKS, req({ days: 14 })), seedDays);
+    expect(plans.options.length).toBeGreaterThan(0);
+    for (const o of plans.options) {
+      const parsed = itineraryDocSchema.safeParse(o.doc);
+      expect(parsed.success).toBe(true);
+      if (parsed.success) {
+        expect(checkDayListAgainstCatalogue(parsed.data, lookup)).toEqual([]);
+      }
+      expect(o.doc.schemaVersion).toBe(
+        o.doc.segments.some((s) => s.dayList) ? 2 : 1,
+      );
+    }
+  });
+
+  it('falls back with no dayList when the count differs, and never shortens or pads', () => {
+    const slug = [...seedDays.keys()][0]!;
+    const rows = seedDays.get(slug)!;
+    for (const days of [rows.length - 1, rows.length + 1]) {
+      const out = attachCatalogDays(planWith({ slug, days }), seedDays);
+      const doc = out.options[0]!.doc;
+      expect(doc.schemaVersion).toBe(1);
+      expect(doc.segments[1]).toEqual(planWith({ slug, days }).options[0]!.doc.segments[1]);
+      expect(doc.segments.reduce((s, x) => s + x.days, 0)).toBe(doc.totalDays);
+      expect(itineraryDocSchema.safeParse(doc).success).toBe(true);
+    }
+  });
+
+  it('falls back for an unknown trek, a trek with no rows, and unusable day numbers', () => {
+    const cases: Array<[string, (number | null)[] | null]> = [
+      ['not found', null],
+      ['no rows', []],
+      ['a missing day number', [1, null, 3]],
+      ['repeated day numbers', [1, 2, 2]],
+      ['day numbers out of order', [1, 3, 2]],
+      ['a day number above 30', [1, 2, 31]],
+    ];
+    for (const [name, rows] of cases) {
+      const input = planWith({ slug: 'x-trek', days: 3 });
+      const out = attachCatalogDays(input, new Map([['x-trek', rows]]));
+      expect(out, name).toEqual(input);
+    }
+    const input = planWith({ slug: 'x-trek', days: 3 });
+    expect(attachCatalogDays(input, new Map())).toEqual(input);
+  });
+
+  it('keeps a fallback block as it was while another block in the same plan gets days', () => {
+    const base = planWith({ slug: 'a-trek', days: 2 });
+    const doc = base.options[0]!.doc;
+    doc.segments.splice(2, 0, {
+      id: 'seg-x',
+      kind: 'block',
+      days: 4,
+      slug: 'b-trek',
+      snapshot: { name: 'b-trek', days: 4 },
+      fixed: true,
+    });
+    doc.totalDays += 4;
+    const out = attachCatalogDays(base, new Map([['a-trek', [1, 2]], ['b-trek', [1, 2, 3]]]));
+    const segs = out.options[0]!.doc.segments;
+    expect(out.options[0]!.doc.schemaVersion).toBe(2);
+    expect(segs[1]!.dayList).toEqual([
+      { source: 'catalog', dayNumber: 1 },
+      { source: 'catalog', dayNumber: 2 },
+    ]);
+    expect(segs[2]!.dayList).toBeUndefined();
+    expect(itineraryDocSchema.safeParse(out.options[0]!.doc).success).toBe(true);
+  });
+
+  it('never gives arrival, rest, buffer, transfer, free or part-day segments a dayList', () => {
+    const out = attachCatalogDays(planWith({ slug: 'a-trek', days: 2 }), new Map([['a-trek', [1, 2]]]));
+    for (const s of out.options[0]!.doc.segments) {
+      if (s.kind !== 'block') expect(s.dayList, s.kind).toBeUndefined();
+    }
+    // Even a lookup that names their slug cannot give a non-block segment days.
+    const odd = planWith({ slug: 'a-trek', days: 2 });
+    odd.options[0]!.doc.segments[5] = {
+      id: 'seg-6',
+      kind: 'free',
+      days: 1,
+      slug: 'a-trek',
+      partDay: [{ slug: 'a-trek', name: 'A' }],
+    };
+    const res = attachCatalogDays(odd, new Map([['a-trek', [1]]]));
+    expect(res.options[0]!.doc.segments[5]!.dayList).toBeUndefined();
+  });
+
+  it('is deterministic and does not change its input', () => {
+    const input = planWith({ slug: 'a-trek', days: 2 });
+    const copy = structuredClone(input);
+    const days = new Map([['a-trek', [1, 2]]]);
+    expect(attachCatalogDays(input, days)).toEqual(attachCatalogDays(input, days));
+    expect(input).toEqual(copy);
   });
 });

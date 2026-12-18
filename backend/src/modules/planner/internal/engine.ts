@@ -79,10 +79,16 @@ export interface PlanRequest {
   note?: string;
 }
 
+/** One real day of a trek block (schemaVersion 2). The engine adds no notes or activities. */
+export interface CatalogDayEntry {
+  source: 'catalog';
+  dayNumber: number;
+}
+
 /**
- * Plan §4.1. This copy currently differs from the source of truth in
- * trips/itinerary.schema.ts (no dayList, version 1 only) and from the frontend;
- * the frontend step will bring them back in line.
+ * Plan §4.1. Look-alike of the source of truth in trips/itinerary.schema.ts
+ * (version 1 and 2, optional dayList); keep the two in step. This file never
+ * imports the schema or the database.
  */
 export interface Segment {
   id: string;
@@ -96,6 +102,8 @@ export interface Segment {
   restAfterRequired?: boolean;
   bufferAfterRequired?: boolean;
   partDay?: { slug: string; name: string }[];
+  /** Block segments only, and only in a schemaVersion 2 doc. */
+  dayList?: CatalogDayEntry[];
 }
 
 export interface MatchBreakdown {
@@ -105,7 +113,7 @@ export interface MatchBreakdown {
 
 /** Plan §4.1. */
 export interface ItineraryDoc {
-  schemaVersion: 1;
+  schemaVersion: 1 | 2;
   totalDays: number;
   segments: Segment[];
   match?: MatchBreakdown;
@@ -630,4 +638,63 @@ export function generatePlans(
   }));
 
   return { options, nearMisses: limitedNear, reason: null };
+}
+
+// ---------------------------------------------------------------------------
+// Real trek days (schemaVersion 2)
+// ---------------------------------------------------------------------------
+
+/** Same ceiling as MAX_CATALOG_DAY_NUMBER in trips/itinerary.schema.ts. */
+const MAX_CATALOG_DAY_NUMBER = 30;
+
+/**
+ * Day numbers of each trek, by slug, as read from the catalogue. A slug that is
+ * missing from the map, or maps to null, is a trek that was not found. An empty
+ * list is a trek with no day rows. A null entry is a row with no day number.
+ */
+export type CatalogDayNumbers = ReadonlyMap<string, readonly (number | null)[] | null>;
+
+/** The days are usable only when they are whole numbers, 1 to 30, strictly increasing. */
+function usableDayNumbers(days: readonly (number | null)[]): days is readonly number[] {
+  let previous = 0;
+  for (const n of days) {
+    if (n === null || !Number.isInteger(n) || n < 1 || n > MAX_CATALOG_DAY_NUMBER) return false;
+    if (n <= previous) return false;
+    previous = n;
+  }
+  return true;
+}
+
+/**
+ * Gives each trek block its real days. Pure, so the engine stays deterministic:
+ * the caller reads the catalogue and passes the day numbers in.
+ *
+ * A block gets a dayList only when its trek was found and the number of days
+ * matches the block's days exactly. Any other block is left exactly as it is
+ * (R6: a block is never shortened, padded or split). A plan with at least one
+ * dayList becomes schemaVersion 2; a plan with none is returned unchanged.
+ * Nothing is invented: no notes, no activities. Does not change its input.
+ */
+export function attachCatalogDays(
+  plans: GeneratedPlans,
+  catalogDays: CatalogDayNumbers,
+): GeneratedPlans {
+  return {
+    ...plans,
+    options: plans.options.map((option) => {
+      let attached = false;
+      const segments = option.doc.segments.map((segment): Segment => {
+        if (segment.kind !== 'block' || segment.slug === undefined) return segment;
+        const days = catalogDays.get(segment.slug);
+        if (!days || days.length !== segment.days || !usableDayNumbers(days)) return segment;
+        attached = true;
+        return {
+          ...segment,
+          dayList: days.map((dayNumber) => ({ source: 'catalog', dayNumber })),
+        };
+      });
+      if (!attached) return option;
+      return { ...option, doc: { ...option.doc, schemaVersion: 2, segments } };
+    }),
+  };
 }

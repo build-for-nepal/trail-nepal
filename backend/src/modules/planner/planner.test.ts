@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { AppError } from '../../middleware/errorHandler.js';
+import { EXPERIENCE_DATA } from '../../data/index.js';
 import type { ExperienceInput } from './internal/blocks.js';
 import { parseRecommendationBody } from './planner.validator.js';
 import {
@@ -113,5 +114,48 @@ describe('recommend', () => {
     const out = await recommend({ ...valid, interests: ['mountains'], difficulty: 'moderate' } as never, load);
     expect(load).toHaveBeenCalledOnce();
     expect(out).toMatchObject({ source: 'live', options: [], reason: 'no-trips' });
+  });
+});
+
+describe('recommend with trek days', () => {
+  const rows: ExperienceInput[] = Object.values(EXPERIENCE_DATA).map((e) => ({
+    slug: e.slug,
+    name: e.name,
+    durationDays: e.durationDays,
+    minDays: null,
+    maxDays: null,
+    difficulty: e.difficulty,
+    maxElevationM: e.maxElevationM ?? null,
+    peakSeason: e.peakSeason,
+    interest: e.interest,
+    activity: e.activity,
+    region: e.region,
+  }));
+  const load = vi.fn().mockResolvedValue(rows);
+  const body = { ...valid, days: 14 } as never;
+
+  it('adds a dayList when the reader returns one day per block day', async () => {
+    const read = vi.fn(async (slug: string) => {
+      const days = rows.find((r) => r.slug === slug)!.durationDays;
+      return Array.from({ length: days }, (_, i) => ({ dayNumber: i + 1 })) as never;
+    });
+    const out = await recommend(body, load, read);
+    expect(out.options.length).toBeGreaterThan(0);
+    const doc = out.options[0]!.doc;
+    expect(doc.schemaVersion).toBe(2);
+    expect(doc.segments.some((s) => s.kind === 'block' && s.dayList)).toBe(true);
+  });
+
+  it.each([
+    ['not found', async () => null],
+    ['no rows', async () => []],
+    ['a read error', async () => { throw new Error('db down'); }],
+  ])('leaves the plan as version 1 when the trek has %s', async (_name, read) => {
+    const out = await recommend(body, load, read as never);
+    expect(out.options.length).toBeGreaterThan(0);
+    for (const o of out.options) {
+      expect(o.doc.schemaVersion).toBe(1);
+      expect(o.doc.segments.some((s) => s.dayList)).toBe(false);
+    }
   });
 });

@@ -149,6 +149,12 @@ describe('schemaVersion 2 dayList', () => {
     );
   });
 
+  it('treats a slug of only spaces as missing', () => {
+    expect(messages(v2([cat(1)], { slug: '   ' }))).toContain(
+      'A block with a dayList must have a slug, so its catalog days point at a trek',
+    );
+  });
+
   it('rejects one trek with a dayList in two blocks', () => {
     const doc = {
       schemaVersion: 2,

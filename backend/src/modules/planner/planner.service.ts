@@ -1,12 +1,15 @@
 import { buildBlocks } from './internal/blocks.js';
 import {
+  attachCatalogDays,
   generatePlans,
+  type CatalogDayNumbers,
   type EmptyReason,
   type GeneratedPlans,
   type ItineraryDoc,
   type NearMiss,
 } from './internal/engine.js';
 import { loadPlannerExperiences } from './planner.loader.js';
+import { getTrekDays } from './planner.trekDays.js';
 import type { RecommendationBody } from './planner.validator.js';
 
 export interface RecommendationOption {
@@ -57,18 +60,46 @@ export function toRecommendationResponse(
   };
 }
 
+// Day numbers for each trek block in the options, read once per slug. A trek
+// that cannot be read is left out, so its block keeps no dayList.
+async function loadCatalogDays(
+  plans: GeneratedPlans,
+  read: typeof getTrekDays,
+): Promise<CatalogDayNumbers> {
+  const slugs = new Set<string>();
+  for (const option of plans.options) {
+    for (const segment of option.doc.segments) {
+      if (segment.kind === 'block' && segment.slug !== undefined) slugs.add(segment.slug);
+    }
+  }
+  const found = new Map<string, readonly (number | null)[] | null>();
+  await Promise.all(
+    [...slugs].map(async (slug) => {
+      try {
+        const days = await read(slug);
+        found.set(slug, days === null ? null : days.map((d) => d.dayNumber));
+      } catch {
+        found.set(slug, null);
+      }
+    }),
+  );
+  return found;
+}
+
 export async function recommend(
   body: RecommendationBody,
   load: typeof loadPlannerExperiences = loadPlannerExperiences,
+  readDays: typeof getTrekDays = getTrekDays,
 ): Promise<RecommendationResponse> {
   const rows = await load();
   const { blocks } = buildBlocks(rows);
-  const plans = generatePlans(blocks, {
+  const generated = generatePlans(blocks, {
     month: body.month,
     days: body.days,
     interests: body.interests,
     difficulty: body.difficulty,
     ...(body.note !== undefined && { note: body.note }),
   });
+  const plans = attachCatalogDays(generated, await loadCatalogDays(generated, readDays));
   return toRecommendationResponse(plans);
 }
