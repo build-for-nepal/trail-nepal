@@ -1,7 +1,8 @@
 import { db } from '../../config/db.js';
 
 // Read-only reader for the day-by-day rows of a trek (experience_timeline_item).
-// Nothing here is called by the engine or any route yet. Every field is taken
+// The planner service calls this to attach days to plans and to answer the
+// trek-days route. It only reads. Every field is taken
 // from the stored row or parsed from its stored text; a value that is not
 // clearly present is null, never guessed or filled.
 

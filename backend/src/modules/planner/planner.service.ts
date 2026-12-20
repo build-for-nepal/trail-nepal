@@ -9,7 +9,7 @@ import {
   type NearMiss,
 } from './internal/engine.js';
 import { loadPlannerExperiences } from './planner.loader.js';
-import { getTrekDays } from './planner.trekDays.js';
+import { getTrekDays, type TrekDay } from './planner.trekDays.js';
 import type { RecommendationBody } from './planner.validator.js';
 
 export interface RecommendationOption {
@@ -84,6 +84,66 @@ async function loadCatalogDays(
     }),
   );
   return found;
+}
+
+// One day of a trek as the trek-days endpoint returns it. Every value is the
+// stored row or text parsed from it; a value that is not stored is null.
+// stops is [] when the title does not split. listedAltitudeMeters is the figure
+// listed for the day: not confirmed as the highest point or the sleeping altitude.
+export interface TrekDayResponse {
+  dayNumber: number | null;
+  title: string | null;
+  // 'rest' for a rest or acclimatization day, null for every other day.
+  kind: 'rest' | null;
+  hasFlight: boolean;
+  stops: string[];
+  from: string | null;
+  to: string | null;
+  place: string | null;
+  listedAltitudeMeters: number | null;
+  description: string | null;
+  durationText: string | null;
+  distanceText: string | null;
+}
+
+export type TrekDaysResponse = Record<string, TrekDayResponse[] | null>;
+
+function toTrekDayResponse(day: TrekDay): TrekDayResponse {
+  return {
+    dayNumber: day.dayNumber,
+    title: day.title,
+    // getTrekDays labels every non-rest day 'walk', which is wrong for a drive
+    // or flight day, so the response only says 'rest' and otherwise null.
+    kind: day.kind === 'rest' ? 'rest' : null,
+    hasFlight: day.hasFlight,
+    stops: day.stops,
+    from: day.from,
+    to: day.to,
+    place: day.place,
+    // The altitude listed in the trek data for that day. It is not confirmed as
+    // the highest point or the sleeping altitude, and altitude and safety rules
+    // still need expert confirmation.
+    listedAltitudeMeters: day.listedAltitudeMeters,
+    description: day.description,
+    durationText: day.durationText,
+    distanceText: day.distanceText,
+  };
+}
+
+// Days for each slug. A trek that is not found, or has no days, is null. A read
+// that fails is not turned into null: it fails the request.
+export async function readTrekDays(
+  slugs: string[],
+  read: typeof getTrekDays = getTrekDays,
+): Promise<TrekDaysResponse> {
+  const entries = await Promise.all(
+    slugs.map(async (slug) => {
+      const days = await read(slug);
+      const value = days === null || days.length === 0 ? null : days.map(toTrekDayResponse);
+      return [slug, value] as const;
+    }),
+  );
+  return Object.fromEntries(entries);
 }
 
 export async function recommend(

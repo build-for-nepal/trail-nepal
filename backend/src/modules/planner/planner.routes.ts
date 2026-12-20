@@ -1,7 +1,8 @@
 import { Router } from 'express';
-import { recommendController } from './planner.controller.js';
+import { recommendController, trekDaysController } from './planner.controller.js';
 
 export const plannerRouter = Router();
 
 // Public: planning needs no account.
 plannerRouter.post('/', recommendController);
+plannerRouter.get('/trek-days', trekDaysController);
