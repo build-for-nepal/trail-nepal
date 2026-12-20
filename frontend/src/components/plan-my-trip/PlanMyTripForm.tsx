@@ -69,6 +69,8 @@ type Props = {
   /** Bumped on every failed submit so invalid fields shake again. */
   invalidAttempts: number;
   submitting: boolean;
+  /** Prefix for the error element ids. Default 'pmt' keeps today's ids. */
+  idPrefix?: string;
 };
 
 function FieldError({ id, message }: { id: string; message?: string }) {
@@ -138,6 +140,7 @@ const PlanMyTripForm = ({
   errors,
   invalidAttempts,
   submitting,
+  idPrefix = 'pmt',
 }: Props) => {
   const daysInputRef = useRef<HTMLInputElement>(null);
   // What the person typed, kept exactly (even "0" or "45"). Null means show
@@ -319,7 +322,9 @@ const PlanMyTripForm = ({
               onBlur={() => setDaysBlurred(true)}
               aria-label="Number of days"
               aria-invalid={Boolean(daysError)}
-              aria-describedby={daysError ? 'pmt-days-error' : undefined}
+              aria-describedby={
+                daysError ? `${idPrefix}-days-error` : undefined
+              }
               className="w-[4ch] bg-transparent text-center outline-none"
             />
             {value.days === 1 ? 'day' : 'days'}
@@ -334,7 +339,7 @@ const PlanMyTripForm = ({
             <Plus className="size-4" strokeWidth={2.2} />
           </button>
         </div>
-        <FieldError id="pmt-days-error" message={daysError} />
+        <FieldError id={`${idPrefix}-days-error`} message={daysError} />
       </div>
 
       <div className="my-7 h-px w-full bg-[#E3EAF4]" />
@@ -352,7 +357,7 @@ const PlanMyTripForm = ({
           key={errors.interests ? invalidAttempts : 'valid'}
           aria-label="Interests"
           aria-describedby={
-            errors.interests ? 'pmt-interests-error' : undefined
+            errors.interests ? `${idPrefix}-interests-error` : undefined
           }
           className={cn(
             'grid grid-cols-2 gap-2 sm:grid-cols-3',
@@ -400,7 +405,10 @@ const PlanMyTripForm = ({
             ? 'Showing every kind of trek.'
             : 'Showing trips that match your choice.'}
         </p>
-        <FieldError id="pmt-interests-error" message={errors.interests} />
+        <FieldError
+          id={`${idPrefix}-interests-error`}
+          message={errors.interests}
+        />
       </div>
 
       <div className="my-7 h-px w-full bg-[#E3EAF4]" />
@@ -418,7 +426,7 @@ const PlanMyTripForm = ({
           key={errors.difficulty ? invalidAttempts : 'valid'}
           aria-label="Difficulty"
           aria-describedby={
-            errors.difficulty ? 'pmt-difficulty-error' : undefined
+            errors.difficulty ? `${idPrefix}-difficulty-error` : undefined
           }
           className={cn(
             'grid grid-cols-3 gap-2 lg:grid-cols-1 xl:grid-cols-3',
@@ -445,7 +453,10 @@ const PlanMyTripForm = ({
             );
           })}
         </div>
-        <FieldError id="pmt-difficulty-error" message={errors.difficulty} />
+        <FieldError
+          id={`${idPrefix}-difficulty-error`}
+          message={errors.difficulty}
+        />
       </div>
 
       <div className="my-7 h-px w-full bg-[#E3EAF4]" />
@@ -460,14 +471,14 @@ const PlanMyTripForm = ({
           rows={3}
           aria-label="Note"
           aria-invalid={Boolean(errors.note)}
-          aria-describedby={errors.note ? 'pmt-note-error' : undefined}
+          aria-describedby={errors.note ? `${idPrefix}-note-error` : undefined}
           placeholder="e.g. travelling with kids, or avoiding crowds"
           className="rounded-control border-line bg-surface font-poppins text-body text-ink"
         />
         <p className="font-poppins text-caption text-ink-muted">
           {NOTE_CAPTION}
         </p>
-        <FieldError id="pmt-note-error" message={errors.note} />
+        <FieldError id={`${idPrefix}-note-error`} message={errors.note} />
       </div>
 
       <div className="my-7 h-px w-full bg-[#E3EAF4]" />

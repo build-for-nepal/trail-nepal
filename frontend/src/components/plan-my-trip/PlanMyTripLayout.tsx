@@ -7,7 +7,7 @@ import { SlidersHorizontal } from 'lucide-react';
 
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
-import PlanMyTripForm from './PlanMyTripForm';
+import { PeakuPanel } from '@/features/plan-my-trip/PeakuPanel';
 import PlanMyTripLoading from './PlanMyTripLoading';
 import PlanMyTripWelcome from './PlanMyTripWelcome';
 import {
@@ -111,26 +111,6 @@ const PlanMyTripError = ({ onRetry }: { onRetry: () => void }) => (
     </Button>
   </section>
 );
-
-/** Rule-based notes under the filters. Text only: the screen's one Peaku image sits elsewhere. */
-const PeakuNotes = ({ notes }: { notes: string[] }) => {
-  if (notes.length === 0) return null;
-  return (
-    <section
-      aria-label="Peaku notes"
-      className="border-t border-line-subtle px-6 pb-8 pt-6"
-    >
-      <h3 className="font-fraunces text-h3 text-ink">Peaku notes</h3>
-      <ul className="mt-2 space-y-2">
-        {notes.map((note) => (
-          <li key={note} className="font-poppins text-body text-ink-muted">
-            {note}
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-};
 
 const PlanMyTripLayout = () => {
   const [preferences, setPreferences] =
@@ -424,18 +404,6 @@ const PlanMyTripLayout = () => {
   // been run, so the results get the whole screen.
   const filtersInPanel = !isDesktop && status !== 'idle';
 
-  const form = (
-    <PlanMyTripForm
-      value={preferences}
-      onChange={handleChange}
-      onClear={handleClear}
-      onSubmit={handleSubmit}
-      errors={errors}
-      invalidAttempts={invalidAttempts}
-      submitting={status === 'loading'}
-    />
-  );
-
   // Only plans with at least one block can be shown as a card.
   const searchedRequest = (() => {
     const result = validatePreferences(searched);
@@ -443,6 +411,19 @@ const PlanMyTripLayout = () => {
   })();
   const shown = options.filter((option) => optionTrailIds(option).length > 0);
   const notes = status === 'success' ? peakuNotes(searched, shown) : [];
+
+  const panel = (
+    <PeakuPanel
+      value={preferences}
+      onChange={handleChange}
+      onClear={handleClear}
+      onSubmit={handleSubmit}
+      errors={errors}
+      invalidAttempts={invalidAttempts}
+      submitting={status === 'loading'}
+      notes={notes}
+    />
+  );
 
   return (
     <div className="min-h-screen w-full bg-[#EBF0F8] pb-20 pt-[88px]">
@@ -533,8 +514,7 @@ const PlanMyTripLayout = () => {
                   >
                     <SheetTitle className="sr-only">Plan a new trip</SheetTitle>
                     <div ref={formRef} className="[&>form]:pt-16">
-                      {form}
-                      <PeakuNotes notes={notes} />
+                      {panel}
                     </div>
                   </SheetContent>
                 </Sheet>
@@ -544,8 +524,7 @@ const PlanMyTripLayout = () => {
                 ref={formRef}
                 className="plan-scrollbar rounded-2xl bg-white lg:sticky lg:top-24 lg:max-h-[calc(100vh-112px)] lg:overflow-y-auto"
               >
-                {form}
-                <PeakuNotes notes={notes} />
+                {panel}
               </aside>
             )}
 
