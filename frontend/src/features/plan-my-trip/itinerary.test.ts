@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { catalogPosition, listDaysDetailed } from './itinerary';
+import {
+  blockedByTransfer,
+  canMove,
+  catalogPosition,
+  listDaysDetailed,
+  moveSegment,
+} from './itinerary';
 import { addRestDay } from './restDays';
 import type { DayListEntry, ItineraryDoc, Segment, TrekDay } from './types';
 
@@ -83,5 +89,86 @@ describe('listDaysDetailed with an added rest day', () => {
     expect(days).toHaveLength(5);
     expect(days[4].segment.kind).toBe('rest');
     expect(days[4].addedRest).toBe(false);
+  });
+});
+
+describe('moving segments', () => {
+  const seg = (id: string, kind: Segment['kind'], days = 1): Segment => ({
+    id,
+    kind,
+    days,
+  });
+  const plan = (segments: Segment[]): ItineraryDoc => ({
+    schemaVersion: 1,
+    totalDays: segments.reduce((sum, s) => sum + s.days, 0),
+    segments,
+  });
+  const ids = (d: ItineraryDoc) => d.segments.map((s) => s.id);
+
+  // Arrival, trip A, travel day, trip B, free day, trip C.
+  const sample = () =>
+    plan([
+      seg('arrival', 'arrival'),
+      seg('a', 'block', 3),
+      seg('t', 'transfer'),
+      seg('b', 'block', 3),
+      seg('f', 'free'),
+      seg('c', 'block', 2),
+    ]);
+
+  it('a block cannot swap with a transfer, in either direction', () => {
+    const d = sample();
+    expect(canMove(d, 'a', 1)).toBe(false);
+    expect(canMove(d, 'b', -1)).toBe(false);
+    expect(ids(moveSegment(d, 'a', 1))).toEqual(ids(d));
+    expect(ids(moveSegment(d, 'b', -1))).toEqual(ids(d));
+  });
+
+  it('a transfer cannot be moved', () => {
+    const d = sample();
+    expect(canMove(d, 't', -1)).toBe(false);
+    expect(canMove(d, 't', 1)).toBe(false);
+    expect(moveSegment(d, 't', 1)).toBe(d);
+    expect(moveSegment(d, 't', -1)).toBe(d);
+  });
+
+  it('two blocks next to each other still swap', () => {
+    const d = plan([
+      seg('arrival', 'arrival'),
+      seg('a', 'block', 3),
+      seg('b', 'block', 3),
+    ]);
+    expect(canMove(d, 'a', 1)).toBe(true);
+    expect(ids(moveSegment(d, 'a', 1))).toEqual(['arrival', 'b', 'a']);
+  });
+
+  it('a free day still moves', () => {
+    const d = sample();
+    expect(canMove(d, 'f', 1)).toBe(true);
+    expect(ids(moveSegment(d, 'f', 1))).toEqual([
+      'arrival',
+      'a',
+      't',
+      'b',
+      'c',
+      'f',
+    ]);
+    expect(canMove(d, 'b', 1)).toBe(true);
+  });
+
+  it('the arrival segment is still pinned', () => {
+    const d = sample();
+    expect(canMove(d, 'arrival', 1)).toBe(false);
+    expect(canMove(d, 'a', -1)).toBe(false);
+    expect(moveSegment(d, 'arrival', 1)).toBe(d);
+  });
+
+  it('names a refusal caused by a travel day, not by the list ends', () => {
+    const d = sample();
+    expect(blockedByTransfer(d, 'a', 1)).toBe(true);
+    expect(blockedByTransfer(d, 'b', -1)).toBe(true);
+    expect(blockedByTransfer(d, 'a', -1)).toBe(false); // arrival pins it
+    expect(blockedByTransfer(d, 'c', 1)).toBe(false); // end of the list
+    expect(blockedByTransfer(d, 'b', 1)).toBe(false); // allowed
   });
 });

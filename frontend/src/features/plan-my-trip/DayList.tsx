@@ -123,6 +123,7 @@ export function DayList({
   selectedDay,
   onSelect,
   canMoveBlock,
+  blockedByTravel,
   onMoveBlock,
 }: {
   spans: Span[];
@@ -131,6 +132,8 @@ export function DayList({
   onSelect: (day: number) => void;
   /** Whether the block can move that way (same rule the editor uses). */
   canMoveBlock: (segmentId: string, direction: -1 | 1) => boolean;
+  /** True when a move is refused only because a travel day is in the way. */
+  blockedByTravel: (segmentId: string, direction: -1 | 1) => boolean;
   onMoveBlock: (segmentId: string, direction: -1 | 1) => void;
 }) {
   return (
@@ -189,6 +192,12 @@ export function DayList({
                   <ArrowDown /> Move later
                 </Button>
               </div>
+              {(blockedByTravel(segment.id, -1) ||
+                blockedByTravel(segment.id, 1)) && (
+                <p className="mt-2 text-caption text-ink-muted">
+                  Travel days link trips, so this trip can&apos;t swap past one.
+                </p>
+              )}
             </div>
             <ol>
               {Array.from({ length: segment.days }, (_, i) => {

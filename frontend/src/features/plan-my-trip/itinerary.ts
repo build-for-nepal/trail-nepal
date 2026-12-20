@@ -211,6 +211,33 @@ function isPinned(segment: Segment): boolean {
   return segment.kind === 'arrival';
 }
 
+/**
+ * A travel day links two trips, so it never moves on its own and nothing
+ * swaps past it. Old plans may already be in such an order; they still open.
+ */
+function isTransfer(segment: Segment): boolean {
+  return segment.kind === 'transfer';
+}
+
+/**
+ * True when a move is refused only because a travel day is in the way: the
+ * segment is not at an end of the list or pinned, but it or its neighbour is
+ * a transfer. Drives the "travel days link trips" caption.
+ */
+export function blockedByTransfer(
+  doc: ItineraryDoc,
+  segmentId: string,
+  direction: -1 | 1,
+): boolean {
+  const index = doc.segments.findIndex((segment) => segment.id === segmentId);
+  const target = index + direction;
+  if (index < 0 || target < 0 || target >= doc.segments.length) return false;
+  const from = doc.segments[index];
+  const to = doc.segments[target];
+  if (isPinned(from) || isPinned(to)) return false;
+  return isTransfer(from) || isTransfer(to);
+}
+
 export function canMove(
   doc: ItineraryDoc,
   segmentId: string,
@@ -219,10 +246,16 @@ export function canMove(
   const index = doc.segments.findIndex((segment) => segment.id === segmentId);
   const target = index + direction;
   if (index < 0 || target < 0 || target >= doc.segments.length) return false;
-  return !isPinned(doc.segments[index]) && !isPinned(doc.segments[target]);
+  const from = doc.segments[index];
+  const to = doc.segments[target];
+  if (isPinned(from) || isPinned(to)) return false;
+  return !isTransfer(from) && !isTransfer(to);
 }
 
-/** Swap a segment with its neighbour. A block moves whole, never in part. */
+/**
+ * Swap a segment with its neighbour. A block moves whole, never in part.
+ * Refused moves (see `canMove`) return the doc unchanged.
+ */
 export function moveSegment(
   doc: ItineraryDoc,
   segmentId: string,

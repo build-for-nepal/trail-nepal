@@ -28,6 +28,7 @@ import {
   MAX_TOTAL_DAYS,
 } from './constants';
 import {
+  blockedByTransfer,
   canAddActivity,
   canAddDay,
   canMove,
@@ -479,6 +480,9 @@ export function ItineraryEditor({
             selectedDay={selectedDay}
             onSelect={select}
             canMoveBlock={(id, direction) => canMove(doc, id, direction)}
+            blockedByTravel={(id, direction) =>
+              blockedByTransfer(doc, id, direction)
+            }
             onMoveBlock={handleMove}
           />
           <Button
@@ -740,7 +744,7 @@ export function ItineraryEditor({
             )}
             {isLastDayOfSegment && (!isBlock || canRemove(segment)) && (
               <div className="flex flex-wrap gap-2">
-                {!isBlock && (
+                {!isBlock && segment.kind !== 'transfer' && (
                   <>
                     <Button
                       variant="neutral"
