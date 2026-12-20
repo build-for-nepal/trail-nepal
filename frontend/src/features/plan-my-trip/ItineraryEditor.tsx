@@ -5,7 +5,6 @@ import {
   ArrowLeft,
   ArrowDown,
   ArrowUp,
-  Backpack,
   Plus,
   Save,
   TriangleAlert,
@@ -17,6 +16,7 @@ import {
 import { LoginToSaveModal } from '@/components/common/LoginToSaveModal';
 import type { ApiError } from '@/lib/api/client';
 import { Button } from '@/components/ui/button';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { clearPendingSave, stashPendingSave } from '@/lib/pendingSave';
@@ -489,8 +489,63 @@ export function ItineraryEditor({
     );
   }
 
+  // One header for both tabs, so Day | Packing stay on screen either way.
+  const header = (
+    <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="flex items-center gap-3">
+        <Button
+          variant="quiet"
+          size="icon"
+          aria-label="Back to options"
+          onClick={onBack}
+        >
+          <ArrowLeft />
+        </Button>
+        <div>
+          <h1 className="font-fraunces text-h1 text-ink">Plan day by day</h1>
+          <p className="text-caption text-ink-muted">
+            {dayCount(doc.totalDays)}
+            {!canAddDay(doc) &&
+              `, the most a plan can have (${MAX_TOTAL_DAYS})`}
+            {!persisted && ' · Draft not kept on this browser'}
+            {' · '}
+            <span id="plan-save-status">{saveStatus}</span>
+          </p>
+        </div>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <Tabs
+          value={showPacking ? 'packing' : 'day'}
+          onValueChange={(value) => setShowPacking(value === 'packing')}
+        >
+          <TabsList aria-label="Plan view">
+            {(
+              [
+                ['day', 'Day'],
+                ['packing', 'Packing'],
+              ] as const
+            ).map(([value, label]) => (
+              <TabsTrigger key={value} value={value}>
+                {label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
+        <Button variant="quiet" size="md" onClick={reset}>
+          Start again
+        </Button>
+        {saveButton}
+      </div>
+    </header>
+  );
+
   if (showPacking) {
-    return <GuidancePanel doc={doc} onBack={() => setShowPacking(false)} />;
+    return (
+      <section className="min-w-0">
+        {header}
+        <GuidancePanel doc={doc} />
+      </section>
+    );
   }
 
   const { segment, offset } = current;
@@ -543,42 +598,7 @@ export function ItineraryEditor({
 
   return (
     <section className="min-w-0 animate-rise motion-reduce:animate-fade">
-      <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <Button
-            variant="quiet"
-            size="icon"
-            aria-label="Back to options"
-            onClick={onBack}
-          >
-            <ArrowLeft />
-          </Button>
-          <div>
-            <h1 className="font-fraunces text-h1 text-ink">Plan day by day</h1>
-            <p className="text-caption text-ink-muted">
-              {dayCount(doc.totalDays)}
-              {!canAddDay(doc) &&
-                `, the most a plan can have (${MAX_TOTAL_DAYS})`}
-              {!persisted && ' · Draft not kept on this browser'}
-              {' · '}
-              <span id="plan-save-status">{saveStatus}</span>
-            </p>
-          </div>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button
-            variant="neutral"
-            size="md"
-            onClick={() => setShowPacking(true)}
-          >
-            <Backpack /> Packing
-          </Button>
-          <Button variant="quiet" size="md" onClick={reset}>
-            Start again
-          </Button>
-          {saveButton}
-        </div>
-      </header>
+      {header}
 
       {plan.problem && (
         <div
