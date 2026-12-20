@@ -1,7 +1,6 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import Image from 'next/image';
 import {
   ArrowLeft,
   ArrowDown,
@@ -23,7 +22,6 @@ import { Textarea } from '@/components/ui/textarea';
 import { clearPendingSave, stashPendingSave } from '@/lib/pendingSave';
 import { savingAvailable } from '@/lib/trips';
 import { cn } from '@/lib/utils';
-import { TRAILS } from '@/static/trek';
 import { useAuthStore } from '@/store/authStore';
 import { useToastStore } from '@/store/toastStore';
 import {
@@ -53,7 +51,12 @@ import {
 import { GuidancePanel } from './GuidancePanel';
 import { DayList } from './DayList';
 import { useTrekDays } from './useTrekDays';
-import { HUB_NAMES, segmentTitle, trekDayLabel } from './segmentLabels';
+import {
+  HUB_NAMES,
+  KIND_LABELS,
+  segmentTitle,
+  trekDayLabel,
+} from './segmentLabels';
 import { ShareControls } from './ShareControls';
 import {
   SAVE_UNAVAILABLE_LINE,
@@ -79,8 +82,6 @@ import {
 } from './planSave';
 import { usePlanSave, type PlanMove } from './usePlanSave';
 import { planWarnings, type PlanWarning } from './warnings';
-
-const TRAILS_BY_ID = new Map(TRAILS.map((trail) => [trail.id, trail]));
 
 function dayCount(days: number): string {
   return `${days} ${days === 1 ? 'day' : 'days'}`;
@@ -424,14 +425,30 @@ export function ItineraryEditor({
     if (!target) return;
     const neighbour = spans[target.index + direction];
     change((value) => moveSegment(value, segmentId, direction));
-    // Follow the moved segment: it lands where its neighbour was.
-    if (neighbour) {
+    // Follow the moved segment: it lands where its neighbour was. Only when
+    // the selected day is in it; the buttons in the Days list can move a
+    // block the traveller is not looking at.
+    const selectedInside =
+      selectedDay >= target.firstDay && selectedDay <= target.lastDay;
+    if (neighbour && selectedInside) {
       setSelectedDay(
         direction === 1
           ? target.firstDay +
               neighbour.segment.days +
               (selectedDay - target.firstDay)
           : neighbour.firstDay + (selectedDay - target.firstDay),
+      );
+    } else if (
+      neighbour &&
+      selectedDay >= neighbour.firstDay &&
+      selectedDay <= neighbour.lastDay
+    ) {
+      // The selected day was in the swapped neighbour: it shifts by the
+      // moved block's length, so the same day stays selected.
+      setSelectedDay(
+        direction === 1
+          ? selectedDay - target.segment.days
+          : selectedDay + target.segment.days,
       );
     }
   };
@@ -472,9 +489,28 @@ export function ItineraryEditor({
 
   const { segment, offset } = current;
   const detail = detailed[current.day - 1];
-  const trek = segment.slug ? TRAILS_BY_ID.get(segment.slug) : undefined;
-  const note = segment.notes?.[offset];
   const isBlock = segment.kind === 'block';
+  const hasData = detail.catalogDayNumber !== null;
+  const dayTitle = detail.title ?? segmentTitle(segment);
+  const dayType = isBlock
+    ? trekDayLabel(detail, offset, segment.days)
+    : KIND_LABELS[segment.kind];
+  const NOT_IN_DATA = 'Not in the data';
+  // Non-trek days show the day type only; trek days add the stored fields.
+  const aboutRows: [string, string][] = isBlock
+    ? [
+        ['Day type', dayType],
+        [
+          'Altitude listed',
+          detail.listedAltitudeMeters !== null
+            ? `${detail.listedAltitudeMeters.toLocaleString('en-US')} m`
+            : NOT_IN_DATA,
+        ],
+        ['Duration', detail.durationText ?? NOT_IN_DATA],
+        ['Distance', detail.distanceText ?? NOT_IN_DATA],
+      ]
+    : [['Day type', dayType]];
+  const note = segment.notes?.[offset];
   const isLastDayOfSegment = offset === segment.days - 1;
 
   return (
@@ -612,6 +648,8 @@ export function ItineraryEditor({
             entries={detailed}
             selectedDay={selectedDay}
             onSelect={select}
+            canMoveBlock={(id, direction) => canMove(doc, id, direction)}
+            onMoveBlock={handleMove}
           />
           <Button
             variant="neutral"
@@ -634,39 +672,199 @@ export function ItineraryEditor({
         </aside>
 
         {/* Right: the selected day */}
-        <div className="min-w-0 space-y-4">
-          <article className="overflow-hidden rounded-panel border border-line-subtle bg-surface shadow-soft">
-            {trek && (
-              <Image
-                src={trek.imageUrl}
-                alt=""
-                width={960}
-                height={240}
-                className="h-40 w-full object-cover"
-              />
-            )}
-            <div className="p-5 md:p-6">
-              <p className="text-caption text-ink-muted">
-                Day {current.day} of {doc.totalDays}
+        <div className="grid min-w-0 grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(0,3fr)]">
+          {/* Left (70%): banner and the plan for the day */}
+          <div className="min-w-0 space-y-4">
+            <div className="flex h-[170px] flex-col justify-end rounded-panel bg-gradient-to-tr from-[#1f3a63] to-[#376bb6] p-5 text-white">
+              <p className="text-caption font-semibold tracking-wide uppercase">
+                {isBlock && `Trek day ${offset + 1} of ${segment.days} · `}
+                Plan day {current.day} of {doc.totalDays}
               </p>
-              <h2 className="font-fraunces text-h2 text-ink">
-                {segmentTitle(segment)}
+              <h2 className="font-fraunces text-display font-semibold">
+                {dayTitle}
               </h2>
-              <p className="text-caption text-ink-muted">
-                {isBlock
-                  ? trekDayLabel(detail, offset, segment.days)
-                  : segmentMeta(segment, offset)}
-              </p>
+            </div>
 
-              {isBlock && segment.days > 1 && (
-                <p className="mt-3 rounded-control border border-line-subtle bg-page px-3 py-2 text-caption text-ink-muted">
-                  {segment.fixed ? 'This trip has a fixed length. ' : ''}
-                  Days {span.firstDay} to {span.lastDay} move together.
+            <article className="rounded-panel border border-line-subtle bg-surface p-5 shadow-soft">
+              <h3 className="font-fraunces text-h3 text-ink">
+                Plan for the day
+              </h3>
+
+              <div className="mt-3 flex items-start justify-between gap-3 rounded-control border border-line-subtle px-3 py-3">
+                <div className="min-w-0">
+                  <p className="text-body font-bold text-ink">{dayTitle}</p>
+                  <p className="mt-1 text-body whitespace-pre-line text-ink-muted">
+                    {hasData
+                      ? (detail.description ?? NOT_IN_DATA)
+                      : isBlock
+                        ? trekDayLabel(detail, offset, segment.days)
+                        : segmentMeta(segment, offset)}
+                  </p>
+                </div>
+                {hasData && (
+                  <span className="shrink-0 text-caption text-ink-muted">
+                    From trek data
+                  </span>
+                )}
+              </div>
+
+              <ul className="mt-3 space-y-2">
+                {(segment.activities ?? []).map((line, i) => (
+                  <li
+                    key={`${line}-${i}`}
+                    className="flex items-center justify-between gap-2 rounded-control border border-line-subtle px-3 py-2"
+                  >
+                    <span className="min-w-0 text-body text-ink">
+                      {line}
+                      <span className="block text-caption text-ink-muted">
+                        Added by you
+                      </span>
+                    </span>
+                    <Button
+                      variant="quiet"
+                      size="icon-sm"
+                      aria-label={`Remove ${line}`}
+                      onClick={() =>
+                        change((value) => removeActivity(value, segment.id, i))
+                      }
+                    >
+                      <X />
+                    </Button>
+                  </li>
+                ))}
+                {note && (
+                  <li className="flex items-center justify-between gap-2 rounded-control border border-line-subtle px-3 py-2">
+                    <span className="min-w-0 text-body text-ink">
+                      Note: {note}
+                    </span>
+                    <Button
+                      variant="quiet"
+                      size="icon-sm"
+                      aria-label="Remove note"
+                      onClick={() =>
+                        change((value) =>
+                          setNote(value, segment.id, offset, ''),
+                        )
+                      }
+                    >
+                      <X />
+                    </Button>
+                  </li>
+                )}
+                {!(segment.activities?.length || note) && (
+                  <li className="text-body text-ink-muted">
+                    Nothing added yet.
+                  </li>
+                )}
+              </ul>
+
+              <div className="mt-4">
+                {adding === 'activity' && (
+                  <InlineForm
+                    label="Activity"
+                    placeholder="For example, short walk to the viewpoint"
+                    maxLength={MAX_ACTIVITY_LENGTH}
+                    onSubmit={(text) => {
+                      change((value) => addActivity(value, segment.id, text));
+                      setAdding(null);
+                    }}
+                    onCancel={() => setAdding(null)}
+                  />
+                )}
+                {adding === 'note' && (
+                  <InlineForm
+                    label="Note"
+                    placeholder="For example, carry warm layers"
+                    initial={note ?? ''}
+                    maxLength={MAX_DAY_NOTE_LENGTH}
+                    onSubmit={(text) => {
+                      change((value) =>
+                        setNote(value, segment.id, offset, text),
+                      );
+                      setAdding(null);
+                    }}
+                    onCancel={() => setAdding(null)}
+                  />
+                )}
+                {adding === null && (
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      variant="neutral"
+                      size="md"
+                      disabled={!canAddActivity(segment)}
+                      onClick={() => setAdding('activity')}
+                    >
+                      <Plus /> Add activity
+                    </Button>
+                    <Button
+                      variant="neutral"
+                      size="md"
+                      onClick={() => setAdding('note')}
+                    >
+                      <StickyNote /> {note ? 'Edit note' : 'Add note'}
+                    </Button>
+                    {segment.kind !== 'free' && (
+                      <Button
+                        variant="neutral"
+                        size="md"
+                        disabled={!canAddDay(doc)}
+                        onClick={() => {
+                          change((value) =>
+                            addExtraDay(value, segment.id, 'free'),
+                          );
+                          setSelectedDay(span.lastDay + 1);
+                        }}
+                      >
+                        <Plus /> Add free day after day {span.lastDay}
+                      </Button>
+                    )}
+                  </div>
+                )}
+                {adding === null && !canAddActivity(segment) && (
+                  <p className="mt-2 text-caption text-ink-muted">
+                    This part of the plan has {MAX_ACTIVITIES_PER_SEGMENT}{' '}
+                    lines, the most I can save. Remove one to add another.
+                  </p>
+                )}
+              </div>
+            </article>
+          </div>
+
+          {/* Right (30%): about this day */}
+          <div className="min-w-0 space-y-3">
+            <article className="rounded-panel border border-line-subtle bg-surface p-5 shadow-soft">
+              <h3 className="font-fraunces text-h3 text-ink">About this day</h3>
+              <dl className="mt-3 space-y-3">
+                {aboutRows.map(([label, value]) => (
+                  <div key={label}>
+                    <dt className="text-caption text-ink-muted">{label}</dt>
+                    <dd className="text-body font-semibold text-ink">
+                      {value}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+              {isBlock && hasData && (
+                <p className="mt-3 text-caption text-ink-muted">
+                  From the trek data. Not confirmed as the highest point or
+                  where you sleep.
                 </p>
               )}
-
-              <div className="mt-4 flex flex-wrap gap-2">
-                {isLastDayOfSegment && (
+            </article>
+            {isBlock && (
+              <p className="text-caption text-ink-muted">
+                Trek days stay in this order. To change the order, move the
+                whole trek block.
+              </p>
+            )}
+            {isBlock && segment.fixed && (
+              <p className="text-caption text-ink-muted">
+                This trip has a fixed length.
+              </p>
+            )}
+            {isLastDayOfSegment && (!isBlock || canRemove(segment)) && (
+              <div className="flex flex-wrap gap-2">
+                {!isBlock && (
                   <>
                     <Button
                       variant="neutral"
@@ -674,8 +872,7 @@ export function ItineraryEditor({
                       disabled={!canMove(doc, segment.id, -1)}
                       onClick={() => handleMove(segment.id, -1)}
                     >
-                      <ArrowUp />
-                      {isBlock ? 'Move earlier' : 'Move up'}
+                      <ArrowUp /> Move up
                     </Button>
                     <Button
                       variant="neutral"
@@ -683,12 +880,11 @@ export function ItineraryEditor({
                       disabled={!canMove(doc, segment.id, 1)}
                       onClick={() => handleMove(segment.id, 1)}
                     >
-                      <ArrowDown />
-                      {isBlock ? 'Move later' : 'Move down'}
+                      <ArrowDown /> Move down
                     </Button>
                   </>
                 )}
-                {isLastDayOfSegment && canRemove(segment) && (
+                {canRemove(segment) && (
                   <Button
                     variant="neutral"
                     size="md"
@@ -700,132 +896,8 @@ export function ItineraryEditor({
                   </Button>
                 )}
               </div>
-              {!isLastDayOfSegment && (
-                <p className="mt-3 text-caption text-ink-muted">
-                  Move or remove this trip from its last day, day {span.lastDay}
-                  .
-                </p>
-              )}
-            </div>
-          </article>
-
-          <article className="rounded-panel border border-line-subtle bg-surface p-5 shadow-soft md:p-6">
-            <h3 className="font-fraunces text-h3 text-ink">Plan for the day</h3>
-
-            <ul className="mt-3 space-y-2">
-              {(segment.activities ?? []).map((line, i) => (
-                <li
-                  key={`${line}-${i}`}
-                  className="flex items-center justify-between gap-2 rounded-control border border-line-subtle px-3 py-2"
-                >
-                  <span className="min-w-0 text-body text-ink">
-                    {line}
-                    <span className="block text-caption text-ink-muted">
-                      Added by you
-                    </span>
-                  </span>
-                  <Button
-                    variant="quiet"
-                    size="icon-sm"
-                    aria-label={`Remove ${line}`}
-                    onClick={() =>
-                      change((value) => removeActivity(value, segment.id, i))
-                    }
-                  >
-                    <X />
-                  </Button>
-                </li>
-              ))}
-              {note && (
-                <li className="flex items-center justify-between gap-2 rounded-control border border-line-subtle px-3 py-2">
-                  <span className="min-w-0 text-body text-ink">
-                    Note: {note}
-                  </span>
-                  <Button
-                    variant="quiet"
-                    size="icon-sm"
-                    aria-label="Remove note"
-                    onClick={() =>
-                      change((value) => setNote(value, segment.id, offset, ''))
-                    }
-                  >
-                    <X />
-                  </Button>
-                </li>
-              )}
-              {!(segment.activities?.length || note) && (
-                <li className="text-body text-ink-muted">Nothing added yet.</li>
-              )}
-            </ul>
-
-            <div className="mt-4">
-              {adding === 'activity' && (
-                <InlineForm
-                  label="Activity"
-                  placeholder="For example, short walk to the viewpoint"
-                  maxLength={MAX_ACTIVITY_LENGTH}
-                  onSubmit={(text) => {
-                    change((value) => addActivity(value, segment.id, text));
-                    setAdding(null);
-                  }}
-                  onCancel={() => setAdding(null)}
-                />
-              )}
-              {adding === 'note' && (
-                <InlineForm
-                  label="Note"
-                  placeholder="For example, carry warm layers"
-                  initial={note ?? ''}
-                  maxLength={MAX_DAY_NOTE_LENGTH}
-                  onSubmit={(text) => {
-                    change((value) => setNote(value, segment.id, offset, text));
-                    setAdding(null);
-                  }}
-                  onCancel={() => setAdding(null)}
-                />
-              )}
-              {adding === null && (
-                <div className="flex flex-wrap gap-2">
-                  <Button
-                    variant="quiet"
-                    size="md"
-                    disabled={!canAddActivity(segment)}
-                    onClick={() => setAdding('activity')}
-                  >
-                    <Plus /> Add activity
-                  </Button>
-                  <Button
-                    variant="quiet"
-                    size="md"
-                    onClick={() => setAdding('note')}
-                  >
-                    <StickyNote /> {note ? 'Edit note' : 'Add note'}
-                  </Button>
-                  {segment.kind !== 'free' && (
-                    <Button
-                      variant="quiet"
-                      size="md"
-                      disabled={!canAddDay(doc)}
-                      onClick={() => {
-                        change((value) =>
-                          addExtraDay(value, segment.id, 'free'),
-                        );
-                        setSelectedDay(span.lastDay + 1);
-                      }}
-                    >
-                      <Plus /> Add free day after day {span.lastDay}
-                    </Button>
-                  )}
-                </div>
-              )}
-              {adding === null && !canAddActivity(segment) && (
-                <p className="mt-2 text-caption text-ink-muted">
-                  This part of the plan has {MAX_ACTIVITIES_PER_SEGMENT} lines,
-                  the most I can save. Remove one to add another.
-                </p>
-              )}
-            </div>
-          </article>
+            )}
+          </div>
         </div>
       </div>
       {loginModal}

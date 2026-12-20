@@ -1,5 +1,8 @@
 'use client';
 
+import { ArrowDown, ArrowUp } from 'lucide-react';
+
+import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import type { DetailedDayEntry } from './itinerary';
 import { segmentTitle } from './segmentLabels';
@@ -109,11 +112,16 @@ export function DayList({
   entries,
   selectedDay,
   onSelect,
+  canMoveBlock,
+  onMoveBlock,
 }: {
   spans: Span[];
   entries: DetailedDayEntry[];
   selectedDay: number;
   onSelect: (day: number) => void;
+  /** Whether the block can move that way (same rule the editor uses). */
+  canMoveBlock: (segmentId: string, direction: -1 | 1) => boolean;
+  onMoveBlock: (segmentId: string, direction: -1 | 1) => void;
 }) {
   return (
     <ol className="space-y-2">
@@ -148,6 +156,24 @@ export function DayList({
                 {range} · {segment.days} {segment.days === 1 ? 'day' : 'days'} ·
                 stay in this order
               </p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <Button
+                  variant="neutral"
+                  size="sm"
+                  disabled={!canMoveBlock(segment.id, -1)}
+                  onClick={() => onMoveBlock(segment.id, -1)}
+                >
+                  <ArrowUp /> Move earlier
+                </Button>
+                <Button
+                  variant="neutral"
+                  size="sm"
+                  disabled={!canMoveBlock(segment.id, 1)}
+                  onClick={() => onMoveBlock(segment.id, 1)}
+                >
+                  <ArrowDown /> Move later
+                </Button>
+              </div>
             </div>
             <ol>
               {Array.from({ length: segment.days }, (_, i) => {

@@ -112,6 +112,10 @@ export interface DetailedDayEntry extends DayEntry {
   hasFlight: boolean;
   /** 'rest' for a catalogue rest day or a rest day the traveller added. */
   kind: 'rest' | null;
+  /** The catalogue's own text for the day, verbatim; null = not in the data. */
+  description: string | null;
+  durationText: string | null;
+  distanceText: string | null;
 }
 
 /**
@@ -132,6 +136,9 @@ export function listDaysDetailed(
       listedAltitudeMeters: null,
       hasFlight: false,
       kind: null,
+      description: null,
+      durationText: null,
+      distanceText: null,
     };
     const { segment, offset } = entry;
     const dayList = segment.dayList;
@@ -163,6 +170,9 @@ export function listDaysDetailed(
       listedAltitudeMeters: day.listedAltitudeMeters,
       hasFlight: day.hasFlight,
       kind: day.kind,
+      description: day.description,
+      durationText: day.durationText,
+      distanceText: day.distanceText,
     };
   });
 }
