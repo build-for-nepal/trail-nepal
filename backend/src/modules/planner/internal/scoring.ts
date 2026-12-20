@@ -194,7 +194,7 @@ function scoreInterests(
           weight: WEIGHT_INTERESTS,
           score: 1,
           misses: [],
-          reason: 'You asked for a mix, so any trip fits.',
+          reason: 'You asked for all kinds of trips, so any trip fits.',
         }
       : { omitted: 'No interests in the request.' };
   }
