@@ -74,7 +74,7 @@ function TrekDayRow({
         <span
           className={cn(
             'flex size-8 shrink-0 items-center justify-center rounded-full border-2 border-action text-[13px] font-semibold',
-            selected ? 'bg-action text-white' : 'bg-white text-ink',
+            selected ? 'bg-action text-action-ink' : 'bg-white text-ink',
           )}
         >
           {entry.catalogDayNumber ?? entry.offset + 1}

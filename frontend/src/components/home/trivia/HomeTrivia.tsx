@@ -183,7 +183,7 @@ const HomeTrivia = () => {
                   <button
                     type="button"
                     onClick={playGeneralQuiz}
-                    className="xl:mt-14 cursor-pointer rounded-xl bg-[#88b112] px-7 py-3 text-sm font-medium text-white transition hover:bg-[#789f00] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#526e00] sm:text-base"
+                    className="xl:mt-14 cursor-pointer rounded-xl bg-[#88b112] px-7 py-3 text-sm font-medium text-action-ink transition hover:bg-[#789f00] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#526e00] sm:text-base"
                   >
                     Play Trivia
                   </button>

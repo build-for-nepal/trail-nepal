@@ -23,7 +23,7 @@ const buttonVariants = cva(
         // brand = primary: the one filled green per screen, white label,
         // 16px radius, no border/ring/shadow (approved design).
         brand:
-          'rounded-[var(--radius-button)] border-0 bg-action text-sm font-semibold text-white shadow-none ring-0 hover:bg-action-hover',
+          'rounded-[var(--radius-button)] border-0 bg-action text-sm font-semibold text-action-ink shadow-none ring-0 hover:bg-action-hover',
         // neutral = secondary: white, outlined.
         neutral:
           'border-line bg-surface text-ink hover:bg-page aria-expanded:bg-page',

@@ -243,7 +243,7 @@ export default function TrekTrivia({
               <button
                 type="button"
                 onClick={startGame}
-                className="mt-7 cursor-pointer w-full max-w-sm rounded-xl bg-[#88b112] px-7 py-3 text-sm font-medium text-white transition hover:bg-[#789f00] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#526e00] sm:w-auto sm:text-base"
+                className="mt-7 cursor-pointer w-full max-w-sm rounded-xl bg-[#88b112] px-7 py-3 text-sm font-medium text-action-ink transition hover:bg-[#789f00] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#526e00] sm:w-auto sm:text-base"
               >
                 Play {triviaName} Trivia
               </button>
@@ -382,7 +382,7 @@ export default function TrekTrivia({
                 <button
                   type="button"
                   onClick={advanceQuestion}
-                  className="w-full cursor-pointer shrink-0 self-start rounded-xl bg-[#88b112] px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-[#789f00] md:w-auto md:self-auto"
+                  className="w-full cursor-pointer shrink-0 self-start rounded-xl bg-[#88b112] px-6 py-3 text-sm font-medium text-action-ink transition-colors hover:bg-[#789f00] md:w-auto md:self-auto"
                 >
                   {questionIndex === ROUND_SIZE - 1
                     ? 'See results'
@@ -412,7 +412,7 @@ export default function TrekTrivia({
               <button
                 type="button"
                 onClick={startGame}
-                className="inline-flex cursor-pointer w-full max-w-sm items-center justify-center gap-2 rounded-xl bg-[#88b112] px-6 py-3 font-medium text-white hover:bg-[#789f00] sm:w-auto"
+                className="inline-flex cursor-pointer w-full max-w-sm items-center justify-center gap-2 rounded-xl bg-[#88b112] px-6 py-3 font-medium text-action-ink hover:bg-[#789f00] sm:w-auto"
               >
                 <RotateCcw className="size-4" />
                 Play again
