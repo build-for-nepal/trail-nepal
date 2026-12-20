@@ -29,7 +29,8 @@ background, Peaku.
 3. **No black tabs, and no green and black together.** Dark fills are not used
    for controls. (The navbar's `bg-black/40` over hero images is existing chrome
    and unchanged.)
-4. **Primary buttons carry an ink label, not white** (section 4).
+4. **Primary buttons carry a white label on `#88B112`** (decision of 2026-12-20,
+   section 4). This replaces the earlier ink-label rule.
 
 ---
 
@@ -48,11 +49,11 @@ Tailwind utilities (`bg-page`, `text-ink-muted`, `rounded-button`, `shadow-soft`
 | `surface`                      | `#FFFFFF`             | Cards, panels, modals, inputs                        |
 | `line`                         | `#DDE3EC`             | Control and card borders                             |
 | `line-subtle`                  | `#E3EAF4`             | Dividers inside a card                               |
-| `ink`                          | `#272922`             | Body and heading text, and **primary-button labels** |
+| `ink`                          | `#272922`             | Body and heading text                                |
 | `ink-muted`                    | `#606359`             | Secondary text (6.13:1 on white, 5.36:1 on page)     |
 | `action`                       | `#88B112`             | The filled primary button                            |
-| `action-hover`                 | `#7A9F10`             | Primary hover. **4.76:1 with the ink label**         |
-| `action-ink`                   | `#272922`             | Label on `action`                                    |
+| `action-hover`                 | `#7A9F10`             | Primary hover                                        |
+| `action-ink`                   | `#FFFFFF`             | Label on `action` (white, see section 4)             |
 | `green-ink`                    | `#5F7C0D`             | Green text or links on white (4.80:1)                |
 | `tint`                         | `#F3F7E7`             | Selected chip, selected row, selected tab segment    |
 | `tint-line`                    | `#CCDD99`             | Border of a selected control                         |
@@ -69,10 +70,9 @@ hundreds to thousands of pixels), tint line `#CCDD99`, warning `#FFF8E9` and
 `line-subtle`, `ink`, `ink-muted`) are the ones the Plan My Trip components
 already use.
 
-**`action-hover` was chosen, not sampled.** A darker green lowers contrast with
-the ink label, so it is the darkest step that still clears AA with margin:
-`#7A9F10` = **4.76:1** (`#272922` on it). The base `#88B112` is 5.85:1.
-Scaling further fails: 0.88 of the base is `#789C10` at 4.60:1, 0.85 is 4.28:1.
+**`action-hover` was chosen, not sampled.** It is a slightly darker step of the
+base green (`#7A9F10`). With the white label, a darker green raises contrast
+(white on `#88B112` is 2.52:1; see section 4 for the accepted trade-off).
 
 **Open items: warning and danger icon colours.** The reference's icons and banner
 text are tiny and anti-aliased; the best pixel candidates (amber about `#BF9023`,
@@ -123,7 +123,7 @@ them.
 
 | Role      | Variant             | Look                                                |
 | --------- | ------------------- | --------------------------------------------------- |
-| Primary   | `variant="brand"`   | `action` fill, `ink` label, `action-hover` on hover |
+| Primary   | `variant="brand"`   | `action` fill, white label, `action-hover` on hover |
 | Secondary | `variant="neutral"` | White, `line` border, `ink` text                    |
 | Ghost     | `variant="quiet"`   | No border, `ink-muted`, `ink` on hover              |
 
@@ -190,13 +190,13 @@ never beside a warning banner. Copy is short and first person. Assets:
 
 ## 4. Contrast (WCAG AA: 4.5:1 normal text, 3:1 large text and UI parts)
 
-Decision: **keep `#88B112`, use dark ink labels on primary buttons.**
+Decision (2026-12-20): **keep `#88B112`, use a white label on filled brand
+buttons.** See the decisions list at the end of this section.
 
 | Pair                                      | Ratio       | Result                                                                                 |
 | ----------------------------------------- | ----------- | -------------------------------------------------------------------------------------- |
-| White on `#88B112`                        | 2.52        | Fails (even 3:1). The reference itself uses this. **Not used.**                        |
-| `ink` `#272922` on `#88B112`              | 5.85        | Passes. Primary label.                                                                 |
-| `ink` on `action-hover` `#7A9F10`         | **4.76**    | Passes. Hover state.                                                                   |
+| White on `#88B112`                        | 2.52        | Fails AA (4.5:1) for small text. **Used for the primary label, accepted knowingly.**   |
+| `ink` `#272922` on `#88B112`              | 5.85        | Passes. No longer the primary label; still the body text colour.                       |
 | `green-ink` `#5F7C0D` on white            | 4.80        | Passes                                                                                 |
 | `green-ink` on `tint`                     | 4.40        | **Fails.** Use `tint-ink` on tint.                                                     |
 | `tint-ink` `#4D6A00` on `tint`            | 5.71        | Passes                                                                                 |
@@ -207,6 +207,17 @@ Decision: **keep `#88B112`, use dark ink labels on primary buttons.**
 
 Also not to be used for text: `#8A8F83` (3.31 on white), and the current
 `#719900` / `#75962A` (about 3.4).
+
+### Decisions (2026-12-20)
+
+1. **Brand green filled buttons use a white label on `#88B112`.** This replaces
+   the earlier rule of the ink label `#272922` on green. Approved by the product
+   designer on 2026-12-20, matching the approved Plan My Trip design. Known
+   trade-off: white on `#88B112` is 2.52:1 contrast, below WCAG AA 4.5:1 for
+   small text. Accepted knowingly; revisit if accessibility testing requires it.
+2. **The "Log In" button in the top navigation is an intentional exception to the
+   `brand` button variant:** brighter green (`#8cc63f`), fully rounded, with a
+   shadow, and no white border. The navigation is kept as it is.
 
 ---
 
@@ -241,8 +252,10 @@ Current state at the start of stage 1, for stage 2 to fix:
   built. The risk is the shadcn default (section 5).
 - **Selected state** is already a tint, but its text is green on tint at low
   contrast (`#8EB125` at about 2.4:1).
-- **White on green** labels (`text-white` on `#82B300`, `#8CC63F`, `brand-primary`)
-  all fail AA.
+- **White on green** labels on the off-brand greens (`#82B300`, `brand-primary`)
+  should move to `action` with the white label. White on `#88B112` is now the
+  approved primary label (section 4); the navbar `#8CC63F` button is an approved
+  exception.
 - **Radius** is a mix of `rounded-lg`, `rounded-xl`, `rounded-2xl`, `rounded-full`.
   Cards use `rounded-full` buttons; the form uses 12px.
 - **Text below 12px** (9, 10 and 11px) in the match cards.
@@ -255,8 +268,8 @@ Listed, not done. Each is its own change.
 - At least 8 greens: `--color-brand-green #88b112`, `--color-brand-primary`
   (declared **twice**: `#8dc63f` then `#8eb125`), `--color-trail #84b829`, plus
   hard-coded `#82B300`, `#8cc63f`, `#719900`, `#75962A`, `#5F7C0D`. Merge onto
-  `action`, `green-ink`, `tint-ink`. The navbar button uses `#8cc63f`, not the
-  brand green.
+  `action`, `green-ink`, `tint-ink`. The navbar Log In button keeps `#8cc63f` on
+  purpose (section 4, decision 2), so leave it out of the merge.
 - `--color-surface-100` is declared twice.
 - `.input` in `globals.css` is broken: it wraps hex tokens in `rgb(var(...))`.
 - About eight hard-coded neutrals (`#272922`, `#606359`, `#8a8f83`, `#34392B`,
