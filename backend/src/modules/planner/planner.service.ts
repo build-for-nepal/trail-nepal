@@ -1,4 +1,5 @@
-import { buildBlocks } from './internal/blocks.js';
+import { buildBlocks, type TripBlock } from './internal/blocks.js';
+import { TREK_TAG } from './internal/rules.js';
 import {
   attachCatalogDays,
   generatePlans,
@@ -162,4 +163,48 @@ export async function recommend(
   });
   const plans = attachCatalogDays(generated, await loadCatalogDays(generated, readDays));
   return toRecommendationResponse(plans);
+}
+
+// How many trips are in peak season in each month. Numbers only.
+export interface SeasonGroupCounts {
+  /** Trips with season data (a non-empty peakMonths). */
+  total: number;
+  /** Trips left out of total and months because peakMonths is empty. */
+  noSeasonData: number;
+  /** "1" to "12": trips whose peakMonths include that month. */
+  months: Record<string, number>;
+}
+
+export interface SeasonCountsResponse {
+  treks: SeasonGroupCounts;
+  all: SeasonGroupCounts;
+}
+
+function countSeasons(trips: readonly TripBlock[]): SeasonGroupCounts {
+  const months: Record<string, number> = {};
+  for (let m = 1; m <= 12; m++) months[String(m)] = 0;
+  let total = 0;
+  let noSeasonData = 0;
+  for (const trip of trips) {
+    if (trip.peakMonths.length === 0) {
+      noSeasonData++;
+      continue;
+    }
+    total++;
+    for (const m of trip.peakMonths) months[String(m)]! += 1;
+  }
+  return { total, noSeasonData, months };
+}
+
+// Counts the same trips the engine can recommend (same loader, same blocks).
+// "Treks" are the blocks with the engine's own trek tag. A failed read fails
+// the request: nothing is estimated.
+export async function readSeasonCounts(
+  load: typeof loadPlannerExperiences = loadPlannerExperiences,
+): Promise<SeasonCountsResponse> {
+  const { blocks } = buildBlocks(await load());
+  return {
+    treks: countSeasons(blocks.filter((b) => b.tags.includes(TREK_TAG))),
+    all: countSeasons(blocks),
+  };
 }
