@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import {
   ArrowLeft,
   ArrowDown,
@@ -14,16 +14,11 @@ import {
 } from 'lucide-react';
 
 import { LoginToSaveModal } from '@/components/common/LoginToSaveModal';
-import type { ApiError } from '@/lib/api/client';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { clearPendingSave, stashPendingSave } from '@/lib/pendingSave';
-import { savingAvailable } from '@/lib/trips';
 import { cn } from '@/lib/utils';
-import { useAuthStore } from '@/store/authStore';
-import { useToastStore } from '@/store/toastStore';
 import {
   MAX_ACTIVITIES_PER_SEGMENT,
   MAX_ACTIVITY_LENGTH,
@@ -33,26 +28,15 @@ import {
   MAX_TOTAL_DAYS,
 } from './constants';
 import {
-  addActivity,
-  addExtraDay,
   canAddActivity,
   canAddDay,
   canMove,
   canRemove,
   catalogPosition,
-  listDays,
-  listDaysDetailed,
-  moveSegment,
-  removeActivity,
-  removeSegment,
-  saveProblem,
-  segmentSpans,
-  setNote,
 } from './itinerary';
-import { addRestDay, canAddRestDay, removeAddedRestDay } from './restDays';
+import { canAddRestDay } from './restDays';
 import { GuidancePanel } from './GuidancePanel';
 import { DayList } from './DayList';
-import { useTrekDays } from './useTrekDays';
 import {
   HUB_NAMES,
   KIND_LABELS,
@@ -61,29 +45,15 @@ import {
 } from './segmentLabels';
 import { ShareControls } from './ShareControls';
 import {
-  SAVE_UNAVAILABLE_LINE,
   SESSION_ENDED_LINE,
-  SHARE_FAILED_LINE,
   SIGN_IN_SHARE_KEPT_LINE,
   SIGN_IN_TO_SHARE_LINE,
   SIGN_IN_KEPT_LINE,
   SIGN_IN_TO_SAVE_LINE,
 } from './peakuCopy';
-import type { RecommendationRequest } from './preferences';
-import type { ItineraryDoc, Segment } from './types';
-import {
-  draftKey,
-  savedDraftKey,
-  useDraftItinerary,
-} from './useDraftItinerary';
-import {
-  DIVERGED_MESSAGE,
-  MISSING_MESSAGE,
-  type SaveMeta,
-  type SaveProblemKind,
-} from './planSave';
-import { usePlanSave, type PlanMove } from './usePlanSave';
-import { planWarnings, type PlanWarning } from './warnings';
+import type { Segment } from './types';
+import { usePlanEditor, type PlanEditorOptions } from './usePlanEditor';
+import type { PlanWarning } from './warnings';
 
 function dayCount(days: number): string {
   return `${days} ${days === 1 ? 'day' : 'days'}`;
@@ -216,162 +186,46 @@ function InlineForm({
  * from its own row; the other days of a fixed block carry no move controls.
  */
 export function ItineraryEditor({
-  initial,
-  request,
-  rank,
-  savedId,
-  resumeSave = false,
-  notice,
-  onMoved,
-  carriedMeta,
   onBack,
-  onBeforeLogin,
-}: {
-  initial: ItineraryDoc;
-  /** The choices a NEW plan came from; sent with its first save. */
-  request?: RecommendationRequest;
-  /** Rank of the option a new plan came from; part of its draft key. */
-  rank?: number;
-  /** Set when the plan was opened from the saved list. */
-  savedId?: string;
-  /** Finish a save that was waiting on sign-in. */
-  resumeSave?: boolean;
-  /**
-   * Shown as a banner on open: the saved plan is gone from the account
-   * ('missing'), or this browser holds unsaved edits that differ from it
-   * ('diverged').
-   */
-  notice?: 'missing' | 'diverged';
-  /** The plan was lost and saved again: its new id, and the state to keep. */
-  onMoved?: (move: PlanMove) => void;
-  /** That state, handed back after the editor remounts on the new id. */
-  carriedMeta?: SaveMeta;
-  onBack: () => void;
-  /** Called before the traveller leaves to sign in, so the page keeps its plan. */
-  onBeforeLogin: (resumeSave: boolean) => void;
-}) {
-  const { doc, update, reset, persisted, key } = useDraftItinerary(
-    initial,
-    savedId ? savedDraftKey(savedId) : draftKey(initial, request, rank),
-  );
-  // Real day titles for blocks that carry a day list; none yet, or none at
-  // all, means the plain per-day text.
-  const trekSlugs = doc.segments.flatMap((s) =>
-    s.kind === 'block' && s.slug && s.dayList ? [s.slug] : [],
-  );
-  const { trekDays } = useTrekDays(trekSlugs);
-  const [selectedDay, setSelectedDay] = useState(1);
-  const [adding, setAdding] = useState<'activity' | 'note' | null>(null);
-  // The added rest day the traveller is being asked to confirm removing.
-  const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
-  const [showPacking, setShowPacking] = useState(false);
-  const [loginOpen, setLoginOpen] = useState(false);
-  const [sessionEnded, setSessionEnded] = useState(false);
-  // The sign-in prompt was opened by Share, not Save: it never resumes a save.
-  const [shareSignIn, setShareSignIn] = useState(false);
-
-  const user = useAuthStore((state) => state.user);
-  const authStatus = useAuthStore((state) => state.status);
-  const adoptDoc = useCallback(
-    (next: ItineraryDoc) => update(() => next),
-    [update],
-  );
-  const plan = usePlanSave({
-    storageKey: key,
+  ...options
+}: PlanEditorOptions & { onBack: () => void }) {
+  const {
     doc,
-    request,
-    adoptDoc,
-    initialProblem:
-      notice === 'missing'
-        ? { kind: 'missing', message: MISSING_MESSAGE }
-        : notice === 'diverged'
-          ? { kind: 'diverged', message: DIVERGED_MESSAGE }
-          : undefined,
-    savedId,
-    onMoved,
-    carriedMeta,
-  });
-  const available = savingAvailable();
-  const blocked = saveProblem(doc);
-
-  // "Keep my edits" and "Use the saved version" talk to the server too: a
-  // session that ended there reopens the sign-in prompt, draft kept.
-  const recover = async (run: () => Promise<SaveProblemKind | null>) => {
-    if ((await run()) === 'unauthorized') {
-      setSessionEnded(true);
-      setLoginOpen(true);
-    }
-  };
-
-  const handleSave = async () => {
-    if (!available || blocked) return;
-    if (!user) {
-      setSessionEnded(false);
-      setLoginOpen(true);
-      return;
-    }
-    const failure = await plan.save();
-    if (failure === 'unauthorized') {
-      setSessionEnded(true);
-      setLoginOpen(true);
-    } else if (!failure) {
-      useToastStore.getState().showToast({
-        title: 'Plan saved',
-        description: 'Find it any time under Saved Trips in your account menu.',
-      });
-    }
-  };
-
-  // A save that was waiting on sign-in finishes once the traveller is back.
-  const saveRef = useRef(handleSave);
-  useEffect(() => {
-    saveRef.current = handleSave;
-  });
-  const resumed = useRef(false);
-  useEffect(() => {
-    if (!resumeSave || !user || resumed.current) return;
-    const timer = setTimeout(() => {
-      resumed.current = true;
-      void saveRef.current();
-    }, 0);
-    return () => clearTimeout(timer);
-  }, [resumeSave, user]);
-
-  // Share: a 401 reopens sign-in (the draft is kept); a 404 is the same
-  // "no longer in your account" handling a save uses.
-  const handleShareFailure = (error: ApiError) => {
-    if (plan.failWith(error, SHARE_FAILED_LINE) === 'unauthorized') {
-      setShareSignIn(true);
-      setLoginOpen(true);
-    }
-  };
-
-  const saveLabel = plan.saving
-    ? 'Saving…'
-    : !plan.link
-      ? 'Save plan'
-      : plan.dirty
-        ? 'Save changes'
-        : 'Saved';
-  const saveDisabled =
-    !available ||
-    !!blocked ||
-    plan.saving ||
-    authStatus === 'loading' ||
-    plan.problem?.kind === 'conflict' ||
-    plan.problem?.kind === 'diverged' ||
-    (!!plan.link && !plan.dirty);
-  const saveStatus = !available
-    ? SAVE_UNAVAILABLE_LINE
-    : blocked
-      ? blocked
-      : plan.saving
-        ? 'Saving…'
-        : !plan.link
-          ? 'Not saved yet'
-          : plan.dirty
-            ? 'Unsaved changes'
-            : 'All changes saved';
+    persisted,
+    reset,
+    detailed,
+    warnings,
+    spans,
+    current,
+    span,
+    selectedDay,
+    select,
+    adding,
+    setAdding,
+    confirmRemove,
+    setConfirmRemove,
+    showPacking,
+    setShowPacking,
+    plan,
+    recover,
+    saveLabel,
+    saveDisabled,
+    saveStatus,
+    handleSave,
+    handleShareFailure,
+    signIn,
+    handleMove,
+    handleRemove,
+    addWarningDay,
+    addRestAfterSegment,
+    addRestInBlock,
+    addFreeAfterSegment,
+    submitActivity,
+    submitNote,
+    removeActivityAt,
+    clearNote,
+    handleRemoveAddedRest,
+  } = usePlanEditor(options);
 
   const saveButton = (
     <Button
@@ -387,83 +241,20 @@ export function ItineraryEditor({
 
   const loginModal = (
     <LoginToSaveModal
-      open={loginOpen}
-      onOpenChange={(open) => {
-        setLoginOpen(open);
-        if (!open) setShareSignIn(false);
-      }}
-      title={shareSignIn ? SIGN_IN_TO_SHARE_LINE : SIGN_IN_TO_SAVE_LINE}
+      open={signIn.open}
+      onOpenChange={signIn.onOpenChange}
+      title={signIn.forShare ? SIGN_IN_TO_SHARE_LINE : SIGN_IN_TO_SAVE_LINE}
       description={
-        shareSignIn
+        signIn.forShare
           ? SIGN_IN_SHARE_KEPT_LINE
-          : sessionEnded
+          : signIn.sessionEnded
             ? SESSION_ENDED_LINE
             : SIGN_IN_KEPT_LINE
       }
-      onLogIn={() => {
-        stashPendingSave(null);
-        // A share never resumes a save: the plan comes back as it was.
-        onBeforeLogin(!shareSignIn);
-      }}
-      onDismiss={clearPendingSave}
+      onLogIn={signIn.onLogIn}
+      onDismiss={signIn.onDismiss}
     />
   );
-
-  const days = listDays(doc);
-  const detailed = listDaysDetailed(doc, trekDays);
-  const warnings = planWarnings(doc);
-  const spans = segmentSpans(doc);
-  const current = days[Math.min(selectedDay, days.length) - 1];
-  const span =
-    current && spans.find((s) => s.segment.id === current.segment.id);
-
-  const select = (day: number) => {
-    setSelectedDay(day);
-    setAdding(null);
-    setConfirmRemove(null);
-  };
-
-  const change = (next: (doc: ItineraryDoc) => ItineraryDoc) => update(next);
-
-  const handleMove = (segmentId: string, direction: -1 | 1) => {
-    const target = spans.find((s) => s.segment.id === segmentId);
-    if (!target) return;
-    const neighbour = spans[target.index + direction];
-    change((value) => moveSegment(value, segmentId, direction));
-    // Follow the moved segment: it lands where its neighbour was. Only when
-    // the selected day is in it; the buttons in the Days list can move a
-    // block the traveller is not looking at.
-    const selectedInside =
-      selectedDay >= target.firstDay && selectedDay <= target.lastDay;
-    if (neighbour && selectedInside) {
-      setSelectedDay(
-        direction === 1
-          ? target.firstDay +
-              neighbour.segment.days +
-              (selectedDay - target.firstDay)
-          : neighbour.firstDay + (selectedDay - target.firstDay),
-      );
-    } else if (
-      neighbour &&
-      selectedDay >= neighbour.firstDay &&
-      selectedDay <= neighbour.lastDay
-    ) {
-      // The selected day was in the swapped neighbour: it shifts by the
-      // moved block's length, so the same day stays selected.
-      setSelectedDay(
-        direction === 1
-          ? selectedDay - target.segment.days
-          : selectedDay + target.segment.days,
-      );
-    }
-  };
-
-  const handleRemove = (segmentId: string) => {
-    change((value) => removeSegment(value, segmentId));
-    setSelectedDay(1);
-    setAdding(null);
-    setConfirmRemove(null);
-  };
 
   if (!current || !span) {
     return (
@@ -589,13 +380,6 @@ export function ItineraryEditor({
   const restCheck = isBlock ? canAddRestDay(doc, span.index, offset) : null;
   const restReason = restCheck && !restCheck.ok ? restCheck.reason : null;
 
-  const handleRemoveAddedRest = () => {
-    change((value) => removeAddedRestDay(value, span.index, offset));
-    setSelectedDay(Math.max(1, current.day - 1));
-    setAdding(null);
-    setConfirmRemove(null);
-  };
-
   return (
     <section className="min-w-0 animate-rise motion-reduce:animate-fade">
       {header}
@@ -682,9 +466,7 @@ export function ItineraryEditor({
       <WarningBanners
         warnings={warnings}
         canAdd={canAddDay(doc)}
-        onAdd={(segmentId, kind) =>
-          change((value) => addExtraDay(value, segmentId, kind))
-        }
+        onAdd={addWarningDay}
       />
 
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[300px_minmax(0,1fr)]">
@@ -704,10 +486,7 @@ export function ItineraryEditor({
             size="md"
             className="mt-3 w-full"
             disabled={!canAddDay(doc)}
-            onClick={() => {
-              change((value) => addExtraDay(value, current.segment.id, 'rest'));
-              setSelectedDay(span.lastDay + 1);
-            }}
+            onClick={addRestAfterSegment}
           >
             <Plus /> Add rest day after day {span.lastDay}
           </Button>
@@ -776,9 +555,7 @@ export function ItineraryEditor({
                       variant="quiet"
                       size="icon-sm"
                       aria-label={`Remove ${line}`}
-                      onClick={() =>
-                        change((value) => removeActivity(value, segment.id, i))
-                      }
+                      onClick={() => removeActivityAt(i)}
                     >
                       <X />
                     </Button>
@@ -793,11 +570,7 @@ export function ItineraryEditor({
                       variant="quiet"
                       size="icon-sm"
                       aria-label="Remove note"
-                      onClick={() =>
-                        change((value) =>
-                          setNote(value, segment.id, offset, ''),
-                        )
-                      }
+                      onClick={clearNote}
                     >
                       <X />
                     </Button>
@@ -816,10 +589,7 @@ export function ItineraryEditor({
                     label="Activity"
                     placeholder="For example, short walk to the viewpoint"
                     maxLength={MAX_ACTIVITY_LENGTH}
-                    onSubmit={(text) => {
-                      change((value) => addActivity(value, segment.id, text));
-                      setAdding(null);
-                    }}
+                    onSubmit={submitActivity}
                     onCancel={() => setAdding(null)}
                   />
                 )}
@@ -829,12 +599,7 @@ export function ItineraryEditor({
                     placeholder="For example, carry warm layers"
                     initial={note ?? ''}
                     maxLength={MAX_DAY_NOTE_LENGTH}
-                    onSubmit={(text) => {
-                      change((value) =>
-                        setNote(value, segment.id, offset, text),
-                      );
-                      setAdding(null);
-                    }}
+                    onSubmit={submitNote}
                     onCancel={() => setAdding(null)}
                   />
                 )}
@@ -860,14 +625,7 @@ export function ItineraryEditor({
                         variant="neutral"
                         size="md"
                         disabled={!restCheck?.ok}
-                        onClick={() => {
-                          change((value) =>
-                            addRestDay(value, span.index, offset),
-                          );
-                          // The new day always lands right after this one.
-                          setSelectedDay(current.day + 1);
-                          setConfirmRemove(null);
-                        }}
+                        onClick={addRestInBlock}
                       >
                         <Plus /> Add rest day after day {current.day}
                       </Button>
@@ -879,12 +637,7 @@ export function ItineraryEditor({
                         variant="neutral"
                         size="md"
                         disabled={!canAddDay(doc)}
-                        onClick={() => {
-                          change((value) =>
-                            addExtraDay(value, segment.id, 'free'),
-                          );
-                          setSelectedDay(span.lastDay + 1);
-                        }}
+                        onClick={addFreeAfterSegment}
                       >
                         <Plus /> Add free day after day {span.lastDay}
                       </Button>
