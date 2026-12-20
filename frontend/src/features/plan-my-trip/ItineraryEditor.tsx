@@ -42,6 +42,7 @@ import {
   canMove,
   canRemove,
   listDays,
+  listDaysDetailed,
   moveSegment,
   removeActivity,
   removeSegment,
@@ -50,7 +51,9 @@ import {
   setNote,
 } from './itinerary';
 import { GuidancePanel } from './GuidancePanel';
-import { HUB_NAMES, segmentTitle } from './segmentLabels';
+import { DayList } from './DayList';
+import { useTrekDays } from './useTrekDays';
+import { HUB_NAMES, segmentTitle, trekDayLabel } from './segmentLabels';
 import { ShareControls } from './ShareControls';
 import {
   SAVE_UNAVAILABLE_LINE,
@@ -204,58 +207,6 @@ function InlineForm({
   );
 }
 
-function DayRow({
-  day,
-  title,
-  meta,
-  selected,
-  onSelect,
-}: {
-  day: number;
-  title: string;
-  meta: string;
-  selected: boolean;
-  onSelect: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onSelect}
-      aria-current={selected ? 'true' : undefined}
-      className={cn(
-        'flex w-full items-center gap-3 rounded-control border px-3 py-2 text-left transition',
-        selected
-          ? 'border-tint-line bg-tint'
-          : 'border-transparent hover:bg-page',
-      )}
-    >
-      <span
-        className={cn(
-          'flex size-7 shrink-0 items-center justify-center rounded-full border text-caption font-medium',
-          selected
-            ? 'border-tint-line bg-surface text-tint-ink'
-            : 'border-line bg-surface text-ink-muted',
-        )}
-      >
-        {day}
-      </span>
-      <span className="min-w-0">
-        <span
-          className={cn(
-            'block truncate text-body font-medium',
-            selected ? 'text-tint-ink' : 'text-ink',
-          )}
-        >
-          {title}
-        </span>
-        <span className="block truncate text-caption text-ink-muted">
-          {meta}
-        </span>
-      </span>
-    </button>
-  );
-}
-
 /**
  * The day editor: a "Days" list on the left, the selected day on the right.
  * Edits go to a localStorage draft. A block is moved or removed as a whole
@@ -300,6 +251,12 @@ export function ItineraryEditor({
     initial,
     savedId ? savedDraftKey(savedId) : draftKey(initial, request, rank),
   );
+  // Real day titles for blocks that carry a day list; none yet, or none at
+  // all, means the plain per-day text.
+  const trekSlugs = doc.segments.flatMap((s) =>
+    s.kind === 'block' && s.slug && s.dayList ? [s.slug] : [],
+  );
+  const { trekDays } = useTrekDays(trekSlugs);
   const [selectedDay, setSelectedDay] = useState(1);
   const [adding, setAdding] = useState<'activity' | 'note' | null>(null);
   const [showPacking, setShowPacking] = useState(false);
@@ -448,6 +405,7 @@ export function ItineraryEditor({
   );
 
   const days = listDays(doc);
+  const detailed = listDaysDetailed(doc, trekDays);
   const warnings = planWarnings(doc);
   const spans = segmentSpans(doc);
   const current = days[Math.min(selectedDay, days.length) - 1];
@@ -513,6 +471,7 @@ export function ItineraryEditor({
   }
 
   const { segment, offset } = current;
+  const detail = detailed[current.day - 1];
   const trek = segment.slug ? TRAILS_BY_ID.get(segment.slug) : undefined;
   const note = segment.notes?.[offset];
   const isBlock = segment.kind === 'block';
@@ -648,25 +607,12 @@ export function ItineraryEditor({
         {/* Left: the Days list */}
         <aside className="rounded-panel border border-line-subtle bg-surface p-3 shadow-soft">
           <h2 className="px-2 pb-2 text-body font-medium text-ink">Days</h2>
-          <ol className="space-y-1">
-            {spans.map(({ segment: seg, firstDay }) => (
-              <li key={seg.id}>
-                <ol className="space-y-1">
-                  {Array.from({ length: seg.days }, (_, i) => (
-                    <li key={i}>
-                      <DayRow
-                        day={firstDay + i}
-                        title={segmentTitle(seg)}
-                        meta={segmentMeta(seg, i)}
-                        selected={selectedDay === firstDay + i}
-                        onSelect={() => select(firstDay + i)}
-                      />
-                    </li>
-                  ))}
-                </ol>
-              </li>
-            ))}
-          </ol>
+          <DayList
+            spans={spans}
+            entries={detailed}
+            selectedDay={selectedDay}
+            onSelect={select}
+          />
           <Button
             variant="neutral"
             size="md"
@@ -707,7 +653,9 @@ export function ItineraryEditor({
                 {segmentTitle(segment)}
               </h2>
               <p className="text-caption text-ink-muted">
-                {segmentMeta(segment, offset)}
+                {isBlock
+                  ? trekDayLabel(detail, offset, segment.days)
+                  : segmentMeta(segment, offset)}
               </p>
 
               {isBlock && segment.days > 1 && (

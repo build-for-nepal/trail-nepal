@@ -1,0 +1,174 @@
+'use client';
+
+import { cn } from '@/lib/utils';
+import type { DetailedDayEntry } from './itinerary';
+import { segmentTitle } from './segmentLabels';
+import type { Segment } from './types';
+
+type Span = { segment: Segment; firstDay: number; lastDay: number };
+
+function subLine(entry: DetailedDayEntry): string | null {
+  if (entry.listedAltitudeMeters !== null) {
+    return `Altitude listed ${entry.listedAltitudeMeters.toLocaleString('en-US')} m`;
+  }
+  return entry.hasFlight ? 'Flight and travel' : null;
+}
+
+/** A rest, spare, free, transfer or arrival day: one compact card. */
+function CompactCard({
+  name,
+  day,
+  selected,
+  onSelect,
+}: {
+  name: string;
+  day: number;
+  selected: boolean;
+  onSelect: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onSelect}
+      aria-current={selected ? 'true' : undefined}
+      className={cn(
+        'block w-full rounded-2xl border bg-white px-4 py-3 text-left transition',
+        selected ? 'border-action bg-tint' : 'border-[#e6e9ef] hover:bg-page',
+      )}
+    >
+      <span className="block truncate text-[13px] font-semibold text-ink">
+        {name}
+      </span>
+      <span className="block text-[11px] text-ink-muted">Day {day}</span>
+    </button>
+  );
+}
+
+function TrekDayRow({
+  entry,
+  title,
+  selected,
+  last,
+  onSelect,
+}: {
+  entry: DetailedDayEntry;
+  title: string;
+  selected: boolean;
+  last: boolean;
+  onSelect: () => void;
+}) {
+  const sub = subLine(entry);
+  return (
+    <li className="relative">
+      <button
+        type="button"
+        onClick={onSelect}
+        aria-current={selected ? 'true' : undefined}
+        className={cn(
+          'flex h-[52px] w-full items-center gap-3 rounded-2xl border px-[9px] text-left transition',
+          selected
+            ? 'border-action bg-tint'
+            : 'border-transparent hover:bg-page',
+        )}
+      >
+        <span
+          className={cn(
+            'flex size-8 shrink-0 items-center justify-center rounded-full border-2 border-action text-[13px] font-semibold',
+            selected ? 'bg-action text-white' : 'bg-white text-ink',
+          )}
+        >
+          {entry.catalogDayNumber ?? entry.offset + 1}
+        </span>
+        <span className="min-w-0">
+          <span className="block truncate text-[13px] font-semibold text-ink">
+            {title}
+          </span>
+          {sub && (
+            <span className="block truncate text-[11px] text-ink-muted">
+              {sub}
+            </span>
+          )}
+        </span>
+      </button>
+      {!last && (
+        <span
+          aria-hidden
+          className="pointer-events-none absolute top-[46px] left-[25px] z-10 h-3 w-px bg-[#dfe4ec]"
+        />
+      )}
+    </li>
+  );
+}
+
+/**
+ * The "Days" list: compact cards for single-purpose days, one larger card per
+ * trek block. Presentation only; selection is handed back to the editor.
+ */
+export function DayList({
+  spans,
+  entries,
+  selectedDay,
+  onSelect,
+}: {
+  spans: Span[];
+  entries: DetailedDayEntry[];
+  selectedDay: number;
+  onSelect: (day: number) => void;
+}) {
+  return (
+    <ol className="space-y-2">
+      {spans.map(({ segment, firstDay, lastDay }) => {
+        if (segment.kind !== 'block') {
+          return Array.from({ length: segment.days }, (_, i) => (
+            <li key={`${segment.id}-${i}`}>
+              <CompactCard
+                name={segmentTitle(segment)}
+                day={firstDay + i}
+                selected={selectedDay === firstDay + i}
+                onSelect={() => onSelect(firstDay + i)}
+              />
+            </li>
+          ));
+        }
+        const name = segmentTitle(segment);
+        const range =
+          firstDay === lastDay
+            ? `Plan day ${firstDay}`
+            : `Plan days ${firstDay} to ${lastDay}`;
+        return (
+          <li
+            key={segment.id}
+            className="rounded-2xl border border-[#e6e9ef] bg-white p-2"
+          >
+            <div className="px-2 pt-1 pb-2">
+              <h3 className="font-fraunces text-body font-semibold text-ink">
+                {name}
+              </h3>
+              <p className="text-[11px] text-ink-muted">
+                {range} · {segment.days} {segment.days === 1 ? 'day' : 'days'} ·
+                stay in this order
+              </p>
+            </div>
+            <ol>
+              {Array.from({ length: segment.days }, (_, i) => {
+                const entry = entries[firstDay + i - 1];
+                return (
+                  <TrekDayRow
+                    key={i}
+                    entry={entry}
+                    title={
+                      entry.title ?? `${name}, Day ${i + 1} of ${segment.days}`
+                    }
+                    selected={selectedDay === firstDay + i}
+                    last={i === segment.days - 1}
+                    onSelect={() => onSelect(firstDay + i)}
+                  />
+                );
+              })}
+            </ol>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}

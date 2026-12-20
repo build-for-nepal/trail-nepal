@@ -42,3 +42,17 @@ export const KIND_LABELS: Record<Segment['kind'], string> = {
   free: 'Free',
   transfer: 'Travel',
 };
+
+/**
+ * The label for a trek day: "Rest day", "Flight and travel", or
+ * "Trek day n of N" (n = place in the block, N = block length).
+ */
+export function trekDayLabel(
+  detail: { kind: 'rest' | null; hasFlight: boolean },
+  offset: number,
+  days: number,
+): string {
+  if (detail.kind === 'rest') return 'Rest day';
+  if (detail.hasFlight) return 'Flight and travel';
+  return `Trek day ${offset + 1} of ${days}`;
+}

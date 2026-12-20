@@ -13,6 +13,7 @@ import { useTrekDays } from '@/features/plan-my-trip/useTrekDays';
 import {
   KIND_LABELS,
   segmentTitle,
+  trekDayLabel,
 } from '@/features/plan-my-trip/segmentLabels';
 import type { ItineraryDoc } from '@/features/plan-my-trip/types';
 import { fetchSharedPlan, type SharedPlanResult } from '@/lib/sharedPlan';
@@ -63,7 +64,7 @@ function PlanDays({ doc }: { doc: ItineraryDoc }) {
   return (
     <ol className="flex flex-col gap-3">
       {listDaysDetailed(doc, trekDays).map(
-        ({ day, segment, offset, title: dayTitle }) => {
+        ({ day, segment, offset, title: dayTitle, kind, hasFlight }) => {
           const note = segment.notes?.[offset];
           const activities = segment.activities ?? [];
           return (
@@ -72,7 +73,10 @@ function PlanDays({ doc }: { doc: ItineraryDoc }) {
               className="rounded-control border border-line-subtle bg-surface p-4"
             >
               <p className="text-caption text-ink-muted">
-                Day {day} · {KIND_LABELS[segment.kind]}
+                Day {day} ·{' '}
+                {segment.kind === 'block'
+                  ? trekDayLabel({ kind, hasFlight }, offset, segment.days)
+                  : KIND_LABELS[segment.kind]}
               </p>
               <h2 className="font-fraunces text-h3 text-ink">
                 {dayTitle ?? segmentTitle(segment)}
