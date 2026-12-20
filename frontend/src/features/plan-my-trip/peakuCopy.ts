@@ -46,7 +46,7 @@ export function loadingSteps(request: PeakuRequest): string[] {
   return [
     `Checking ${request.month} seasons…`,
     `Matching ${difficulty}trips…`,
-    'Adding rest and travel days…',
+    'Adding rest days…',
   ];
 }
 
@@ -58,6 +58,10 @@ export function resultsNote(request: PeakuRequest, count: number): string {
 
 export const TRAVEL_ESTIMATE_LINE =
   'Travel day (estimated; travel times are still being checked).';
+
+/** Always true, shown once in the Peaku notes under the filters. */
+export const TRAVEL_NOT_COUNTED_LINE =
+  "Travel between towns isn't counted here. Add a free day where you need one.";
 
 export function emptyLine(request: PeakuRequest): string {
   return `I couldn't fit a plan into ${dayText(request.days)} with these choices. Try more days or another difficulty.`;
@@ -76,7 +80,7 @@ const EMPTY_REASON_LINES: Record<EmptyReason, string> = {
     'The trips I have for these choices are harder than the level you picked.',
   'too-short': 'The trips I have for these choices need more days than that.',
   'no-valid-sequence':
-    "I couldn't fit these trips together with the rest and travel days they need.",
+    "I couldn't fit these trips together with the rest days they need.",
 };
 
 export function emptyReasonLine(
@@ -110,7 +114,7 @@ export function peakuNotes(
   options: PlanOption[],
 ): string[] {
   if (options.length === 0) return [];
-  const notes = [resultsNote(request, options.length)];
+  const notes = [resultsNote(request, options.length), TRAVEL_NOT_COUNTED_LINE];
   const hasTransfer = options.some((option) =>
     option.doc.segments.some((segment) => segment.kind === 'transfer'),
   );

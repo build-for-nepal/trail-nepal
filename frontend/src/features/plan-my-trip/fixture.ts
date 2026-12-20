@@ -1,4 +1,4 @@
-import type { Hub, ItineraryDoc, PlanOption, Segment } from './types';
+import type { ItineraryDoc, PlanOption, Segment } from './types';
 
 /**
  * SAMPLE DATA, shown only while NEXT_PUBLIC_API_URL is unset (the static
@@ -7,11 +7,9 @@ import type { Hub, ItineraryDoc, PlanOption, Segment } from './types';
  *
  * The plans follow the rules in docs/plan-my-trip-plan.md §3.4, laid out the
  * way the engine would: R1 arrival day first, R3 rest day after a long high
- * block, R4 buffer day after a mountain flight, R5 transfers between hubs,
- * R2 back in Kathmandu at the end. Start and end hubs come from the §3.3 table
- * (ebc-trek KTM/KTM with a Lukla flight; abc-trek and ghorepani-poon-hill-trek
- * POKHARA/POKHARA; kathmandu-valley-heritage-tour KTM/KTM). Travel is
- * unreviewed, as in the table.
+ * block, R4 buffer day after a mountain flight. The sample has no generated
+ * travel days: travel between towns is not counted, so there are no transfer
+ * segments. The transfer kind stays in the types for old saved plans.
  */
 const arrival = (id: string): Segment => ({
   id,
@@ -38,14 +36,6 @@ const block = (
 const rest = (id: string): Segment => ({ id, kind: 'rest', days: 1 });
 
 const buffer = (id: string): Segment => ({ id, kind: 'buffer', days: 1 });
-
-const transfer = (id: string, from: Hub, to: Hub): Segment => ({
-  id,
-  kind: 'transfer',
-  days: 1,
-  from,
-  to,
-});
 
 const doc = (segments: Segment[]): ItineraryDoc => ({
   schemaVersion: 1,
@@ -79,7 +69,7 @@ export const SAMPLE_OPTIONS: PlanOption[] = [
       rest('s1-rest'),
       buffer('s1-buffer'),
     ],
-    ['A classic high-altitude trek, with a rest day and a spare day after it.'],
+    ['A classic trek, with a rest day and a spare day after it.'],
   ),
   option(
     2,
@@ -91,13 +81,11 @@ export const SAMPLE_OPTIONS: PlanOption[] = [
         'Kathmandu Valley Heritage Tour',
         3,
       ),
-      transfer('s2-to-pokhara', 'KATHMANDU', 'POKHARA'),
       block('s2-abc', 'abc-trek', 'Annapurna Base Camp Trek', 7, {
         fixed: true,
         restAfterRequired: true,
       }),
       rest('s2-rest'),
-      transfer('s2-to-kathmandu', 'POKHARA', 'KATHMANDU'),
     ],
     ['Culture first, then a moderate trek, with a rest day after it.'],
   ),
@@ -105,7 +93,6 @@ export const SAMPLE_OPTIONS: PlanOption[] = [
     3,
     [
       arrival('s3-arrival'),
-      transfer('s3-to-pokhara', 'KATHMANDU', 'POKHARA'),
       block(
         's3-ghorepani',
         'ghorepani-poon-hill-trek',
@@ -114,7 +101,6 @@ export const SAMPLE_OPTIONS: PlanOption[] = [
         { fixed: true, restAfterRequired: true },
       ),
       rest('s3-rest'),
-      transfer('s3-to-kathmandu', 'POKHARA', 'KATHMANDU'),
     ],
     ['A shorter trek near Pokhara, with a rest day after it.'],
   ),
