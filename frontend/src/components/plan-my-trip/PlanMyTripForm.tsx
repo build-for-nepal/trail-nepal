@@ -428,8 +428,9 @@ const PlanMyTripForm = ({
         </Button>
         <Button
           type="submit"
+          variant="brand"
           disabled={submitting}
-          className="h-11 w-full max-w-[200px] flex-1 rounded-xl bg-brand-primary font-poppins text-sm font-semibold text-white hover:bg-brand-primary-dark disabled:cursor-not-allowed disabled:bg-[#DDE3EC] disabled:text-[#9aa3b2] disabled:opacity-100"
+          className="h-11 w-full max-w-[200px] flex-1 font-poppins disabled:cursor-not-allowed disabled:bg-[#DDE3EC] disabled:text-[#9aa3b2] disabled:opacity-100"
         >
           {submitting ? (
             <>
