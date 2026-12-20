@@ -39,7 +39,7 @@ function CompactCard({
         selected ? 'border-action bg-tint' : 'border-[#e6e9ef] hover:bg-page',
       )}
     >
-      <span className="block truncate text-[13px] font-semibold text-ink">
+      <span className="block text-[13px] font-semibold break-words text-ink">
         {name}
       </span>
       <span className="block text-[11px] text-ink-muted">Day {day}</span>
@@ -51,12 +51,14 @@ function TrekDayRow({
   entry,
   title,
   selected,
+  first,
   last,
   onSelect,
 }: {
   entry: DetailedDayEntry;
   title: string;
   selected: boolean;
+  first: boolean;
   last: boolean;
   onSelect: () => void;
 }) {
@@ -68,7 +70,7 @@ function TrekDayRow({
         onClick={onSelect}
         aria-current={selected ? 'true' : undefined}
         className={cn(
-          'flex h-[52px] w-full items-center gap-3 rounded-2xl border px-[9px] text-left transition',
+          'flex min-h-[52px] w-full items-center gap-3 rounded-2xl border px-[9px] py-2 text-left transition',
           selected
             ? 'border-action bg-tint'
             : 'border-transparent hover:bg-page',
@@ -83,7 +85,7 @@ function TrekDayRow({
           {entry.catalogDayNumber ?? entry.offset + 1}
         </span>
         <span className="min-w-0">
-          <span className="block truncate text-[13px] font-semibold text-ink">
+          <span className="block text-[13px] font-semibold break-words text-ink">
             {title}
           </span>
           {sub && (
@@ -93,10 +95,17 @@ function TrekDayRow({
           )}
         </span>
       </button>
+      {/* Connector: circle is centred (50%), 16px radius + 4px gap = 20px. */}
+      {!first && (
+        <span
+          aria-hidden
+          className="pointer-events-none absolute top-0 left-[25px] z-10 h-[calc(50%-20px)] w-px bg-[#dfe4ec]"
+        />
+      )}
       {!last && (
         <span
           aria-hidden
-          className="pointer-events-none absolute top-[46px] left-[25px] z-10 h-3 w-px bg-[#dfe4ec]"
+          className="pointer-events-none absolute bottom-0 left-[25px] z-10 top-[calc(50%+20px)] w-px bg-[#dfe4ec]"
         />
       )}
     </li>
@@ -186,6 +195,7 @@ export function DayList({
                       entry.title ?? `${name}, Day ${i + 1} of ${segment.days}`
                     }
                     selected={selectedDay === firstDay + i}
+                    first={i === 0}
                     last={i === segment.days - 1}
                     onSelect={() => onSelect(firstDay + i)}
                   />
