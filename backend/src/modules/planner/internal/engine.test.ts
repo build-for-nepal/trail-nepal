@@ -531,9 +531,13 @@ describe('travel days are not generated (GENERATE_TRANSFER_DAYS off)', () => {
     }
   };
 
-  it('the default is on', () => {
+  it('the default is off', () => {
     const request = req({ days: 12, interests: ['trekking'] });
-    expect(generatePlans(BLOCKS, request)).toEqual(generatePlans(BLOCKS, request, ON));
+    expect(generatePlans(BLOCKS, request)).toEqual(generatePlans(BLOCKS, request, OFF));
+    // Dec, 7 days, all interests, easy: the two modes give different plans.
+    const dec = req({ month: 12, days: 7, interests: ['mix'], difficulty: 'easy' });
+    expect(generatePlans(BLOCKS, dec)).toEqual(generatePlans(BLOCKS, dec, OFF));
+    expect(generatePlans(BLOCKS, dec)).not.toEqual(generatePlans(BLOCKS, dec, ON));
   });
 
   it('(a) no returned plan contains a transfer segment', () => {

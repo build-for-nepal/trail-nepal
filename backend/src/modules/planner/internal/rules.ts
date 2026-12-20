@@ -23,16 +23,16 @@ import { getTransferDays, type HubId } from './hubs.js';
 
 /**
  * Whether the engine puts connecting travel days (`transfer` segments) between
- * trips in a plan. On, so plans stay physically possible and follow the hub
- * chain (R2 and R5): a plan never starts a trip in another town without the
- * day to get there, and always ends back in Kathmandu. The transfer times come
- * from the hub table and are still estimates being checked.
+ * trips in a plan. Off by default: travellers add their own travel days (for
+ * example a free day with a note), because the transfer times in the hub table
+ * are estimates still being checked.
  *
- * Turning this off lets plans start or end away from Kathmandu and counts
- * travel as 0 days, so do not turn it off without handling that first.
+ * With it off, plans may start or end away from Kathmandu, and travel between
+ * towns is counted as 0 days; the hub rules R2 and R5 are skipped. Turning it
+ * on adds the estimated travel days from the hub table, and R2 and R5 apply.
  * Callers and tests can override it per call (`PlanOptions.generateTransfers`).
  */
-export const GENERATE_TRANSFER_DAYS = true;
+export const GENERATE_TRANSFER_DAYS = false;
 
 // ---------------------------------------------------------------------------
 // Thresholds. Every number the rules use is here. expert must confirm.

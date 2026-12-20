@@ -17,6 +17,10 @@
 //   padded with something unrelated.
 // * Leftover days are first used to stretch flexible blocks within
 //   [minDays, maxDays] (R6), then become free days in KATHMANDU at the end.
+// * Travel days are controlled by GENERATE_TRANSFER_DAYS (rules.ts), off by
+//   default. When it is off, travel between towns counts as 0 days and a plan
+//   can end away from Kathmandu. When it is on, estimated travel days from the
+//   hub table are added.
 
 import { freeDay, type PlanBlock, type TripBlock } from './blocks.js';
 import type { HubId } from './hubs.js';
@@ -262,8 +266,9 @@ export interface PlanOptions {
  * Lay out whole-day trips in order: arrival (or trip on day 1), transfers, the
  * trip, its rest/buffer days, the return to KATHMANDU, then free days padded
  * with part-day trips. The transfers and the return to KATHMANDU are inserted
- * when GENERATE_TRANSFER_DAYS is on (the default) and skipped when it is off
- * (`ctx.transfers`), in which case the hub rules R2 and R5 are skipped too.
+ * only when GENERATE_TRANSFER_DAYS is on (it is off by default); when it is
+ * off (`ctx.transfers` false) they are skipped and the hub rules R2 and R5 are
+ * skipped too.
  * Returns null if the hub table can't link them, the days
  * don't fit, or any rule is broken. When it returns a sequence its length is
  * exactly `request.days`.
