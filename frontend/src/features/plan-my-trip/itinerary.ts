@@ -5,7 +5,7 @@ import {
   MAX_SEGMENT_DAYS,
   MAX_TOTAL_DAYS,
 } from './constants';
-import type { ItineraryDoc, Segment } from './types';
+import type { ItineraryDoc, Segment, TrekDay } from './types';
 
 /** Room for one more day in the plan. */
 export function canAddDay(doc: ItineraryDoc): boolean {
@@ -99,6 +99,72 @@ export function listDays(doc: ItineraryDoc): DayEntry[] {
       offset,
     })),
   );
+}
+
+/** A plan day plus, when the catalogue backs it, that day's real details. */
+export interface DetailedDayEntry extends DayEntry {
+  /** The day's own title; null = show the segment name as before. */
+  title: string | null;
+  /** The trek's own day number in the catalogue. */
+  catalogDayNumber: number | null;
+  /** The altitude the catalogue lists for the day; never computed. */
+  listedAltitudeMeters: number | null;
+  hasFlight: boolean;
+  /** 'rest' for a catalogue rest day or a rest day the traveller added. */
+  kind: 'rest' | null;
+}
+
+/**
+ * `listDays` plus each day's catalogue details. Catalogue details are used
+ * for a block only when it has a `dayList` as long as the block, its slug has
+ * data and every catalogue entry's `dayNumber` is found in that data. Any
+ * other block keeps the plain display. Nothing is calculated here.
+ */
+export function listDaysDetailed(
+  doc: ItineraryDoc,
+  trekDays: Record<string, TrekDay[] | null | undefined>,
+): DetailedDayEntry[] {
+  return listDays(doc).map((entry) => {
+    const plain: DetailedDayEntry = {
+      ...entry,
+      title: null,
+      catalogDayNumber: null,
+      listedAltitudeMeters: null,
+      hasFlight: false,
+      kind: null,
+    };
+    const { segment, offset } = entry;
+    const dayList = segment.dayList;
+    const days = segment.slug ? trekDays[segment.slug] : null;
+    if (
+      segment.kind !== 'block' ||
+      !dayList ||
+      dayList.length !== segment.days ||
+      !days ||
+      !dayList.every(
+        (item) =>
+          item.source === 'added' ||
+          days.some((day) => day.dayNumber === item.dayNumber),
+      )
+    ) {
+      return plain;
+    }
+    const item = dayList[offset];
+    if (!item) return plain;
+    if (item.source === 'added') {
+      return { ...plain, title: 'Rest day', kind: 'rest' };
+    }
+    const day = days.find((d) => d.dayNumber === item.dayNumber);
+    if (!day) return plain;
+    return {
+      ...plain,
+      title: day.title,
+      catalogDayNumber: day.dayNumber,
+      listedAltitudeMeters: day.listedAltitudeMeters,
+      hasFlight: day.hasFlight,
+      kind: day.kind,
+    };
+  });
 }
 
 /** The arrival day stays first, so it neither moves nor is moved past. */

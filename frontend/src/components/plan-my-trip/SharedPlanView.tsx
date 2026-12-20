@@ -8,7 +8,8 @@ import {
   SHARED_PLAN_PREVIEW_LINE,
 } from '@/features/plan-my-trip/peakuCopy';
 import { defaultTitle } from '@/features/plan-my-trip/planSave';
-import { listDays } from '@/features/plan-my-trip/itinerary';
+import { listDaysDetailed } from '@/features/plan-my-trip/itinerary';
+import { useTrekDays } from '@/features/plan-my-trip/useTrekDays';
 import {
   KIND_LABELS,
   segmentTitle,
@@ -51,37 +52,47 @@ function Unavailable({ message }: { message: string }) {
 
 /** Every day of the plan, as text only. No edit controls, no map. */
 function PlanDays({ doc }: { doc: ItineraryDoc }) {
+  // Only version 2 blocks with a day list ask for real days. While they load,
+  // or if the request fails, every day shows its segment name as before.
+  const slugs = doc.segments.flatMap((segment) =>
+    segment.kind === 'block' && segment.slug && segment.dayList
+      ? [segment.slug]
+      : [],
+  );
+  const { trekDays } = useTrekDays(slugs);
   return (
     <ol className="flex flex-col gap-3">
-      {listDays(doc).map(({ day, segment, offset }) => {
-        const note = segment.notes?.[offset];
-        const activities = segment.activities ?? [];
-        return (
-          <li
-            key={day}
-            className="rounded-control border border-line-subtle bg-surface p-4"
-          >
-            <p className="text-caption text-ink-muted">
-              Day {day} · {KIND_LABELS[segment.kind]}
-            </p>
-            <h2 className="font-fraunces text-h3 text-ink">
-              {segmentTitle(segment)}
-            </h2>
-            {activities.length > 0 && (
-              <ul className="mt-2 list-disc pl-5 text-body text-ink">
-                {activities.map((line, index) => (
-                  <li key={index}>{line}</li>
-                ))}
-              </ul>
-            )}
-            {note && (
-              <p className="mt-2 whitespace-pre-wrap text-body text-ink-muted">
-                {note}
+      {listDaysDetailed(doc, trekDays).map(
+        ({ day, segment, offset, title: dayTitle }) => {
+          const note = segment.notes?.[offset];
+          const activities = segment.activities ?? [];
+          return (
+            <li
+              key={day}
+              className="rounded-control border border-line-subtle bg-surface p-4"
+            >
+              <p className="text-caption text-ink-muted">
+                Day {day} · {KIND_LABELS[segment.kind]}
               </p>
-            )}
-          </li>
-        );
-      })}
+              <h2 className="font-fraunces text-h3 text-ink">
+                {dayTitle ?? segmentTitle(segment)}
+              </h2>
+              {activities.length > 0 && (
+                <ul className="mt-2 list-disc pl-5 text-body text-ink">
+                  {activities.map((line, index) => (
+                    <li key={index}>{line}</li>
+                  ))}
+                </ul>
+              )}
+              {note && (
+                <p className="mt-2 whitespace-pre-wrap text-body text-ink-muted">
+                  {note}
+                </p>
+              )}
+            </li>
+          );
+        },
+      )}
     </ol>
   );
 }

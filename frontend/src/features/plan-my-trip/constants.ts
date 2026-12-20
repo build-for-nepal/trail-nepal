@@ -13,6 +13,10 @@ export const MAX_ACTIVITIES_PER_SEGMENT = 20;
 export const MAX_ACTIVITY_LENGTH = 200;
 /** Characters in one day note. */
 export const MAX_DAY_NOTE_LENGTH = 500;
+/** Highest day number of a trek in the catalogue (`dayNumber` 1 to this). */
+export const MAX_CATALOG_DAY_NUMBER = 30;
+/** Trek slugs one trek-days request may carry (backend allows 1 to 12). */
+export const MAX_TREK_DAYS_SLUGS = 12;
 /** Days in the whole plan. */
 export const MAX_TOTAL_DAYS = 60;
 /** Days in one segment. */

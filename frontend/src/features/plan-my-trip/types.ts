@@ -98,6 +98,24 @@ export interface PlanOption {
   doc: ItineraryDoc;
 }
 
+/** One real day of a trek, from the catalogue. Any text field can be null. */
+export interface TrekDay {
+  dayNumber: number;
+  title: string | null;
+  /** 'rest' for a rest day in the catalogue, else null. */
+  kind: 'rest' | null;
+  hasFlight: boolean;
+  stops: string[];
+  from: string | null;
+  to: string | null;
+  place: string | null;
+  /** The altitude the catalogue lists for the day, in metres; null if unknown. */
+  listedAltitudeMeters: number | null;
+  description: string | null;
+  durationText: string | null;
+  distanceText: string | null;
+}
+
 /** `sample` = the labelled fixture shown when no backend is configured. */
 export type RecommendationSource = 'live' | 'sample';
 

@@ -1,20 +1,35 @@
 import { z } from 'zod';
 import { logEnv } from '@/lib/envLog';
+import {
+  MAX_ACTIVITIES_PER_SEGMENT,
+  MAX_ACTIVITY_LENGTH,
+  MAX_CATALOG_DAY_NUMBER,
+  MAX_DAY_NOTE_LENGTH,
+  MAX_SEGMENT_DAYS,
+  MAX_TREK_DAYS_SLUGS,
+} from './constants';
 import { SAMPLE_OPTIONS } from './fixture';
 import type { RecommendationRequest } from './preferences';
-import { EMPTY_REASONS, type RecommendationResult } from './types';
+import {
+  EMPTY_REASONS,
+  type RecommendationResult,
+  type TrekDay,
+} from './types';
 
 // Limits match the backend `itinerary.schema.ts`.
 const dayEntryExtras = {
-  note: z.string().max(500).optional(),
-  activities: z.array(z.string().max(200)).max(20).optional(),
+  note: z.string().max(MAX_DAY_NOTE_LENGTH).optional(),
+  activities: z
+    .array(z.string().max(MAX_ACTIVITY_LENGTH))
+    .max(MAX_ACTIVITIES_PER_SEGMENT)
+    .optional(),
 };
 
 /** One day inside a trek block (schemaVersion 2 only). */
 export const dayListEntrySchema = z.discriminatedUnion('source', [
   z.object({
     source: z.literal('catalog'),
-    dayNumber: z.number().int().min(1).max(30),
+    dayNumber: z.number().int().min(1).max(MAX_CATALOG_DAY_NUMBER),
     ...dayEntryExtras,
   }),
   z.object({
@@ -38,7 +53,7 @@ const segmentSchema = z.object({
   partDay: z.array(z.object({ slug: z.string(), name: z.string() })).optional(),
   activities: z.array(z.string()).optional(),
   notes: z.record(z.string(), z.string()).optional(),
-  dayList: z.array(dayListEntrySchema).max(30).optional(),
+  dayList: z.array(dayListEntrySchema).max(MAX_SEGMENT_DAYS).optional(),
 });
 
 const criterionSchema = z.object({
@@ -181,4 +196,68 @@ export async function fetchRecommendations(
     reason: parsed.data.reason ?? undefined,
     nearMisses: parsed.data.nearMisses ?? [],
   };
+}
+
+const trekDaySchema = z.object({
+  dayNumber: z.number().int().min(1).max(MAX_CATALOG_DAY_NUMBER),
+  title: z.string().nullable(),
+  kind: z.literal('rest').nullable(),
+  hasFlight: z.boolean(),
+  stops: z.array(z.string()),
+  from: z.string().nullable(),
+  to: z.string().nullable(),
+  place: z.string().nullable(),
+  listedAltitudeMeters: z.number().nullable(),
+  description: z.string().nullable(),
+  durationText: z.string().nullable(),
+  distanceText: z.string().nullable(),
+});
+
+const trekDaysSchema = z.record(z.string(), z.array(trekDaySchema).nullable());
+
+/**
+ * GET `${NEXT_PUBLIC_API_URL}/api/recommendations/trek-days?slugs=a,b`. No
+ * sign-in required. Returns each slug's real days, or `null` for a slug with
+ * no data. Never throws for a failed request or a bad body: that is "no data"
+ * for every slug asked, so the caller keeps showing what it showed before.
+ * A day that does not match the expected shape drops its whole slug.
+ */
+export async function fetchTrekDays(
+  slugs: string[],
+  signal?: AbortSignal,
+): Promise<Record<string, TrekDay[] | null>> {
+  const unique = [...new Set(slugs)].slice(0, MAX_TREK_DAYS_SLUGS);
+  const none: Record<string, TrekDay[] | null> = Object.fromEntries(
+    unique.map((slug) => [slug, null]),
+  );
+  const baseUrl = process.env.NEXT_PUBLIC_API_URL;
+  if (!baseUrl || unique.length === 0) return none;
+
+  try {
+    const response = await fetch(
+      `${baseUrl.replace(/\/$/, '')}/api/recommendations/trek-days?slugs=${unique
+        .map(encodeURIComponent)
+        .join(',')}`,
+      { signal },
+    );
+    if (!response.ok) return none;
+    const body: unknown = await response.json().catch(() => null);
+    const data =
+      body && typeof body === 'object' && 'data' in body
+        ? (body as { data: unknown }).data
+        : null;
+    if (!data || typeof data !== 'object') return none;
+    // Validate slug by slug, so one bad entry costs only that trek.
+    const result = { ...none };
+    for (const slug of unique) {
+      const parsed = trekDaysSchema.safeParse({
+        [slug]: (data as Record<string, unknown>)[slug] ?? null,
+      });
+      result[slug] = parsed.success ? (parsed.data[slug] ?? null) : null;
+    }
+    return result;
+  } catch {
+    if (signal?.aborted) throw signal.reason;
+    return none;
+  }
 }
