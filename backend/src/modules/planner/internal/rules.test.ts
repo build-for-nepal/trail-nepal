@@ -393,6 +393,45 @@ describe('R11 editor mode warns, never blocks', () => {
   });
 });
 
+describe('skipHubRules (travel days not generated)', () => {
+  const pokhara = t('p', { startHub: 'POKHARA', endHub: 'POKHARA' });
+
+  it('is off by default: a missing transfer is still rejected', () => {
+    const r = validateSequence([freeDay('KATHMANDU'), pokhara]);
+    expect(r.violations.map((v) => v.rule)).toEqual(
+      expect.arrayContaining(['R2', 'R5']),
+    );
+  });
+
+  it('skips R2 and R5 only', () => {
+    const r = validateSequence([freeDay('KATHMANDU'), pokhara], {
+      skipHubRules: true,
+    });
+    expect(r.valid).toBe(true);
+    expect(r.violations).toEqual([]);
+  });
+
+  it('still reports R3, R4 and R7', () => {
+    const high = (slug: string) =>
+      t(slug, { days: 5, maxElevationM: 4200, tags: ['trekking'] });
+    const r = validateSequence(
+      [freeDay('KATHMANDU'), high('a'), restDay('KATHMANDU'), high('b')],
+      { skipHubRules: true },
+    );
+    expect(r.violations.map((v) => v.rule)).toContain('R7');
+    const flight = validateSequence(
+      [freeDay('KATHMANDU'), t('f', { mountainFlight: true })],
+      { skipHubRules: true },
+    );
+    expect(flight.violations.map((v) => v.rule)).toContain('R4');
+    const rest = validateSequence(
+      [freeDay('KATHMANDU'), t('r', { days: 5, maxElevationM: 3500 })],
+      { skipHubRules: true },
+    );
+    expect(rest.violations.map((v) => v.rule)).toContain('R3');
+  });
+});
+
 describe('no dates, no type', () => {
   it('blocks carry no date or type field', () => {
     const keys = Object.keys(trip());

@@ -18,6 +18,23 @@ import {
 import { getTransferDays, type HubId } from './hubs.js';
 
 // ---------------------------------------------------------------------------
+// Product switches (not safety thresholds)
+// ---------------------------------------------------------------------------
+
+/**
+ * Whether the engine puts connecting travel days (`transfer` segments) between
+ * trips in a plan. On, so plans stay physically possible and follow the hub
+ * chain (R2 and R5): a plan never starts a trip in another town without the
+ * day to get there, and always ends back in Kathmandu. The transfer times come
+ * from the hub table and are still estimates being checked.
+ *
+ * Turning this off lets plans start or end away from Kathmandu and counts
+ * travel as 0 days, so do not turn it off without handling that first.
+ * Callers and tests can override it per call (`PlanOptions.generateTransfers`).
+ */
+export const GENERATE_TRANSFER_DAYS = true;
+
+// ---------------------------------------------------------------------------
 // Thresholds. Every number the rules use is here. expert must confirm.
 // ---------------------------------------------------------------------------
 
@@ -392,6 +409,12 @@ export interface ValidateOptions {
   totalDays?: number;
   /** When given, R9 is checked too. */
   requestedDifficulty?: RequestedDifficulty;
+  /**
+   * Skip the hub rules R2 and R5 (no transfer is needed or checked). Off by
+   * default. Used when the engine does not generate travel days. R3, R4, R7
+   * and every other rule are unaffected.
+   */
+  skipHubRules?: boolean;
 }
 
 export interface ValidationResult {
@@ -402,14 +425,19 @@ export interface ValidationResult {
 }
 
 /** Check R3, R4 and R5 only: the rules the editor warns about (R11). */
-function checkFlow(blocks: readonly PlanBlock[]): Violation[] {
+function checkFlow(
+  blocks: readonly PlanBlock[],
+  skipHubRules = false,
+): Violation[] {
   const out: Violation[] = [];
   let position: HubId = ARRIVAL_HUB;
 
   blocks.forEach((block, i) => {
     // R5: the hop from where we are to where this block starts.
     const start = startHubOf(block);
-    if (block.kind === 'transfer') {
+    if (skipHubRules) {
+      // Hub rules off: no hop is checked. R3 and R4 below still run.
+    } else if (block.kind === 'transfer') {
       const tableDays = getTransferDays(block.from, block.to);
       if (block.from !== position) {
         out.push({
@@ -476,7 +504,8 @@ export function validateSequence(
   blocks: readonly PlanBlock[],
   options: ValidateOptions = {},
 ): ValidationResult {
-  const flow = checkFlow(blocks);
+  const skipHubRules = options.skipHubRules === true;
+  const flow = checkFlow(blocks, skipHubRules);
 
   if (options.mode === 'editor') {
     return { valid: true, violations: [], warnings: flow };
@@ -488,7 +517,7 @@ export function validateSequence(
   const r1 = checkArrivalDay(blocks[0], totalDays);
   if (!r1.ok) violations.push(r1.violation);
 
-  if (blocks.length > 0) {
+  if (blocks.length > 0 && !skipHubRules) {
     const last = endHubOf(blocks[blocks.length - 1]!);
     const back = returnToHub(last);
     if (back.status === 'required') {

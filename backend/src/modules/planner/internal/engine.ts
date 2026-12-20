@@ -22,6 +22,7 @@ import { freeDay, type PlanBlock, type TripBlock } from './blocks.js';
 import type { HubId } from './hubs.js';
 import {
   ARRIVAL_HUB,
+  GENERATE_TRANSFER_DAYS,
   MAX_PART_DAY_BLOCKS_PER_DAY,
   SHORT_TRIP_DAY_ONE_BLOCK_DAYS,
   SHORT_TRIP_MAX_DAYS,
@@ -243,12 +244,27 @@ function partDayPool(blocks: readonly TripBlock[], request: PlanRequest) {
 interface Context {
   request: PlanRequest;
   partDays: TripBlock[];
+  /** Insert connecting travel days between hubs (GENERATE_TRANSFER_DAYS). */
+  transfers: boolean;
+}
+
+/** Optional settings for `generatePlans`. */
+export interface PlanOptions {
+  /**
+   * Insert connecting travel days between trips in different hubs. Defaults to
+   * GENERATE_TRANSFER_DAYS. When false, no transfer is added and the hub rules
+   * (R2, R5, and the no-route exclusion) are skipped; every other rule holds.
+   */
+  generateTransfers?: boolean;
 }
 
 /**
  * Lay out whole-day trips in order: arrival (or trip on day 1), transfers, the
  * trip, its rest/buffer days, the return to KATHMANDU, then free days padded
- * with part-day trips. Returns null if the hub table can't link them, the days
+ * with part-day trips. The transfers and the return to KATHMANDU are inserted
+ * when GENERATE_TRANSFER_DAYS is on (the default) and skipped when it is off
+ * (`ctx.transfers`), in which case the hub rules R2 and R5 are skipped too.
+ * Returns null if the hub table can't link them, the days
  * don't fit, or any rule is broken. When it returns a sequence its length is
  * exactly `request.days`.
  */
@@ -264,16 +280,20 @@ function assemble(
   if (!dayOne) seq.push(freeDay(ARRIVAL_HUB));
 
   for (const trip of trips) {
-    const hop = transferBetween(position, trip.startHub);
-    if (hop.status === 'no-route') return null;
-    if (hop.status === 'required') seq.push(hop.block);
+    if (ctx.transfers) {
+      const hop = transferBetween(position, trip.startHub);
+      if (hop.status === 'no-route') return null;
+      if (hop.status === 'required') seq.push(hop.block);
+    }
     seq.push(trip, ...requiredFillersAfter(trip));
     position = endHubOf(trip);
   }
 
-  const back = returnToHub(position);
-  if (back.status === 'no-route') return null;
-  if (back.status === 'required') seq.push(back.block);
+  if (ctx.transfers) {
+    const back = returnToHub(position);
+    if (back.status === 'no-route') return null;
+    if (back.status === 'required') seq.push(back.block);
+  }
 
   let leftover = total - countDays(seq);
   if (leftover < 0) return null;
@@ -289,6 +309,7 @@ function assemble(
   const check = validateSequence(seq, {
     totalDays: total,
     requestedDifficulty: ctx.request.difficulty,
+    skipHubRules: !ctx.transfers,
   });
   if (!check.valid || countDays(seq) !== total) return null;
   return seq;
@@ -312,18 +333,26 @@ interface Candidate {
 }
 
 /** Days of core content (no padding) the trips need: used for near-misses. */
-function minimalDays(anchor: TripBlock, dayOne: boolean): number | null {
+function minimalDays(
+  anchor: TripBlock,
+  dayOne: boolean,
+  transfers: boolean,
+): number | null {
   const smallest = sizeBlock(anchor, anchor.minDays);
   if (!smallest) return null;
-  const hop = transferBetween(ARRIVAL_HUB, smallest.startHub);
-  if (hop.status === 'no-route') return null;
-  const back = returnToHub(endHubOf(smallest));
-  if (back.status === 'no-route') return null;
   const seq: PlanBlock[] = [];
   if (!dayOne) seq.push(freeDay(ARRIVAL_HUB));
-  if (hop.status === 'required') seq.push(hop.block);
-  seq.push(smallest, ...requiredFillersAfter(smallest));
-  if (back.status === 'required') seq.push(back.block);
+  if (transfers) {
+    const hop = transferBetween(ARRIVAL_HUB, smallest.startHub);
+    if (hop.status === 'no-route') return null;
+    const back = returnToHub(endHubOf(smallest));
+    if (back.status === 'no-route') return null;
+    if (hop.status === 'required') seq.push(hop.block);
+    seq.push(smallest, ...requiredFillersAfter(smallest));
+    if (back.status === 'required') seq.push(back.block);
+  } else {
+    seq.push(smallest, ...requiredFillersAfter(smallest));
+  }
   return countDays(seq);
 }
 
@@ -551,7 +580,9 @@ const EMPTY = (reason: EmptyReason, nearMisses: NearMiss[] = []): GeneratedPlans
 export function generatePlans(
   blocks: readonly TripBlock[],
   request: PlanRequest,
+  planOptions: PlanOptions = {},
 ): GeneratedPlans {
+  const transfers = planOptions.generateTransfers ?? GENERATE_TRANSFER_DAYS;
   if (
     !Number.isInteger(request.days) ||
     request.days < 1 ||
@@ -569,7 +600,11 @@ export function generatePlans(
   const wholeDay = kept.filter(isWholeDay);
   if (wholeDay.length === 0) return EMPTY('too-hard');
 
-  const ctx: Context = { request, partDays: partDayPool(kept, request) };
+  const ctx: Context = {
+    request,
+    partDays: partDayPool(kept, request),
+    transfers,
+  };
   const dayOneAllowed = request.days <= SHORT_TRIP_MAX_DAYS;
 
   const candidates: Candidate[] = [];
@@ -600,7 +635,7 @@ export function generatePlans(
     if (!built && matchesInterests(anchor, request)) {
       // Not built: is it only a matter of length?
       const needs = variants
-        .map((v) => minimalDays(anchor, v))
+        .map((v) => minimalDays(anchor, v, transfers))
         .filter((n): n is number => n !== null);
       if (needs.length > 0) {
         const over = Math.min(...needs) - request.days;

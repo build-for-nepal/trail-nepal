@@ -113,7 +113,11 @@ describe('rules hold in every output (safety tests 1 to 6)', () => {
     for (const difficulty of difficulties) {
       for (let days = 1; days <= 30; days++) {
         for (const interests of [['mix'], ['trekking'], ['culture', 'hiking']] as const) {
-          const r = generatePlans(BLOCKS, req({ days, difficulty, interests }));
+          // Transfers on: these checks prove the hub rules still hold when the
+          // switch is turned back on.
+          const r = generatePlans(BLOCKS, req({ days, difficulty, interests }), {
+            generateTransfers: true,
+          });
           r.options.forEach((o, i) => {
             checked++;
             const segs = o.doc.segments;
@@ -286,7 +290,8 @@ describe('an impossible request', () => {
     // be used. A block that starts in an unreachable hub cannot.
     const orphan = synth({ slug: 'orphan', startHub: 'BANDIPUR', endHub: 'BANDIPUR' });
     // KATHMANDU → BANDIPUR is not in the table.
-    const r = generatePlans([orphan], req({ days: 10 }));
+    // Transfers on: the hub table decides. (Off, hubs are not checked at all.)
+    const r = generatePlans([orphan], req({ days: 10 }), { generateTransfers: true });
     expect(r.options).toEqual([]);
     expect(r.reason).toBe('no-valid-sequence');
   });
@@ -503,6 +508,153 @@ describe('safety test 7: `type` is never read', () => {
         generatePlans(buildBlocks(rows, () => {}).blocks, request),
       ).not.toThrow();
     }
+  });
+});
+
+describe('travel days are not generated (GENERATE_TRANSFER_DAYS off)', () => {
+  const OFF = { generateTransfers: false } as const;
+  const ON = { generateTransfers: true } as const;
+  const difficulties = ['easy', 'moderate', 'challenging'] as const;
+  const interestSets = [['mix'], ['trekking'], ['mountains', 'culture']] as const;
+
+  const everyPlan = (
+    options: { generateTransfers: boolean },
+    visit: (doc: GeneratedPlans['options'][number]['doc'], days: number) => void,
+  ) => {
+    for (const difficulty of difficulties) {
+      for (let days = 1; days <= 30; days++) {
+        for (const interests of interestSets) {
+          const r = generatePlans(BLOCKS, req({ days, difficulty, interests }), options);
+          for (const o of r.options) visit(o.doc, days);
+        }
+      }
+    }
+  };
+
+  it('the default is on', () => {
+    const request = req({ days: 12, interests: ['trekking'] });
+    expect(generatePlans(BLOCKS, request)).toEqual(generatePlans(BLOCKS, request, ON));
+  });
+
+  it('(a) no returned plan contains a transfer segment', () => {
+    let seen = 0;
+    everyPlan(OFF, (doc) => {
+      seen++;
+      expect(doc.segments.some((s) => s.kind === 'transfer')).toBe(false);
+    });
+    expect(seen).toBeGreaterThan(100);
+  });
+
+  it('turning the switch on brings transfers back', () => {
+    let transfers = 0;
+    everyPlan(ON, (doc) => {
+      transfers += doc.segments.filter((s) => s.kind === 'transfer').length;
+    });
+    expect(transfers).toBeGreaterThan(0);
+  });
+
+  it('(b) a 10-day request now fits the 7-day Pokhara trek above 3,000 m', () => {
+    const abc = bySlug('abc-trek');
+    expect(abc.startHub).toBe('POKHARA');
+    expect(abc.maxElevationM).toBeGreaterThanOrEqual(3000);
+    expect(abc.days).toBe(7);
+    const request = req({ days: 10, interests: ['trekking'] });
+    const has = (r: GeneratedPlans) => r.options.some((o) => blockSlugs(r, o.rank - 1).includes('abc-trek'));
+    // arrival + 7 + rest = 9 days off; with two transfers it needs 11.
+    expect(has(generatePlans(BLOCKS, request, OFF))).toBe(true);
+    expect(has(generatePlans(BLOCKS, request, ON))).toBe(false);
+  });
+
+  it('(c) day totals still equal the request', () => {
+    everyPlan(OFF, (doc, days) => {
+      expect(doc.totalDays).toBe(days);
+      expect(doc.segments.reduce((s, x) => s + x.days, 0)).toBe(days);
+    });
+  });
+
+  describe('(d) R7 still applies', () => {
+    const high = (slug: string, o: Partial<TripBlock> = {}) =>
+      synth({
+        slug,
+        days: 5,
+        minDays: 5,
+        maxDays: 5,
+        maxElevationM: 4300,
+        difficultyRank: 2,
+        tags: ['trekking'],
+        ...o,
+      });
+    const request = req({ days: 20, difficulty: 'moderate', interests: ['trekking'] });
+
+    it('never puts two 4,000 m trips in one plan with only a rest day between', () => {
+      // Each needs a rest day (R3) but not a spare day: 1 non-trek day < 2.
+      const r = generatePlans([high('hi-a'), high('hi-b')], request, OFF);
+      expect(r.options.length).toBeGreaterThan(0);
+      for (const o of r.options) {
+        const blocks = o.doc.segments.filter((s) => s.kind === 'block');
+        expect(blocks.length).toBe(1);
+      }
+    });
+
+    it('allows two when a rest and a spare day sit between them', () => {
+      const r = generatePlans(
+        [high('hi-a', { mountainFlight: true }), high('hi-b', { mountainFlight: true })],
+        request,
+        OFF,
+      );
+      const both = r.options.find(
+        (o) => o.doc.segments.filter((s) => s.kind === 'block').length === 2,
+      );
+      expect(both).toBeDefined();
+      const kinds = both!.doc.segments.map((s) => s.kind);
+      const first = kinds.indexOf('block');
+      const second = kinds.indexOf('block', first + 1);
+      const between = kinds.slice(first + 1, second);
+      expect(between.length).toBeGreaterThanOrEqual(2);
+      expect(between.every((k) => k === 'rest' || k === 'buffer' || k === 'free')).toBe(true);
+    });
+  });
+
+  it('(e) rest and spare days are still placed right after the trip', () => {
+    let checkedRest = 0;
+    let checkedBuffer = 0;
+    everyPlan(OFF, (doc) => {
+      doc.segments.forEach((s, k) => {
+        if (s.kind !== 'block') return;
+        const after = doc.segments.slice(k + 1).map((x) => x.kind);
+        if (s.restAfterRequired) {
+          checkedRest++;
+          expect(after[0]).toBe('rest');
+        }
+        if (s.bufferAfterRequired) {
+          checkedBuffer++;
+          expect(after.slice(0, 2)).toContain('buffer');
+        }
+      });
+    });
+    expect(checkedRest).toBeGreaterThan(0);
+    expect(checkedBuffer).toBeGreaterThan(0);
+  });
+
+  it('(f) every plan passes the strict plan schema', () => {
+    everyPlan(OFF, (doc) => {
+      const parsed = itineraryDocSchema.safeParse(doc);
+      expect(parsed.success, JSON.stringify(parsed.error?.issues)).toBe(true);
+    });
+  });
+
+  it('(g) a plan that already has a transfer segment still parses', () => {
+    const doc = {
+      schemaVersion: 1,
+      totalDays: 5,
+      segments: [
+        { id: 'seg-1', kind: 'arrival', days: 1 },
+        { id: 'seg-2', kind: 'transfer', days: 1, from: 'KATHMANDU', to: 'POKHARA' },
+        { id: 'seg-3', kind: 'free', days: 2 },
+        { id: 'seg-4', kind: 'transfer', days: 1, from: 'POKHARA', to: 'KATHMANDU' },
+      ],
+    };
+    expect(itineraryDocSchema.safeParse(doc).success).toBe(true);
   });
 });
 
