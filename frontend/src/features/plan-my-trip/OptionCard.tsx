@@ -24,7 +24,7 @@ const EXTRA_LABELS: Partial<Record<SegmentKind, [string, string]>> = {
   arrival: ['arrival day', 'arrival days'],
   rest: ['rest day', 'rest days'],
   buffer: ['buffer day', 'buffer days'],
-  transfer: ['transfer', 'transfers'],
+  transfer: ['travel day', 'travel days'],
   free: ['free day', 'free days'],
 };
 
@@ -35,7 +35,7 @@ export function optionTrailIds(option: PlanOption): string[] {
   );
 }
 
-/** "1 rest day, 2 transfers" for the non-block segments of a plan. */
+/** "1 rest day, 2 travel days" for the non-block segments of a plan. */
 function extrasSummary(option: PlanOption): string {
   const counts = new Map<SegmentKind, number>();
   for (const segment of option.doc.segments) {
