@@ -11,6 +11,7 @@ import type { Segment } from './types';
 type Span = { segment: Segment; firstDay: number; lastDay: number };
 
 function subLine(entry: DetailedDayEntry): string | null {
+  if (entry.addedRest) return 'Added by you';
   if (entry.listedAltitudeMeters !== null) {
     return `Altitude listed ${entry.listedAltitudeMeters.toLocaleString('en-US')} m`;
   }
@@ -82,7 +83,7 @@ function TrekDayRow({
             selected ? 'bg-action text-action-ink' : 'bg-white text-ink',
           )}
         >
-          {entry.catalogDayNumber ?? entry.offset + 1}
+          {entry.day}
         </span>
         <span className="min-w-0">
           <span className="block text-[13px] font-semibold break-words text-ink">
@@ -148,6 +149,9 @@ export function DayList({
           ));
         }
         const name = segmentTitle(segment);
+        const addedCount = (segment.dayList ?? []).filter(
+          (item) => item.source === 'added',
+        ).length;
         const range =
           firstDay === lastDay
             ? `Plan day ${firstDay}`
@@ -162,8 +166,10 @@ export function DayList({
                 {name}
               </h3>
               <p className="text-[11px] text-ink-muted">
-                {range} · {segment.days} {segment.days === 1 ? 'day' : 'days'} ·
-                stay in this order
+                {range} · {segment.days} {segment.days === 1 ? 'day' : 'days'}
+                {addedCount > 0 &&
+                  ` · includes ${addedCount} ${addedCount === 1 ? 'rest day' : 'rest days'} you added`}{' '}
+                · stay in this order
               </p>
               <div className="mt-2 flex flex-wrap gap-2">
                 <Button

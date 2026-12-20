@@ -112,6 +112,8 @@ export interface DetailedDayEntry extends DayEntry {
   hasFlight: boolean;
   /** 'rest' for a catalogue rest day or a rest day the traveller added. */
   kind: 'rest' | null;
+  /** True for a rest day the traveller added inside a trek block. */
+  addedRest: boolean;
   /** The catalogue's own text for the day, verbatim; null = not in the data. */
   description: string | null;
   durationText: string | null;
@@ -136,12 +138,23 @@ export function listDaysDetailed(
       listedAltitudeMeters: null,
       hasFlight: false,
       kind: null,
+      addedRest: false,
       description: null,
       durationText: null,
       distanceText: null,
     };
     const { segment, offset } = entry;
     const dayList = segment.dayList;
+    // An added rest day needs no catalogue data, so it reads "Rest day" even
+    // while the trek's days are still loading.
+    if (
+      segment.kind === 'block' &&
+      dayList &&
+      dayList.length === segment.days &&
+      dayList[offset]?.source === 'added'
+    ) {
+      return { ...plain, title: 'Rest day', kind: 'rest', addedRest: true };
+    }
     const days = segment.slug ? trekDays[segment.slug] : null;
     if (
       segment.kind !== 'block' ||
@@ -157,10 +170,7 @@ export function listDaysDetailed(
       return plain;
     }
     const item = dayList[offset];
-    if (!item) return plain;
-    if (item.source === 'added') {
-      return { ...plain, title: 'Rest day', kind: 'rest' };
-    }
+    if (!item || item.source === 'added') return plain;
     const day = days.find((d) => d.dayNumber === item.dayNumber);
     if (!day) return plain;
     return {
@@ -175,6 +185,25 @@ export function listDaysDetailed(
       distanceText: day.distanceText,
     };
   });
+}
+
+/**
+ * "Trek day n of N" numbers for a day of a block: n is its place among the
+ * catalogue days, N the number of catalogue days. Rest days the traveller
+ * added are not counted. A block with no day list counts every day.
+ */
+export function catalogPosition(
+  segment: Segment,
+  offset: number,
+): { n: number; total: number } {
+  const dayList = segment.dayList;
+  if (!dayList || dayList.length !== segment.days)
+    return { n: offset + 1, total: segment.days };
+  const total = dayList.filter((item) => item.source === 'catalog').length;
+  const n = dayList
+    .slice(0, offset + 1)
+    .filter((item) => item.source === 'catalog').length;
+  return { n, total };
 }
 
 /** The arrival day stays first, so it neither moves nor is moved past. */

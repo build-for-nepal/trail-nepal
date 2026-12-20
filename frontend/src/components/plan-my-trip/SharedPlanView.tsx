@@ -8,7 +8,10 @@ import {
   SHARED_PLAN_PREVIEW_LINE,
 } from '@/features/plan-my-trip/peakuCopy';
 import { defaultTitle } from '@/features/plan-my-trip/planSave';
-import { listDaysDetailed } from '@/features/plan-my-trip/itinerary';
+import {
+  catalogPosition,
+  listDaysDetailed,
+} from '@/features/plan-my-trip/itinerary';
 import { useTrekDays } from '@/features/plan-my-trip/useTrekDays';
 import {
   KIND_LABELS,
@@ -64,7 +67,15 @@ function PlanDays({ doc }: { doc: ItineraryDoc }) {
   return (
     <ol className="flex flex-col gap-3">
       {listDaysDetailed(doc, trekDays).map(
-        ({ day, segment, offset, title: dayTitle, kind, hasFlight }) => {
+        ({
+          day,
+          segment,
+          offset,
+          title: dayTitle,
+          kind,
+          hasFlight,
+          addedRest,
+        }) => {
           const note = segment.notes?.[offset];
           const activities = segment.activities ?? [];
           return (
@@ -74,9 +85,15 @@ function PlanDays({ doc }: { doc: ItineraryDoc }) {
             >
               <p className="text-caption text-ink-muted">
                 Day {day} ·{' '}
-                {segment.kind === 'block'
-                  ? trekDayLabel({ kind, hasFlight }, offset, segment.days)
-                  : KIND_LABELS[segment.kind]}
+                {addedRest
+                  ? 'Added rest day'
+                  : segment.kind === 'block'
+                    ? trekDayLabel(
+                        { kind, hasFlight },
+                        catalogPosition(segment, offset).n - 1,
+                        catalogPosition(segment, offset).total,
+                      )
+                    : KIND_LABELS[segment.kind]}
               </p>
               <h2 className="font-fraunces text-h3 text-ink">
                 {dayTitle ?? segmentTitle(segment)}

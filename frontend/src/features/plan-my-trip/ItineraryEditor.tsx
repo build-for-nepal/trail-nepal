@@ -39,6 +39,7 @@ import {
   canAddDay,
   canMove,
   canRemove,
+  catalogPosition,
   listDays,
   listDaysDetailed,
   moveSegment,
@@ -48,6 +49,7 @@ import {
   segmentSpans,
   setNote,
 } from './itinerary';
+import { addRestDay, canAddRestDay, removeAddedRestDay } from './restDays';
 import { GuidancePanel } from './GuidancePanel';
 import { DayList } from './DayList';
 import { useTrekDays } from './useTrekDays';
@@ -111,8 +113,8 @@ function warningText(warning: PlanWarning): string {
   }
   const trip = segmentTitle(warning.segment);
   return warning.type === 'rest'
-    ? `${trip} needs a rest day after it. A rest day helps you recover.`
-    : `${trip} relies on mountain flights. A spare day after it protects your plan from weather delays.`;
+    ? `${trip} needs a rest day after it. A rest day helps you recover. An expert must confirm these rules.`
+    : `${trip} relies on mountain flights. A spare day after it protects your plan from weather delays. An expert must confirm these rules.`;
 }
 
 function WarningBanners({
@@ -260,6 +262,8 @@ export function ItineraryEditor({
   const { trekDays } = useTrekDays(trekSlugs);
   const [selectedDay, setSelectedDay] = useState(1);
   const [adding, setAdding] = useState<'activity' | 'note' | null>(null);
+  // The added rest day the traveller is being asked to confirm removing.
+  const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
   const [showPacking, setShowPacking] = useState(false);
   const [loginOpen, setLoginOpen] = useState(false);
   const [sessionEnded, setSessionEnded] = useState(false);
@@ -416,6 +420,7 @@ export function ItineraryEditor({
   const select = (day: number) => {
     setSelectedDay(day);
     setAdding(null);
+    setConfirmRemove(null);
   };
 
   const change = (next: (doc: ItineraryDoc) => ItineraryDoc) => update(next);
@@ -457,6 +462,7 @@ export function ItineraryEditor({
     change((value) => removeSegment(value, segmentId));
     setSelectedDay(1);
     setAdding(null);
+    setConfirmRemove(null);
   };
 
   if (!current || !span) {
@@ -492,26 +498,48 @@ export function ItineraryEditor({
   const isBlock = segment.kind === 'block';
   const hasData = detail.catalogDayNumber !== null;
   const dayTitle = detail.title ?? segmentTitle(segment);
-  const dayType = isBlock
-    ? trekDayLabel(detail, offset, segment.days)
-    : KIND_LABELS[segment.kind];
+  const addedRest = detail.addedRest;
+  // "Trek day n of N" counts the catalogue's days only, never added ones.
+  const trekPos = catalogPosition(segment, offset);
+  const dayType = addedRest
+    ? 'Rest day (added by you)'
+    : isBlock
+      ? trekDayLabel(detail, trekPos.n - 1, trekPos.total)
+      : KIND_LABELS[segment.kind];
   const NOT_IN_DATA = 'Not in the data';
   // Non-trek days show the day type only; trek days add the stored fields.
-  const aboutRows: [string, string][] = isBlock
-    ? [
-        ['Day type', dayType],
-        [
-          'Altitude listed',
-          detail.listedAltitudeMeters !== null
-            ? `${detail.listedAltitudeMeters.toLocaleString('en-US')} m`
-            : NOT_IN_DATA,
-        ],
-        ['Duration', detail.durationText ?? NOT_IN_DATA],
-        ['Distance', detail.distanceText ?? NOT_IN_DATA],
-      ]
-    : [['Day type', dayType]];
+  const aboutRows: [string, string][] = addedRest
+    ? [['Day type', dayType]]
+    : isBlock
+      ? [
+          ['Day type', dayType],
+          [
+            'Altitude listed',
+            detail.listedAltitudeMeters !== null
+              ? `${detail.listedAltitudeMeters.toLocaleString('en-US')} m`
+              : NOT_IN_DATA,
+          ],
+          ['Duration', detail.durationText ?? NOT_IN_DATA],
+          ['Distance', detail.distanceText ?? NOT_IN_DATA],
+        ]
+      : [['Day type', dayType]];
+  // The note key is the day's position within its segment (`offset`), the
+  // same key addRestDay and removeAddedRestDay shift.
   const note = segment.notes?.[offset];
   const isLastDayOfSegment = offset === segment.days - 1;
+  // Only the note the traveller can see in the editor counts.
+  const addedHasContent = addedRest && !!note;
+  const removeKey = `${segment.id}:${offset}`;
+  // Rest day after this day: inside a trek block it goes through addRestDay.
+  const restCheck = isBlock ? canAddRestDay(doc, span.index, offset) : null;
+  const restReason = restCheck && !restCheck.ok ? restCheck.reason : null;
+
+  const handleRemoveAddedRest = () => {
+    change((value) => removeAddedRestDay(value, span.index, offset));
+    setSelectedDay(Math.max(1, current.day - 1));
+    setAdding(null);
+    setConfirmRemove(null);
+  };
 
   return (
     <section className="min-w-0 animate-rise motion-reduce:animate-fade">
@@ -677,8 +705,10 @@ export function ItineraryEditor({
           <div className="min-w-0 space-y-4">
             <div className="flex h-[170px] flex-col justify-end rounded-panel bg-gradient-to-tr from-[#1f3a63] to-[#376bb6] p-5 text-white">
               <p className="text-caption font-semibold tracking-wide uppercase">
-                {isBlock && `Trek day ${offset + 1} of ${segment.days} · `}
                 Plan day {current.day} of {doc.totalDays}
+                {addedRest
+                  ? ' · Added rest day'
+                  : isBlock && ` · Trek day ${trekPos.n} of ${trekPos.total}`}
               </p>
               <h2 className="font-fraunces text-display font-semibold">
                 {dayTitle}
@@ -693,17 +723,19 @@ export function ItineraryEditor({
               <div className="mt-3 flex items-start justify-between gap-3 rounded-control border border-line-subtle px-3 py-3">
                 <div className="min-w-0">
                   <p className="text-body font-bold text-ink">{dayTitle}</p>
-                  <p className="mt-1 text-body whitespace-pre-line text-ink-muted">
-                    {hasData
-                      ? (detail.description ?? NOT_IN_DATA)
-                      : isBlock
-                        ? trekDayLabel(detail, offset, segment.days)
-                        : segmentMeta(segment, offset)}
-                  </p>
+                  {!addedRest && (
+                    <p className="mt-1 text-body whitespace-pre-line text-ink-muted">
+                      {hasData
+                        ? (detail.description ?? NOT_IN_DATA)
+                        : isBlock
+                          ? trekDayLabel(detail, trekPos.n - 1, trekPos.total)
+                          : segmentMeta(segment, offset)}
+                    </p>
+                  )}
                 </div>
-                {hasData && (
+                {(hasData || addedRest) && (
                   <span className="shrink-0 text-caption text-ink-muted">
-                    From trek data
+                    {addedRest ? 'Added by you' : 'From trek data'}
                   </span>
                 )}
               </div>
@@ -803,7 +835,26 @@ export function ItineraryEditor({
                     >
                       <StickyNote /> {note ? 'Edit note' : 'Add note'}
                     </Button>
-                    {segment.kind !== 'free' && (
+                    {isBlock && (
+                      <Button
+                        variant="neutral"
+                        size="md"
+                        disabled={!restCheck?.ok}
+                        onClick={() => {
+                          change((value) =>
+                            addRestDay(value, span.index, offset),
+                          );
+                          // The new day always lands right after this one.
+                          setSelectedDay(current.day + 1);
+                          setConfirmRemove(null);
+                        }}
+                      >
+                        <Plus /> Add rest day after day {current.day}
+                      </Button>
+                    )}
+                    {(isBlock
+                      ? isLastDayOfSegment
+                      : segment.kind !== 'free') && (
                       <Button
                         variant="neutral"
                         size="md"
@@ -819,6 +870,11 @@ export function ItineraryEditor({
                       </Button>
                     )}
                   </div>
+                )}
+                {adding === null && restReason && (
+                  <p className="mt-2 text-caption text-ink-muted">
+                    {restReason}
+                  </p>
                 )}
                 {adding === null && !canAddActivity(segment) && (
                   <p className="mt-2 text-caption text-ink-muted">
@@ -859,8 +915,55 @@ export function ItineraryEditor({
             )}
             {isBlock && segment.fixed && (
               <p className="text-caption text-ink-muted">
-                This trip has a fixed length.
+                The trek&apos;s own days are fixed. You can add rest days.
               </p>
+            )}
+            {addedRest && (
+              <div className="space-y-2">
+                {confirmRemove === removeKey && addedHasContent && (
+                  <div
+                    role="alert"
+                    className="flex flex-wrap items-center gap-3 rounded-control border border-warn-line bg-warn-surface px-4 py-3"
+                  >
+                    <TriangleAlert
+                      aria-hidden
+                      className="size-5 shrink-0 text-ink"
+                    />
+                    <p className="min-w-0 flex-1 text-body text-ink">
+                      This rest day has a note. Remove it anyway?
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        variant="neutral"
+                        size="md"
+                        onClick={() => setConfirmRemove(null)}
+                      >
+                        Keep it
+                      </Button>
+                      <Button
+                        variant="neutral"
+                        size="md"
+                        onClick={handleRemoveAddedRest}
+                      >
+                        Remove it anyway
+                      </Button>
+                    </div>
+                  </div>
+                )}
+                {(confirmRemove !== removeKey || !addedHasContent) && (
+                  <Button
+                    variant="neutral"
+                    size="md"
+                    onClick={() =>
+                      addedHasContent
+                        ? setConfirmRemove(removeKey)
+                        : handleRemoveAddedRest()
+                    }
+                  >
+                    <Trash2 /> Remove this rest day
+                  </Button>
+                )}
+              </div>
             )}
             {isLastDayOfSegment && (!isBlock || canRemove(segment)) && (
               <div className="flex flex-wrap gap-2">
