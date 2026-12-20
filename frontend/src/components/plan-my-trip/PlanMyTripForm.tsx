@@ -26,6 +26,13 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { NOTE_CAPTION } from '@/features/plan-my-trip/peakuCopy';
 import {
+  MONTH_NOTE_TAG,
+  MONTH_NOTES,
+  seasonLines,
+} from '@/features/plan-my-trip/monthNotes';
+import { useSeasonCounts } from '@/features/plan-my-trip/useSeasonCounts';
+import { SHOW_SEASON_COUNTS } from '@/features/plan-my-trip/constants';
+import {
   checkDaysInput,
   DAYS_RANGE_MESSAGE,
 } from '@/features/plan-my-trip/daysInput';
@@ -38,24 +45,8 @@ import {
   NOTE_MAX_LENGTH,
   type TripInterest,
   type TripFieldErrors,
-  type TripMonth,
   type TripPreferences,
 } from '@/features/plan-my-trip/preferences';
-
-const MONTH_HINTS: Record<TripMonth, string> = {
-  January: 'January brings clear skies and quiet trails across Nepal',
-  February: 'February offers crisp mountain views with fewer trekkers',
-  March: 'March marks the start of spring trekking season',
-  April: 'April bloom with rhododendrons and crystal-clear peaks',
-  May: 'May is warm and hazy, best for higher trails',
-  June: 'June starts the monsoon with greener, quieter valleys',
-  July: 'July is monsoon season, with lush and misty landscapes',
-  August: 'August stays wet, with fewer crowds on the trails',
-  September: 'September clears up as peak trekking season begins',
-  October: 'October is one of the best months to travel in Nepal',
-  November: 'November stays clear with comfortable trekking weather',
-  December: 'December is cold but clear in the lower regions',
-};
 
 const INTEREST_ICONS: Record<TripInterest, LucideIcon> = {
   mountains: Mountain,
@@ -90,6 +81,26 @@ function FieldError({ id, message }: { id: string; message?: string }) {
     >
       {message}
     </p>
+  );
+}
+
+/**
+ * The counted season lines and the tag. Its own component so the counts
+ * request is only made when SHOW_SEASON_COUNTS is on.
+ */
+function SeasonCountLines({ month }: { month: TripPreferences['month'] }) {
+  const { counts } = useSeasonCounts();
+  return (
+    <>
+      {seasonLines(month, counts).map((line) => (
+        <p key={line} className="font-poppins text-caption text-ink-muted">
+          {line}
+        </p>
+      ))}
+      <p className="font-poppins text-caption text-ink-muted">
+        {MONTH_NOTE_TAG}
+      </p>
+    </>
   );
 }
 
@@ -255,9 +266,12 @@ const PlanMyTripForm = ({
           </DropdownMenuPrimitive.Portal>
         </DropdownMenuPrimitive.Root>
 
-        <p className="font-poppins text-[12px] italic text-[#8a8f83]">
-          {MONTH_HINTS[value.month]}
-        </p>
+        <div className="flex flex-col gap-1">
+          <p className="font-poppins text-caption italic text-ink-muted">
+            {MONTH_NOTES[value.month]}
+          </p>
+          {SHOW_SEASON_COUNTS && <SeasonCountLines month={value.month} />}
+        </div>
       </div>
 
       <div className="my-7 h-px w-full bg-[#E3EAF4]" />

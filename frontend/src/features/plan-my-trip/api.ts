@@ -13,6 +13,7 @@ import type { RecommendationRequest } from './preferences';
 import {
   EMPTY_REASONS,
   type RecommendationResult,
+  type SeasonCounts,
   type TrekDay,
 } from './types';
 
@@ -259,5 +260,41 @@ export async function fetchTrekDays(
   } catch {
     if (signal?.aborted) throw signal.reason;
     return none;
+  }
+}
+
+const monthCountsSchema = z.record(z.string(), z.number().int().min(0));
+const seasonGroupSchema = z.object({
+  total: z.number().int().min(0),
+  noSeasonData: z.number().int().min(0),
+  months: monthCountsSchema,
+});
+const seasonCountsSchema = z.object({
+  treks: seasonGroupSchema,
+  all: seasonGroupSchema,
+});
+
+/**
+ * GET `${NEXT_PUBLIC_API_URL}/api/recommendations/season-counts`. No sign-in
+ * required. Returns the counts, or `null` for anything that goes wrong (no API
+ * URL, a failed request, a body of the wrong shape). Never throws.
+ */
+export async function fetchSeasonCounts(
+  signal?: AbortSignal,
+): Promise<SeasonCounts | null> {
+  const baseUrl = process.env.NEXT_PUBLIC_API_URL;
+  if (!baseUrl) return null;
+  try {
+    const response = await fetch(
+      `${baseUrl.replace(/\/$/, '')}/api/recommendations/season-counts`,
+      { signal },
+    );
+    if (!response.ok) return null;
+    const parsed = seasonCountsSchema.safeParse(
+      unwrap(await response.json().catch(() => null)),
+    );
+    return parsed.success ? parsed.data : null;
+  } catch {
+    return null;
   }
 }

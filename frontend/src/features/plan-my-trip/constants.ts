@@ -28,6 +28,12 @@ export const MAX_SAVED_PLANS = 50;
 /** Characters in the plan name. */
 export const MAX_PLAN_TITLE_LENGTH = 120;
 
+/**
+ * Set to true to show the counted season lines and the General guide tag under
+ * the month. Off for now by design decision.
+ */
+export const SHOW_SEASON_COUNTS = false;
+
 /** Fewest days a trip search accepts. Mirrors `MIN_DAYS` in the backend. */
 export const MIN_TRIP_DAYS = 1;
 /**

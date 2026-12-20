@@ -138,3 +138,16 @@ export interface RecommendationResult {
   /** "{Trip} needs {n} more days." Trips that would fit with more days. */
   nearMisses?: string[];
 }
+
+/** One group of trips in the season-counts answer. `months` is keyed "1" to "12". */
+export interface SeasonGroup {
+  total: number;
+  noSeasonData: number;
+  months: Record<string, number>;
+}
+
+/** Answer of GET /api/recommendations/season-counts. */
+export interface SeasonCounts {
+  treks: SeasonGroup;
+  all: SeasonGroup;
+}
