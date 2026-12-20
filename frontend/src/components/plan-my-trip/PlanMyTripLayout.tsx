@@ -31,6 +31,7 @@ import { TripActions } from './MatchCards';
 import { OptionCard, optionTrailIds } from '@/features/plan-my-trip/OptionCard';
 import { Button } from '@/components/ui/button';
 import {
+  currentMonthName,
   DEFAULT_PREFERENCES,
   validatePreferences,
   type TripFieldErrors,
@@ -198,7 +199,7 @@ const PlanMyTripLayout = () => {
 
   const handleClear = () => {
     abortRef.current?.abort();
-    setPreferences(DEFAULT_PREFERENCES);
+    setPreferences({ ...DEFAULT_PREFERENCES, month: currentMonthName() });
     setErrors({});
     setOptions([]);
     setReason(undefined);
@@ -316,6 +317,16 @@ const PlanMyTripLayout = () => {
         // gets its owner (see the effect below).
         setOpening({ state: 'loading' });
         setPlanToOpen({ id: savedId, resume });
+      }
+      // Nothing restored: default the month to the visitor's current month.
+      // Set after load (not in the build or first render) to avoid a
+      // hydration mismatch in the static export.
+      if (!plan?.preferences) {
+        setPreferences((prev) =>
+          prev.month === DEFAULT_PREFERENCES.month
+            ? { ...prev, month: currentMonthName() }
+            : prev,
+        );
       }
     }, 0);
   }, []);

@@ -27,3 +27,13 @@ export const MAX_PLAN_NOTE_LENGTH = 500;
 export const MAX_SAVED_PLANS = 50;
 /** Characters in the plan name. */
 export const MAX_PLAN_TITLE_LENGTH = 120;
+
+/** Fewest days a trip search accepts. Mirrors `MIN_DAYS` in the backend. */
+export const MIN_TRIP_DAYS = 1;
+/**
+ * Most days a trip search accepts. Mirrors `MAX_DAYS` in
+ * `backend/src/modules/planner/planner.validator.ts` (the `days` field of
+ * `recommendationBodySchema`), which is the source of truth and refuses more.
+ * If it changes there, change it here too.
+ */
+export const MAX_TRIP_DAYS = 30;

@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useRef, useState } from 'react';
 import {
   Backpack,
   Calendar,
@@ -24,6 +25,10 @@ import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { NOTE_CAPTION } from '@/features/plan-my-trip/peakuCopy';
+import {
+  checkDaysInput,
+  DAYS_RANGE_MESSAGE,
+} from '@/features/plan-my-trip/daysInput';
 import {
   DIFFICULTIES,
   INTEREST_OPTIONS,
@@ -123,14 +128,43 @@ const PlanMyTripForm = ({
   invalidAttempts,
   submitting,
 }: Props) => {
+  const daysInputRef = useRef<HTMLInputElement>(null);
+  // What the person typed, kept exactly (even "0" or "45"). Null means show
+  // the number held in `value`.
+  const [daysDraft, setDaysDraft] = useState<string | null>(null);
+  const [daysBlurred, setDaysBlurred] = useState(false);
+
   const clampDays = (days: number) =>
     Math.min(MAX_DAYS, Math.max(MIN_DAYS, days));
   const currentDays = value.days ?? 0;
 
+  // A draft that no longer matches the held value (Clear, restored state) is stale.
+  const draftIsCurrent =
+    daysDraft !== null &&
+    (daysDraft.trim() === '' ? null : Number(daysDraft)) === value.days;
+  const daysText = draftIsCurrent ? daysDraft : String(value.days ?? '');
+  const daysCheck = checkDaysInput(daysText);
+  const daysError =
+    errors.days ??
+    (daysBlurred && !daysCheck.valid ? DAYS_RANGE_MESSAGE : undefined);
+
   const handleDaysInput = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const raw = event.target.value;
+    // Digits only; everything else is dropped as it is typed.
+    const raw = event.target.value.replace(/\D/g, '');
+    setDaysDraft(raw);
     onChange({ days: raw === '' ? null : Number(raw) });
   };
+
+  const stepDays = (next: number) => {
+    setDaysDraft(null);
+    onChange({ days: clampDays(next) });
+  };
+
+  // A failed submit with a bad days value sends the person to the field.
+  useEffect(() => {
+    if (invalidAttempts > 0 && errors.days) daysInputRef.current?.focus();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when a new failed attempt is counted
+  }, [invalidAttempts]);
 
   // "Mix" means no interest constraint, so it excludes the specific options.
   const toggleInterest = (key: TripInterest) => {
@@ -239,50 +273,54 @@ const PlanMyTripForm = ({
         <div
           key={errors.days ? invalidAttempts : 'valid'}
           className={cn(
-            'flex h-10 w-[220px] items-center overflow-hidden rounded-xl border bg-white transition-colors',
-            errors.days
-              ? 'animate-shake border-red-500 motion-reduce:animate-none'
-              : 'border-[#DDE3EC]',
+            'flex items-center gap-2',
+            errors.days && 'animate-shake motion-reduce:animate-none',
           )}
         >
           <button
             type="button"
             aria-label="Decrease days"
-            onClick={() => onChange({ days: clampDays(currentDays - 1) })}
+            onClick={() => stepDays(currentDays - 1)}
             disabled={currentDays <= MIN_DAYS}
-            className="flex h-full flex-1 items-center justify-center text-[#606359] transition-colors hover:text-[#272922] disabled:cursor-not-allowed disabled:opacity-40"
+            className="flex size-10 shrink-0 items-center justify-center rounded-2xl border border-[#DDE3EC] bg-white text-[#40453b] transition-colors hover:border-[#c7d1e0] disabled:cursor-not-allowed disabled:opacity-40"
           >
             <Minus className="size-4" strokeWidth={2.2} />
           </button>
-          <span className="h-5 w-px shrink-0 bg-[#E3EAF4]" />
-          <label className="flex h-full min-w-[96px] items-center justify-center gap-1.5 px-4 font-poppins text-sm font-medium text-[#272922]">
+          <label
+            className={cn(
+              'flex h-10 w-[120px] items-center justify-center gap-1.5 rounded-2xl border bg-white px-3 font-poppins text-sm font-medium text-[#272922] transition-colors focus-within:ring-2',
+              daysError
+                ? 'border-red-500 focus-within:ring-red-500/30'
+                : 'border-[#DDE3EC] focus-within:border-brand-primary focus-within:ring-brand-primary/30',
+            )}
+          >
             <input
-              type="number"
+              ref={daysInputRef}
+              type="text"
               inputMode="numeric"
-              min={MIN_DAYS}
-              max={MAX_DAYS}
-              value={value.days ?? ''}
+              pattern="[0-9]*"
+              autoComplete="off"
+              value={daysText}
               onChange={handleDaysInput}
+              onBlur={() => setDaysBlurred(true)}
               aria-label="Number of days"
-              aria-invalid={Boolean(errors.days)}
-              aria-describedby={errors.days ? 'pmt-days-error' : undefined}
-              style={{ width: `${String(value.days ?? '').length || 1}ch` }}
-              className="bg-transparent text-center outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+              aria-invalid={Boolean(daysError)}
+              aria-describedby={daysError ? 'pmt-days-error' : undefined}
+              className="w-[4ch] bg-transparent text-center outline-none"
             />
             {value.days === 1 ? 'day' : 'days'}
           </label>
-          <span className="h-5 w-px shrink-0 bg-[#E3EAF4]" />
           <button
             type="button"
             aria-label="Increase days"
-            onClick={() => onChange({ days: clampDays(currentDays + 1) })}
+            onClick={() => stepDays(currentDays + 1)}
             disabled={currentDays >= MAX_DAYS}
-            className="flex h-full flex-1 items-center justify-center text-[#606359] transition-colors hover:text-[#272922] disabled:cursor-not-allowed disabled:opacity-40"
+            className="flex size-10 shrink-0 items-center justify-center rounded-2xl border border-[#DDE3EC] bg-white text-[#40453b] transition-colors hover:border-[#c7d1e0] disabled:cursor-not-allowed disabled:opacity-40"
           >
             <Plus className="size-4" strokeWidth={2.2} />
           </button>
         </div>
-        <FieldError id="pmt-days-error" message={errors.days} />
+        <FieldError id="pmt-days-error" message={daysError} />
       </div>
 
       <div className="my-7 h-px w-full bg-[#E3EAF4]" />
@@ -343,6 +381,11 @@ const PlanMyTripForm = ({
             );
           })}
         </div>
+        <p className="font-poppins text-caption text-ink-muted">
+          {value.interests.includes('mix')
+            ? 'Showing every kind of trek.'
+            : 'Showing trips that match your choice.'}
+        </p>
         <FieldError id="pmt-interests-error" message={errors.interests} />
       </div>
 

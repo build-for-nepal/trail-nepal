@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { MAX_TRIP_DAYS, MIN_TRIP_DAYS } from './constants';
+import { DAYS_RANGE_MESSAGE } from './daysInput';
 
 export const MONTHS = [
   'January',
@@ -37,7 +39,7 @@ export const INTEREST_OPTIONS = [
   { key: 'hiking', label: 'Hiking', tags: ['hiking'] },
   { key: 'wildlife', label: 'Wildlife', tags: ['wildlife'] },
   { key: 'arts-crafts', label: 'Arts and crafts', tags: ['arts-crafts'] },
-  { key: 'mix', label: 'Mix', tags: [] },
+  { key: 'mix', label: 'All', tags: [] },
 ] as const;
 
 export const INTEREST_KEYS = INTEREST_OPTIONS.map((option) => option.key);
@@ -46,8 +48,13 @@ export const NOTE_MAX_LENGTH = 500;
 
 export const DIFFICULTIES = ['Easy', 'Moderate', 'Challenging'] as const;
 
-export const MIN_DAYS = 1;
-export const MAX_DAYS = 30;
+export const MIN_DAYS = MIN_TRIP_DAYS;
+export const MAX_DAYS = MAX_TRIP_DAYS;
+
+/** Name of the month on the visitor's device. Call it only in the browser, after load. */
+export function currentMonthName(): TripMonth {
+  return MONTHS[new Date().getMonth()];
+}
 
 export type TripMonth = (typeof MONTHS)[number];
 export type TripInterest = (typeof INTEREST_OPTIONS)[number]['key'];
@@ -65,7 +72,7 @@ export interface TripPreferences {
 
 export const DEFAULT_PREFERENCES: TripPreferences = {
   month: 'October',
-  days: 3,
+  days: 7,
   interests: [],
   difficulty: null,
   note: '',
@@ -78,10 +85,10 @@ export const DEFAULT_PREFERENCES: TripPreferences = {
 export const tripPreferencesSchema = z.object({
   month: z.enum(MONTHS, { error: 'Choose a travel month.' }),
   days: z
-    .number({ error: 'Enter how many days you have.' })
-    .int('Days must be a whole number.')
-    .min(MIN_DAYS, `Choose at least ${MIN_DAYS} day.`)
-    .max(MAX_DAYS, `Trips can be up to ${MAX_DAYS} days.`),
+    .number({ error: DAYS_RANGE_MESSAGE })
+    .int(DAYS_RANGE_MESSAGE)
+    .min(MIN_DAYS, DAYS_RANGE_MESSAGE)
+    .max(MAX_DAYS, DAYS_RANGE_MESSAGE),
   interests: z
     .array(z.enum(INTEREST_KEYS))
     .min(1, 'Choose at least one thing you want to experience.'),
