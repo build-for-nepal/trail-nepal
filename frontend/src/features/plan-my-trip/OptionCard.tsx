@@ -35,7 +35,7 @@ export function optionTrailIds(option: PlanOption): string[] {
   );
 }
 
-/** "1 rest day, 2 travel days" for the non-block segments of a plan. */
+/** "1 rest day, 1 spare day" for the non-block segments of a plan. */
 function extrasSummary(option: PlanOption): string {
   const counts = new Map<SegmentKind, number>();
   for (const segment of option.doc.segments) {
