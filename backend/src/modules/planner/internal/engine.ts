@@ -6,17 +6,14 @@
 // ---------------------
 // * Day 1 is an ARRIVAL day: a `free` block at index 0 in KATHMANDU. rules.ts
 //   already treats index 0 as the arrival day (it never counts as an empty day).
-//   Up to MAX_PART_DAY_BLOCKS_PER_DAY part-day trips may sit on it.
 // * Short requests (SHORT_TRIP_MAX_DAYS or fewer) may instead put a 1-day
 //   whole-day trip straight on day 1 (R1). Both variants are generated and the
 //   scores decide.
-// * Part-day trips are never anchors and never take a day. They are placed
-//   directly after a `free` block (arrival or a leftover day), at most two to a
-//   day, never repeated (R6, R10). Only part-day trips that are KATHMANDU
-//   round trips and match a requested interest are used, so a free day is never
-//   padded with something unrelated.
-// * Leftover days are first used to stretch flexible blocks within
-//   [minDays, maxDays] (R6), then become free days in KATHMANDU at the end.
+// * The engine never pads a plan: no free days and no part-day trips are added
+//   to fill leftover days. Part-day trips are not placed by the engine at all.
+// * Leftover days are used to stretch flexible blocks within [minDays, maxDays]
+//   (R6). Any still left stay unused: a plan may be shorter than asked, never
+//   longer, and each unused day costs the same score as an empty free day.
 // * Travel days are controlled by GENERATE_TRANSFER_DAYS (rules.ts), off by
 //   default. When it is off, travel between towns counts as 0 days and a plan
 //   can end away from Kathmandu. When it is on, estimated travel days from the
@@ -27,7 +24,6 @@ import type { HubId } from './hubs.js';
 import {
   ARRIVAL_HUB,
   GENERATE_TRANSFER_DAYS,
-  MAX_PART_DAY_BLOCKS_PER_DAY,
   SHORT_TRIP_DAY_ONE_BLOCK_DAYS,
   SHORT_TRIP_MAX_DAYS,
   countDays,
@@ -221,33 +217,12 @@ function interestTags(request: PlanRequest): Set<string> {
   return tags;
 }
 
-/** Part-day trips worth placing: KATHMANDU round trips that match an interest. */
-function partDayPool(blocks: readonly TripBlock[], request: PlanRequest) {
-  const wanted = interestTags(request);
-  const mix = request.interests.includes('mix');
-  return blocks
-    .filter(
-      (b) =>
-        b.partDay &&
-        b.startHub === ARRIVAL_HUB &&
-        b.endHub === ARRIVAL_HUB &&
-        (mix || b.tags.some((t) => wanted.has(t))),
-    )
-    .map((b) => ({
-      block: b,
-      hits: b.tags.filter((t) => wanted.has(t)).length,
-    }))
-    .sort((a, b) => b.hits - a.hits || bySlug(a.block, b.block))
-    .map((x) => x.block);
-}
-
 // ---------------------------------------------------------------------------
 // Assembling one sequence
 // ---------------------------------------------------------------------------
 
 interface Context {
   request: PlanRequest;
-  partDays: TripBlock[];
   /** Insert connecting travel days between hubs (GENERATE_TRANSFER_DAYS). */
   transfers: boolean;
 }
@@ -300,23 +275,17 @@ function assemble(
     if (back.status === 'required') seq.push(back.block);
   }
 
-  let leftover = total - countDays(seq);
-  if (leftover < 0) return null;
-
-  // Part-day trips: arrival day first, then each leftover free day.
-  const pool = [...ctx.partDays];
-  const take = (): TripBlock[] => pool.splice(0, MAX_PART_DAY_BLOCKS_PER_DAY);
-  if (!dayOne) seq.splice(1, 0, ...take());
-  while (leftover-- > 0) {
-    seq.push(freeDay(ARRIVAL_HUB), ...take());
-  }
+  // Days that are left over stay unused: no free days and no part-day trips are
+  // added to fill them. The plan may be shorter than asked, never longer. The
+  // score charges each unused day like an empty free day (scoring.ts).
+  if (countDays(seq) > total) return null;
 
   const check = validateSequence(seq, {
     totalDays: total,
     requestedDifficulty: ctx.request.difficulty,
     skipHubRules: !ctx.transfers,
   });
-  if (!check.valid || countDays(seq) !== total) return null;
+  if (!check.valid) return null;
   return seq;
 }
 
@@ -324,6 +293,7 @@ const scoringRequest = (r: PlanRequest) => ({
   month: r.month,
   difficulty: r.difficulty,
   interests: r.interests,
+  requestedDays: r.days,
 });
 
 const percentOfSeq = (seq: readonly PlanBlock[], ctx: Context): number =>
@@ -607,7 +577,6 @@ export function generatePlans(
 
   const ctx: Context = {
     request,
-    partDays: partDayPool(kept, request),
     transfers,
   };
   const dayOneAllowed = request.days <= SHORT_TRIP_MAX_DAYS;
@@ -674,7 +643,9 @@ export function generatePlans(
     })),
     why: c.match.criteria.map((k) => k.reason),
     misses: [...new Set(c.match.criteria.flatMap((k) => k.misses))],
-    doc: toDoc(c.seq, c.match, request.days),
+    // The plan's own length: it may be shorter than asked (the schema needs
+    // totalDays to equal the sum of the segment days).
+    doc: toDoc(c.seq, c.match, countDays(c.seq)),
   }));
 
   return { options, nearMisses: limitedNear, reason: null };

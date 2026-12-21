@@ -56,6 +56,8 @@ export interface ScoringRequest {
   month: number;
   difficulty: RequestedDifficulty;
   interests: readonly InterestOption[];
+  /** Days the traveller asked for. Days the plan leaves unused cost like free days. */
+  requestedDays?: number;
 }
 
 export type CriterionKey = 'season' | 'difficulty' | 'interests' | 'days';
@@ -216,20 +218,27 @@ function scoreInterests(
   };
 }
 
-/** Days: 1 − (free days with nothing on them ÷ total days). Rule days never count. */
-function scoreDays(blocks: readonly PlanBlock[]): Scored {
+/**
+ * Days: 1 − (days with nothing on them ÷ requested days). A day with nothing on
+ * it is a free day with nothing on it, or a requested day the plan does not use
+ * at all (each costs the same). Rule days never count. Without `requestedDays`
+ * the plan's own length is used, so only free days can count.
+ */
+function scoreDays(blocks: readonly PlanBlock[], requestedDays?: number): Scored {
   const total = countDays(blocks);
   if (total < 1) return { omitted: 'The option has no days.' };
-  const empty = emptyFreeDayCount(blocks);
+  const asked = Math.max(requestedDays ?? total, total);
+  const unused = asked - total;
+  const empty = emptyFreeDayCount(blocks) + unused;
   return {
     key: 'days',
     weight: WEIGHT_DAYS,
-    score: 1 - empty / total,
+    score: 1 - empty / asked,
     misses: empty > 0 ? ['days:empty-free-days'] : [],
     reason:
       empty === 0
         ? 'Every day has something planned.'
-        : `${empty} of ${total} days are free with nothing planned.`,
+        : `This plan uses ${asked - empty} of your ${asked} days.`,
   };
 }
 
@@ -251,7 +260,7 @@ export function scoreOption(
       WEIGHT_INTERESTS,
       scoreInterests(trips, request.interests),
     ],
-    ['days', WEIGHT_DAYS, scoreDays(blocks)],
+    ['days', WEIGHT_DAYS, scoreDays(blocks, request.requestedDays)],
   ];
 
   const criteria: CriterionResult[] = [];

@@ -86,11 +86,13 @@ describe('a normal 12-day request', () => {
     expect(percents).toEqual([...percents].sort((a, b) => b - a));
   });
 
-  it('fills exactly 12 days and starts with an arrival day', () => {
+  it('uses at most 12 days, never pads, and starts with an arrival day', () => {
     result.options.forEach((o, i) => {
       expect(o.doc.schemaVersion).toBe(1);
-      expect(o.doc.totalDays).toBe(12);
-      expect(sumDays(result, i)).toBe(12);
+      expect(o.doc.totalDays).toBeLessThanOrEqual(12);
+      expect(sumDays(result, i)).toBe(o.doc.totalDays);
+      // No padding: the only free day is the arrival day.
+      expect(o.doc.segments.filter((s) => s.kind === 'free')).toEqual([]);
       expect(o.doc.segments[0]!.kind).toBe('arrival');
       expect(o.doc.match?.percent).toBe(o.percent);
     });
@@ -121,7 +123,9 @@ describe('rules hold in every output (safety tests 1 to 6)', () => {
           r.options.forEach((o, i) => {
             checked++;
             const segs = o.doc.segments;
-            expect(sumDays(r, i)).toBe(days);
+            // Never more than asked; fewer is allowed (no padding).
+            expect(sumDays(r, i)).toBeLessThanOrEqual(days);
+            expect(sumDays(r, i)).toBe(o.doc.totalDays);
 
             // R1 / test 4: no whole-day block on day 1 when days > 3.
             if (days > 3) expect(segs[0]!.kind).toBe('arrival');
@@ -329,7 +333,7 @@ describe('part-day blocks and flexible blocks', () => {
   const workshop = (slug: string) =>
     synth({ slug, partDay: true, tags: ['arts-crafts'] });
 
-  it('puts part-day trips on the arrival day and free days, max 2 a day, no repeats', () => {
+  it('does not pad with part-day trips or free days', () => {
     const blocks = [
       synth({ slug: 'a-hike', tags: ['hiking'], peakMonths: [10] }),
       workshop('w1'),
@@ -339,12 +343,10 @@ describe('part-day blocks and flexible blocks', () => {
     const r = generatePlans(blocks, req({ days: 5, interests: ['arts-crafts'] }));
     expect(r.options.length).toBe(1);
     const segs = r.options[0]!.doc.segments;
-    expect(sumDays(r, 0)).toBe(5);
+    expect(sumDays(r, 0)).toBeLessThanOrEqual(5);
     expect(segs[0]!.kind).toBe('arrival');
-    expect(segs[0]!.partDay!.map((p) => p.slug)).toEqual(['w1', 'w2']);
-    const placed = segs.flatMap((s) => (s.partDay ?? []).map((p) => p.slug));
-    expect(new Set(placed).size).toBe(placed.length);
-    for (const s of segs) expect((s.partDay ?? []).length).toBeLessThanOrEqual(2);
+    expect(segs.some((s) => s.partDay)).toBe(false);
+    expect(segs.filter((s) => s.kind === 'free')).toEqual([]);
     expect(segs.filter((s) => s.kind === 'block').map((s) => s.slug)).toEqual([
       'a-hike',
     ]);
@@ -369,7 +371,8 @@ describe('part-day blocks and flexible blocks', () => {
     const block = r.options[0]!.doc.segments.find((s) => s.kind === 'block')!;
     expect(block.days).toBe(3);
     expect(block.fixed).toBe(false);
-    expect(sumDays(r, 0)).toBe(5);
+    // Arrival + 3 days; the 5th day stays unused (no padding).
+    expect(sumDays(r, 0)).toBe(4);
   });
 
   it('shrinks a flexible block when the natural length does not fit', () => {
@@ -569,10 +572,10 @@ describe('travel days are not generated (GENERATE_TRANSFER_DAYS off)', () => {
     expect(has(generatePlans(BLOCKS, request, ON))).toBe(false);
   });
 
-  it('(c) day totals still equal the request', () => {
+  it('(c) day totals never exceed the request and match the segments', () => {
     everyPlan(OFF, (doc, days) => {
-      expect(doc.totalDays).toBe(days);
-      expect(doc.segments.reduce((s, x) => s + x.days, 0)).toBe(days);
+      expect(doc.totalDays).toBeLessThanOrEqual(days);
+      expect(doc.segments.reduce((s, x) => s + x.days, 0)).toBe(doc.totalDays);
     });
   });
 

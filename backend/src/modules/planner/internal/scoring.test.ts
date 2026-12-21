@@ -164,6 +164,27 @@ describe('days', () => {
     expect(c.score).toBeCloseTo(1 - 2 / 8); // arrival day exempt
     expect(c.misses).toEqual(['days:empty-free-days']);
   });
+  it('says how many of the requested days the plan uses (empty free days)', () => {
+    const r = scoreOption(
+      [freeDay('KATHMANDU'), trip({ days: 5 }), freeDay('KATHMANDU'), freeDay('KATHMANDU')],
+      req(),
+    );
+    expect(crit(r, 'days')!.reason).toBe('This plan uses 6 of your 8 days.');
+  });
+  it('each unused requested day costs the same as an empty free day', () => {
+    const blocks = [freeDay('KATHMANDU'), trip({ days: 5 })]; // 6 days
+    const r = scoreOption(blocks, { ...req(), requestedDays: 8 });
+    const c = crit(r, 'days')!;
+    expect(c.score).toBeCloseTo(1 - 2 / 8);
+    expect(c.misses).toEqual(['days:empty-free-days']);
+    expect(c.reason).toBe('This plan uses 6 of your 8 days.');
+  });
+  it('counts unused days and empty free days together', () => {
+    const blocks = [freeDay('KATHMANDU'), trip({ days: 5 }), freeDay('KATHMANDU')]; // 7 days
+    const c = crit(scoreOption(blocks, { ...req(), requestedDays: 9 }), 'days')!;
+    expect(c.score).toBeCloseTo(1 - 3 / 9);
+    expect(c.reason).toBe('This plan uses 6 of your 9 days.');
+  });
   it('rest days never count against it', () => {
     const r = scoreOption([freeDay('KATHMANDU'), trip(), restDay('KATHMANDU')], req());
     expect(crit(r, 'days')!.score).toBe(1);
