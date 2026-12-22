@@ -14,9 +14,9 @@ import {
   fetchRecommendations,
   RecommendationError,
 } from '@/features/plan-my-trip/api';
+import { FallbackTrips } from '@/features/plan-my-trip/FallbackTrips';
 import {
   emptyReasonLine,
-  errorLine,
   peakuNotes,
   sampleLine,
 } from '@/features/plan-my-trip/peakuCopy';
@@ -93,24 +93,8 @@ type OpeningState =
   | { state: 'loading' }
   | { state: 'error'; message: string; signedOut: boolean; retry: boolean };
 
-const PlanMyTripError = ({ onRetry }: { onRetry: () => void }) => (
-  <section
-    role="alert"
-    className="flex flex-col items-center gap-4 rounded-panel border border-error-line bg-error-surface p-8 text-center"
-  >
-    <Image
-      src="/images/mascot/peaku welcome.png"
-      alt="Peaku mascot waving"
-      width={273}
-      height={250}
-      className="h-auto w-[160px] max-w-full"
-    />
-    <p className="max-w-md text-body text-ink">{errorLine()}</p>
-    <Button type="button" variant="brand" size="md" onClick={onRetry}>
-      Try again
-    </Button>
-  </section>
-);
+/** How long a search may take before "Peaku cannot reply" (P07). */
+const SEARCH_TIMEOUT_MS = 10_000;
 
 const PlanMyTripLayout = () => {
   const [preferences, setPreferences] =
@@ -129,6 +113,8 @@ const PlanMyTripLayout = () => {
   // What the shown results were searched for; the form may change afterwards.
   const [searched, setSearched] =
     useState<TripPreferences>(DEFAULT_PREFERENCES);
+  // What the running or failed search asked for.
+  const [asked, setAsked] = useState<TripPreferences>(DEFAULT_PREFERENCES);
   const [filtersOpen, setFiltersOpen] = useState(false);
   // The option open in the day editor; it replaces the page body.
   const [editing, setEditing] = useState<EditingPlan | null>(null);
@@ -177,13 +163,9 @@ const PlanMyTripLayout = () => {
     }
   };
 
-  const handleClear = () => {
+  /** Back to the filters, dropping a search that is still running. */
+  const editFilters = () => {
     abortRef.current?.abort();
-    setPreferences({ ...DEFAULT_PREFERENCES, month: currentMonthName() });
-    setErrors({});
-    setOptions([]);
-    setReason(undefined);
-    setNearMisses([]);
     setStatus('idle');
   };
 
@@ -357,8 +339,8 @@ const PlanMyTripLayout = () => {
     }
   };
 
-  const handleSubmit = useCallback(async () => {
-    const result = validatePreferences(preferences);
+  const runSearch = useCallback(async (filters: TripPreferences) => {
+    const result = validatePreferences(filters);
     if (!result.success) {
       scrollToErrorRef.current = true;
       setErrors(result.errors);
@@ -372,10 +354,17 @@ const PlanMyTripLayout = () => {
 
     setErrors({});
     setFiltersOpen(false);
+    setAsked(filters);
     setStatus('loading');
 
     // On stacked (mobile) layouts the results sit below the form.
     resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+    let timedOut = false;
+    const timer = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, SEARCH_TIMEOUT_MS);
 
     try {
       const next = await fetchRecommendations(
@@ -386,28 +375,43 @@ const PlanMyTripLayout = () => {
       setSource(next.source);
       setReason(next.reason);
       setNearMisses(next.nearMisses ?? []);
-      setSearchedMonth(preferences.month);
-      setSearched(preferences);
+      setSearchedMonth(filters.month);
+      setSearched(filters);
       setStatus('success');
     } catch (error) {
-      if (controller.signal.aborted) return;
+      // Aborted by the traveller, not by the time limit: nothing to say.
+      if (controller.signal.aborted && !timedOut) return;
       // The card keeps the fixed Peaku line; the real reason goes to the console.
       console.error(
         '[plan-my-trip] recommendation request failed:',
         error instanceof RecommendationError ? error.detail : error,
       );
       setStatus('error');
+    } finally {
+      clearTimeout(timer);
     }
-  }, [preferences]);
+  }, []);
 
-  // On small screens the form moves into a slide-in panel once a search has
-  // been run, so the results get the whole screen.
-  const filtersInPanel = !isDesktop && status !== 'idle';
+  const handleSubmit = () => void runSearch(preferences);
+
+  const searchExample = (patch: Partial<TripPreferences>) => {
+    const next = { ...preferences, ...patch };
+    setPreferences(next);
+    void runSearch(next);
+  };
+
+  // On small screens the form moves into a slide-in panel once there are
+  // results, so they get the whole screen.
+  const filtersInPanel = !isDesktop && status === 'success';
 
   // Only plans with at least one block can be shown as a card.
   const searchedRequest = (() => {
     const result = validatePreferences(searched);
-    return result.success ? result.request : undefined;
+    if (!result.success) return undefined;
+    // A save needs one level: under "All", the one this plan came from.
+    const { difficulty, ...rest } = result.request;
+    const level = difficulty === 'all' ? editing?.option?.level : difficulty;
+    return level ? { ...rest, difficulty: level } : undefined;
   })();
   const shown = options.filter((option) => optionTrailIds(option).length > 0);
   const notes = status === 'success' ? peakuNotes(searched, shown) : [];
@@ -416,18 +420,39 @@ const PlanMyTripLayout = () => {
     <PeakuPanel
       value={preferences}
       onChange={handleChange}
-      onClear={handleClear}
       onSubmit={handleSubmit}
       errors={errors}
       invalidAttempts={invalidAttempts}
-      submitting={status === 'loading'}
+      mode={
+        status === 'loading'
+          ? 'looking'
+          : status === 'error'
+            ? 'noReply'
+            : 'filters'
+      }
+      asked={asked}
+      onEditFilters={editFilters}
+      onRetry={() => void runSearch(asked)}
       notes={notes}
     />
   );
 
   return (
-    <div className="min-h-screen w-full bg-[#EBF0F8] pb-20 pt-[88px]">
-      <div className="mx-auto w-full max-w-[1600px] px-4 pt-6 md:px-8 lg:px-12">
+    <div
+      className={
+        editing || opening
+          ? 'min-h-screen w-full bg-page pb-20 pt-[88px]'
+          : // Desktop: 70px is the menu bar's height, so nothing shows between.
+            'min-h-screen w-full bg-page pt-[88px] lg:pt-[70px]'
+      }
+    >
+      <div
+        className={
+          editing || opening
+            ? 'mx-auto w-full max-w-[1600px] px-4 pt-6 md:px-8 lg:px-12'
+            : 'w-full'
+        }
+      >
         {editing ? (
           <ItineraryEditor
             key={editing.savedId ?? editing.option?.rank}
@@ -493,14 +518,14 @@ const PlanMyTripLayout = () => {
             )}
           </section>
         ) : (
-          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(290px,0.43fr)_minmax(0,1fr)] xl:grid-cols-[320px_minmax(0,1fr)] 2xl:grid-cols-[400px_minmax(0,1fr)]">
+          <div className="grid grid-cols-1 items-start lg:min-h-[calc(100vh-70px)] lg:grid-cols-[400px_minmax(0,1fr)]">
             {/* Left: trip preference form (a slide-in panel on small screens) */}
             {filtersInPanel ? (
               <>
                 <button
                   type="button"
                   onClick={() => setFiltersOpen(true)}
-                  className="sticky top-[96px] z-20 flex w-fit items-center gap-2 rounded-full bg-white px-4 py-2.5 font-poppins text-sm font-medium text-[#272922] shadow-md"
+                  className="sticky top-[96px] z-20 mx-4 mt-4 flex w-fit items-center gap-2 rounded-full bg-surface px-4 py-2.5 font-poppins text-sm font-medium text-ink shadow-md"
                 >
                   <SlidersHorizontal className="size-4" />
                   Filters
@@ -522,7 +547,7 @@ const PlanMyTripLayout = () => {
             ) : (
               <aside
                 ref={formRef}
-                className="plan-scrollbar rounded-2xl bg-white lg:sticky lg:top-24 lg:max-h-[calc(100vh-112px)] lg:overflow-y-auto"
+                className="plan-scrollbar border-r border-line-subtle bg-surface lg:sticky lg:top-[70px] lg:h-[calc(100vh-70px)] lg:overflow-y-auto"
               >
                 {panel}
               </aside>
@@ -531,13 +556,13 @@ const PlanMyTripLayout = () => {
             {/* Right: welcome screen, trail loader, or matching results */}
             <div
               ref={resultsRef}
-              className="min-w-0 scroll-mt-24"
+              className="flex min-w-0 scroll-mt-24 flex-col self-stretch px-4 py-6 lg:px-7"
               aria-live="polite"
             >
               {status === 'loading' ? (
-                <PlanMyTripLoading request={preferences} />
+                <PlanMyTripLoading />
               ) : status === 'error' ? (
-                <PlanMyTripError onRetry={handleSubmit} />
+                <FallbackTrips asked={asked} />
               ) : status === 'success' ? (
                 <section className="min-w-0 animate-rise motion-reduce:animate-fade">
                   <header className="mb-5">
@@ -612,9 +637,10 @@ const PlanMyTripLayout = () => {
                   )}
                 </section>
               ) : (
-                <div className="min-w-0">
-                  <PlanMyTripWelcome />
-                </div>
+                <PlanMyTripWelcome
+                  month={preferences.month}
+                  onExample={searchExample}
+                />
               )}
             </div>
           </div>

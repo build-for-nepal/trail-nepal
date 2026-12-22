@@ -1,71 +1,49 @@
-'use client';
+/** The right side while Peaku is looking (board P03): placeholder blocks. */
 
-import { useEffect, useState } from 'react';
-import Image from 'next/image';
-import { cn } from '@/lib/utils';
-import {
-  loadingSteps,
-  type PeakuRequest,
-} from '@/features/plan-my-trip/peakuCopy';
+const Bar = ({ className }: { className: string }) => (
+  <span
+    className={`block animate-pulse rounded-[10px] bg-line-subtle motion-reduce:animate-none ${className}`}
+  />
+);
 
-const STEP_MS = 2200;
+const PlanMyTripLoading = () => (
+  <section className="flex w-full min-w-0 flex-col gap-3.5">
+    <div role="status">
+      <h1 className="font-fraunces text-2xl font-semibold text-ink">
+        Looking for trips
+      </h1>
+      <p className="font-poppins text-[13px] text-ink-muted">
+        Checking month, days and difficulty…
+      </p>
+    </div>
 
-const PlanMyTripLoading = ({
-  request,
-  className,
-}: {
-  request: PeakuRequest;
-  className?: string;
-}) => {
-  const steps = loadingSteps(request);
-  const [step, setStep] = useState(0);
-
-  useEffect(() => {
-    const timer = setInterval(
-      () => setStep((current) => Math.min(current + 1, 2)),
-      STEP_MS,
-    );
-    return () => clearInterval(timer);
-  }, []);
-
-  return (
-    <section
-      role="status"
-      className={cn(
-        'flex min-h-[420px] w-full min-w-0 flex-col items-center justify-center gap-6 rounded-2xl bg-white p-8 text-center shadow-sm',
-        className,
-      )}
-    >
-      <Image
-        src="/images/mascot/peaku binoculars.png"
-        alt="Peaku mascot looking through binoculars"
-        width={273}
-        height={250}
-        priority
-        className="h-auto w-[200px] max-w-full"
-      />
-
-      <div>
-        <p className="font-fraunces text-lg font-semibold text-[#272922]">
-          Finding your plans
-        </p>
-        {/* Screen readers get the heading once; the cycling text is visual. */}
-        <p
-          key={step}
-          aria-hidden="true"
-          className="mt-1 h-5 animate-fade font-poppins text-sm text-[#606359]"
-        >
-          {steps[step]}
-        </p>
+    <div aria-hidden="true" className="flex flex-col gap-3.5">
+      <div className="flex h-[380px] overflow-hidden rounded-[22px] bg-surface">
+        <Bar className="h-full w-1/2 max-w-[520px] rounded-none" />
+        <div className="flex flex-1 flex-col gap-4 p-7">
+          <Bar className="h-3 w-[90px]" />
+          <Bar className="h-[30px] w-[70%]" />
+          <Bar className="h-3.5 w-1/2" />
+          <Bar className="h-3.5 w-3/5" />
+          <Bar className="h-3.5 w-[55%]" />
+          <Bar className="mt-auto h-12 w-[190px] rounded-2xl" />
+        </div>
       </div>
-
-      <div className="flex items-center gap-1.5" aria-hidden="true">
-        <span className="size-2 animate-bounce rounded-full bg-[#8DC63F] [animation-delay:-0.3s] motion-reduce:animate-none" />
-        <span className="size-2 animate-bounce rounded-full bg-[#8DC63F] [animation-delay:-0.15s] motion-reduce:animate-none" />
-        <span className="size-2 animate-bounce rounded-full bg-[#8DC63F] motion-reduce:animate-none" />
+      <div className="grid grid-cols-2 gap-3.5">
+        {[0, 1].map((card) => (
+          <div
+            key={card}
+            className="flex flex-col gap-3 rounded-[22px] bg-surface p-[18px]"
+          >
+            <Bar className="h-[150px] w-full rounded-[14px]" />
+            <Bar className="h-5 w-[55%]" />
+            <Bar className="h-3 w-4/5" />
+            <Bar className="h-10 w-[120px] rounded-[14px]" />
+          </div>
+        ))}
       </div>
-    </section>
-  );
-};
+    </div>
+  </section>
+);
 
 export default PlanMyTripLoading;

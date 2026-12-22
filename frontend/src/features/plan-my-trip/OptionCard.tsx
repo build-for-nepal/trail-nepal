@@ -7,18 +7,11 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { trailHref } from '@/lib/trail';
 import { TRAILS } from '@/static/trek';
-import { criterionMissLine, missLines, whyLineIsFit } from './missCopy';
+import { missLines, whyLineIsFit } from './missCopy';
 import { LOW_MATCH_LINE } from './peakuCopy';
-import type { MatchCriterion, PlanOption, SegmentKind } from './types';
+import type { PlanOption, SegmentKind } from './types';
 
 const TRAILS_BY_ID = new Map(TRAILS.map((trail) => [trail.id, trail]));
-
-const CRITERION_LABELS: Record<string, string> = {
-  season: 'Season',
-  difficulty: 'Difficulty',
-  interests: 'Interests',
-  days: 'Days',
-};
 
 const EXTRA_LABELS: Partial<Record<SegmentKind, [string, string]>> = {
   arrival: ['arrival day', 'arrival days'],
@@ -54,56 +47,9 @@ function dayLabel(days: number): string {
   return `${days} ${days === 1 ? 'day' : 'days'}`;
 }
 
-function CriteriaBreakdown({
-  option,
-  criteria,
-}: {
-  option: PlanOption;
-  criteria: MatchCriterion[];
-}) {
-  return (
-    <div>
-      <h4 className="text-body font-medium text-ink">How it matches</h4>
-      <ul className="mt-2 space-y-3">
-        {criteria.map((criterion) => {
-          const percent = Math.round(criterion.score * 100);
-          return (
-            <li key={criterion.name}>
-              <div className="flex items-center justify-between gap-3 text-caption text-ink">
-                <span>
-                  {CRITERION_LABELS[criterion.name] ?? criterion.name}
-                </span>
-                <span className="text-ink-muted">{percent}%</span>
-              </div>
-              <div
-                role="meter"
-                aria-label={CRITERION_LABELS[criterion.name] ?? criterion.name}
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={percent}
-                className="mt-1 h-2 overflow-hidden rounded-full bg-page"
-              >
-                <div
-                  className="h-full rounded-full bg-action"
-                  style={{ width: `${percent}%` }}
-                />
-              </div>
-              {criterion.misses.length > 0 && (
-                <p className="mt-1 text-caption text-ink-muted">
-                  {criterionMissLine(option, criterion)}
-                </p>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-    </div>
-  );
-}
-
 /**
- * One ranked plan. The percentage and the criteria breakdown appear only for
- * live results: a sample was never scored, so no number is shown.
+ * One ranked plan. No match percentage is shown: the score only orders the
+ * plans. "Why it fits" and the misses say the same in words.
  */
 export function OptionCard({
   option,
@@ -123,10 +69,8 @@ export function OptionCard({
     (segment) => segment.kind === 'block',
   );
   const extras = extrasSummary(option);
-  const showScore = live && option.percent != null;
   // Live only: a sample is never scored, so it is never a "low match".
   const lowMatch = live && option.lowMatch === true;
-  const showCriteria = live && option.criteria.length > 0;
   // Real misses only. "Needs more days" trips live in the section below.
   const missSentences = missLines(option);
 
@@ -160,15 +104,6 @@ export function OptionCard({
           </h3>
           {extras && <p className="text-caption text-ink-muted">{extras}</p>}
         </div>
-
-        {showScore && (
-          <p className="text-right">
-            <span className="font-fraunces text-display text-ink">
-              {option.percent}%
-            </span>
-            <span className="block text-caption text-ink-muted">match</span>
-          </p>
-        )}
       </header>
 
       {isBest && lowMatch && (
@@ -264,12 +199,6 @@ export function OptionCard({
               </li>
             ))}
           </ul>
-        </div>
-      )}
-
-      {showCriteria && (
-        <div className="mt-4 border-t border-line-subtle pt-4">
-          <CriteriaBreakdown option={option} criteria={option.criteria} />
         </div>
       )}
 

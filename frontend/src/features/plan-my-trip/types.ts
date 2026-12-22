@@ -96,6 +96,11 @@ export interface PlanOption {
   misses: string[];
   nearMisses: string[];
   doc: ItineraryDoc;
+  /**
+   * Set by the browser when "All" difficulty was searched: the level this plan
+   * came from, which is what a save must send.
+   */
+  level?: 'easy' | 'moderate' | 'challenging';
 }
 
 /** One real day of a trek, from the catalogue. Any text field can be null. */

@@ -48,6 +48,21 @@ export const NOTE_MAX_LENGTH = 500;
 
 export const DIFFICULTIES = ['Easy', 'Moderate', 'Challenging'] as const;
 
+/** "All" means no difficulty limit: every level is searched. */
+export const DIFFICULTY_CHOICES = ['All', ...DIFFICULTIES] as const;
+
+/**
+ * The "What kind of trip?" chips on the Start screen. A subset of
+ * INTEREST_OPTIONS: the design also shows "Quiet places", but no trip is
+ * tagged for it, so it is not offered.
+ */
+export const TRIP_KINDS = [
+  { key: 'mix', label: 'All' },
+  { key: 'trekking', label: 'Trekking' },
+  { key: 'mountains', label: 'Mountains' },
+  { key: 'culture', label: 'Culture' },
+] as const;
+
 export const MIN_DAYS = MIN_TRIP_DAYS;
 export const MAX_DAYS = MAX_TRIP_DAYS;
 
@@ -65,7 +80,7 @@ export interface TripPreferences {
   month: TripMonth;
   days: number | null;
   interests: TripInterest[];
-  difficulty: TripDifficulty | null;
+  difficulty: (typeof DIFFICULTY_CHOICES)[number];
   /** Stored with a saved plan; not read by the rules. */
   note: string;
 }
@@ -73,8 +88,8 @@ export interface TripPreferences {
 export const DEFAULT_PREFERENCES: TripPreferences = {
   month: 'October',
   days: 7,
-  interests: [],
-  difficulty: null,
+  interests: ['mix'],
+  difficulty: 'All',
   note: '',
 };
 
@@ -92,7 +107,7 @@ export const tripPreferencesSchema = z.object({
   interests: z
     .array(z.enum(INTEREST_KEYS))
     .min(1, 'Choose at least one thing you want to experience.'),
-  difficulty: z.enum(DIFFICULTIES, {
+  difficulty: z.enum(DIFFICULTY_CHOICES, {
     error: 'Choose how challenging the trip should feel.',
   }),
   note: z
@@ -100,7 +115,10 @@ export const tripPreferencesSchema = z.object({
     .max(NOTE_MAX_LENGTH, `Keep the note under ${NOTE_MAX_LENGTH} characters.`),
 });
 
-/** Body of POST /api/recommendations: {month, days, interests[], difficulty, note?}. */
+/**
+ * What the form searches for. `difficulty` may be 'all', which the server does
+ * not accept: `fetchRecommendations` turns it into one request per level.
+ */
 export const recommendationRequestSchema = tripPreferencesSchema.transform(
   (value) => {
     const note = value.note.trim();
@@ -108,20 +126,25 @@ export const recommendationRequestSchema = tripPreferencesSchema.transform(
       month: MONTHS.indexOf(value.month) + 1,
       days: value.days,
       interests: value.interests,
-      difficulty: value.difficulty.toLowerCase() as Lowercase<TripDifficulty>,
+      difficulty: value.difficulty.toLowerCase() as DifficultyLevel | 'all',
       ...(note ? { note } : {}),
     };
   },
 );
 
-export type RecommendationRequest = z.output<
-  typeof recommendationRequestSchema
->;
+export type SearchRequest = z.output<typeof recommendationRequestSchema>;
+
+export type DifficultyLevel = Lowercase<TripDifficulty>;
+
+/** Body of POST /api/recommendations, and what a saved plan stores. */
+export type RecommendationRequest = Omit<SearchRequest, 'difficulty'> & {
+  difficulty: DifficultyLevel;
+};
 
 export type TripFieldErrors = Partial<Record<keyof TripPreferences, string>>;
 
 export type ValidationResult =
-  | { success: true; request: RecommendationRequest }
+  | { success: true; request: SearchRequest }
   | { success: false; errors: TripFieldErrors };
 
 export function validatePreferences(

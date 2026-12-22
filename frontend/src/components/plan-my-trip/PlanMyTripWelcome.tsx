@@ -1,77 +1,74 @@
 import Image from 'next/image';
-import Link from 'next/link';
-import {
-  Leaf,
-  Landmark,
-  type LucideIcon,
-  Sparkle,
-} from 'lucide-react';
+
 import mascotMap from '@/assets/trivia/mascot_map.png';
-import { welcomeLine } from '@/features/plan-my-trip/peakuCopy';
+import { Button } from '@/components/ui/button';
+import type {
+  TripMonth,
+  TripPreferences,
+} from '@/features/plan-my-trip/preferences';
 
-type Feature = {
-  icon: LucideIcon;
-  lines: string[];
-};
+/** The example searches of board P01. Each one fills the filters and searches. */
+function examples(
+  month: TripMonth,
+): { label: string; filters: Partial<TripPreferences> }[] {
+  return [
+    {
+      label: `7 days in ${month}, all`,
+      filters: { month, days: 7, interests: ['mix'], difficulty: 'All' },
+    },
+    {
+      label: '20 days, trekking and culture',
+      filters: {
+        days: 20,
+        interests: ['trekking', 'culture'],
+        difficulty: 'All',
+      },
+    },
+    {
+      // The design adds "near Kathmandu"; the planner cannot filter by place.
+      label: '3 days of culture',
+      filters: { days: 3, interests: ['culture'], difficulty: 'All' },
+    },
+  ];
+}
 
-const FEATURES: Feature[] = [
-  { icon: Sparkle, lines: ['Personalized', 'recommendations'] },
-  { icon: Landmark, lines: ['Trekking, hikes', '& cultural experiences'] },
-  { icon: Leaf, lines: ['Combines existing', 'experiences'] },
-];
-
-const PlanMyTripWelcome = () => {
-  return (
-    <div className="flex w-full min-w-0 flex-col items-center justify-center gap-10 text-center">
-      <Image
-        src={mascotMap}
-        alt="Peaku mascot reading a map beside a trail sign"
-        priority
-        className="h-auto w-[300px] max-w-full"
-      />
-
-      <div className="flex flex-col items-center gap-4">
-        <h2 className="font-fraunces text-[28px] font-semibold leading-[1.15] text-[#272922] md:text-[24px] lg:text-[32px]">
-          Tell us about your trip to <br className="hidden lg:inline" />
-          explore Nepal
-        </h2>
-        <p className="max-w-[600px] font-poppins text-base leading-relaxed text-[#606359]">
-          {welcomeLine()}
-        </p>
-      </div>
-
-      <div className="grid w-full max-w-[680px] grid-cols-1 gap-8 sm:grid-cols-3 sm:gap-6 lg:gap-8">
-        {FEATURES.map(({ icon: Icon, lines }) => (
-          <div
-            key={lines.join(' ')}
-            className="flex min-w-0 flex-col items-center gap-3"
-          >
-            <span className="flex size-[50px] items-center justify-center rounded-full bg-white shadow-[0_2px_10px_rgba(39,41,34,0.06)]">
-              <Icon
-                className="size-6 text-[#272922]"
-                strokeWidth={1.8}
-                aria-hidden="true"
-              />
-            </span>
-            <span className="font-poppins text-sm font-medium leading-snug text-[#3b3f36]">
-              {lines.map((line) => (
-                <span key={line} className="block">
-                  {line}
-                </span>
-              ))}
-            </span>
-          </div>
-        ))}
-      </div>
-
-      <Link
-        href="/explore/"
-        className="font-poppins text-sm font-medium text-brand-primary transition-colors hover:text-brand-primary-dark hover:underline"
-      >
-        Explore other trips...
-      </Link>
+/** The right side before a search (board P01). */
+const PlanMyTripWelcome = ({
+  month,
+  onExample,
+}: {
+  month: TripMonth;
+  onExample: (filters: Partial<TripPreferences>) => void;
+}) => (
+  <div className="flex w-full flex-1 flex-col items-center justify-center gap-3.5 text-center">
+    <Image
+      src={mascotMap}
+      alt="Peaku reading a map"
+      priority
+      className="h-auto w-[340px] max-w-full"
+    />
+    <h1 className="font-fraunces text-[32px] font-semibold text-ink">
+      Your trip will appear here
+    </h1>
+    <p className="max-w-[460px] font-poppins text-sm text-ink-muted">
+      Pick a month and the number of days. Leave the rest on All and Peaku shows
+      a range of trips. Narrow it any time.
+    </p>
+    <div className="flex max-w-[700px] flex-wrap justify-center gap-2.5">
+      {examples(month).map(({ label, filters }) => (
+        <Button
+          key={label}
+          type="button"
+          variant="neutral"
+          size="md"
+          className="h-12 text-[13px] font-medium"
+          onClick={() => onExample(filters)}
+        >
+          {label}
+        </Button>
+      ))}
     </div>
-  );
-};
+  </div>
+);
 
 export default PlanMyTripWelcome;

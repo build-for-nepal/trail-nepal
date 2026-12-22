@@ -1,30 +1,10 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import {
-  Backpack,
-  Calendar,
-  Check,
-  ChevronDown,
-  Footprints,
-  House,
-  Landmark,
-  Leaf,
-  Loader2,
-  Minus,
-  Mountain,
-  PawPrint,
-  Palette,
-  Plus,
-  Sparkles,
-  ArrowRight,
-  type LucideIcon,
-} from 'lucide-react';
+import { ArrowRight, ChevronDown, Minus, Plus } from 'lucide-react';
 import { DropdownMenu as DropdownMenuPrimitive } from 'radix-ui';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
-import { NOTE_CAPTION } from '@/features/plan-my-trip/peakuCopy';
 import {
   MONTH_NOTE_TAG,
   MONTH_NOTES,
@@ -37,41 +17,34 @@ import {
   DAYS_RANGE_MESSAGE,
 } from '@/features/plan-my-trip/daysInput';
 import {
-  DIFFICULTIES,
-  INTEREST_OPTIONS,
+  DIFFICULTY_CHOICES,
   MAX_DAYS,
   MIN_DAYS,
   MONTHS,
-  NOTE_MAX_LENGTH,
+  TRIP_KINDS,
   type TripInterest,
   type TripFieldErrors,
   type TripPreferences,
 } from '@/features/plan-my-trip/preferences';
 
-const INTEREST_ICONS: Record<TripInterest, LucideIcon> = {
-  mountains: Mountain,
-  culture: Landmark,
-  nature: Leaf,
-  villages: House,
-  trekking: Backpack,
-  hiking: Footprints,
-  wildlife: PawPrint,
-  'arts-crafts': Palette,
-  mix: Sparkles,
-};
+/**
+ * The filter card of the Start screen (board P01). The design's "Quiet places"
+ * chip and "Activities" filters are left out: no trip data backs them.
+ */
 
 type Props = {
   value: TripPreferences;
   onChange: (patch: Partial<TripPreferences>) => void;
-  onClear: () => void;
   onSubmit: () => void;
   errors: TripFieldErrors;
   /** Bumped on every failed submit so invalid fields shake again. */
   invalidAttempts: number;
-  submitting: boolean;
-  /** Prefix for the error element ids. Default 'pmt' keeps today's ids. */
+  /** Prefix for the error element ids. Default 'pmt'. */
   idPrefix?: string;
 };
+
+const LABEL = 'font-poppins text-[11px] font-semibold text-ink';
+const HELP = 'mt-1.5 font-poppins text-xs text-ink-muted';
 
 function FieldError({ id, message }: { id: string; message?: string }) {
   if (!message) return null;
@@ -79,10 +52,36 @@ function FieldError({ id, message }: { id: string; message?: string }) {
     <p
       id={id}
       role="alert"
-      className="animate-fade font-poppins text-[12px] font-medium text-red-600"
+      className="animate-fade font-poppins text-xs font-medium text-red-600"
     >
       {message}
     </p>
+  );
+}
+
+function Chip({
+  selected,
+  onClick,
+  children,
+}: {
+  selected: boolean;
+  onClick: () => void;
+  children: string;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={selected}
+      onClick={onClick}
+      className={cn(
+        'min-h-9 cursor-pointer rounded-full border px-3 font-poppins text-xs transition-colors',
+        selected
+          ? 'border-action bg-tint font-semibold text-tint-ink'
+          : 'border-line bg-surface font-medium text-ink hover:bg-page',
+      )}
+    >
+      {children}
+    </button>
   );
 }
 
@@ -106,40 +105,12 @@ function SeasonCountLines({ month }: { month: TripPreferences['month'] }) {
   );
 }
 
-function StepHeading({
-  step,
-  label,
-  helper,
-}: {
-  step: number;
-  label: string;
-  helper: string;
-}) {
-  return (
-    <div className="flex items-start gap-3">
-      <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-[#EBF0F8] font-poppins text-[12px] font-semibold text-[#272922]">
-        {step}
-      </span>
-      <div className="flex flex-col gap-0.5">
-        <span className="font-poppins text-sm font-medium text-[#272922]">
-          {label}
-        </span>
-        <span className="font-poppins text-[12px] text-[#8a8f83]">
-          {helper}
-        </span>
-      </div>
-    </div>
-  );
-}
-
 const PlanMyTripForm = ({
   value,
   onChange,
-  onClear,
   onSubmit,
   errors,
   invalidAttempts,
-  submitting,
   idPrefix = 'pmt',
 }: Props) => {
   const daysInputRef = useRef<HTMLInputElement>(null);
@@ -152,7 +123,7 @@ const PlanMyTripForm = ({
     Math.min(MAX_DAYS, Math.max(MIN_DAYS, days));
   const currentDays = value.days ?? 0;
 
-  // A draft that no longer matches the held value (Clear, restored state) is stale.
+  // A draft that no longer matches the held value (restored state) is stale.
   const draftIsCurrent =
     daysDraft !== null &&
     (daysDraft.trim() === '' ? null : Number(daysDraft)) === value.days;
@@ -180,18 +151,14 @@ const PlanMyTripForm = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only when a new failed attempt is counted
   }, [invalidAttempts]);
 
-  // "Mix" means no interest constraint, so it excludes the specific options.
-  const toggleInterest = (key: TripInterest) => {
-    const selected = value.interests;
-    if (selected.includes(key)) {
-      onChange({ interests: selected.filter((item) => item !== key) });
-    } else if (key === 'mix') {
-      onChange({ interests: ['mix'] });
-    } else {
-      onChange({
-        interests: [...selected.filter((item) => item !== 'mix'), key],
-      });
-    }
+  // "All" excludes the specific kinds, and removing the last kind returns it.
+  const toggleKind = (key: TripInterest) => {
+    if (key === 'mix') return onChange({ interests: ['mix'] });
+    const specific = value.interests.filter((item) => item !== 'mix');
+    const next = specific.includes(key)
+      ? specific.filter((item) => item !== key)
+      : [...specific, key];
+    onChange({ interests: next.length > 0 ? next : ['mix'] });
   };
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
@@ -199,320 +166,171 @@ const PlanMyTripForm = ({
     onSubmit();
   };
 
+  const stepButton =
+    'flex h-full w-9 shrink-0 cursor-pointer items-center justify-center bg-surface text-ink disabled:cursor-not-allowed disabled:opacity-40';
+
   return (
-    <form
-      onSubmit={handleSubmit}
-      noValidate
-      aria-busy={submitting}
-      className="w-full rounded-2xl bg-white px-6 py-10"
-    >
-      <h2 className="font-fraunces text-2xl font-semibold text-[#272922]">
-        Plan a new trip
-      </h2>
-      <p className="mt-2 font-poppins text-sm leading-relaxed text-[#606359]">
-        Tell us a bit about your trip. We&apos;ll find experiences that fit your
-        time and interests.
-      </p>
+    <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-3">
+      <div className="flex flex-col gap-3 rounded-[18px] border border-line-subtle p-3.5">
+        <div className="flex gap-2">
+          <div className="min-w-0 flex-1">
+            <p className={cn(LABEL, 'mb-1')}>Month</p>
+            <DropdownMenuPrimitive.Root>
+              <DropdownMenuPrimitive.Trigger asChild>
+                <button
+                  type="button"
+                  aria-label={`Travel month: ${value.month}`}
+                  className="flex h-10 w-full cursor-pointer items-center justify-between gap-2 rounded-control border border-line bg-surface px-2.5 font-poppins text-[13px] text-ink outline-none focus-visible:ring-2 focus-visible:ring-action/40"
+                >
+                  {value.month}
+                  <ChevronDown className="size-3.5 shrink-0" aria-hidden />
+                </button>
+              </DropdownMenuPrimitive.Trigger>
+              <DropdownMenuPrimitive.Portal>
+                <DropdownMenuPrimitive.Content
+                  align="start"
+                  sideOffset={6}
+                  className="z-50 grid w-56 grid-cols-3 gap-1 rounded-control border border-line bg-surface p-1.5 shadow-lg data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0"
+                >
+                  {MONTHS.map((month) => (
+                    <DropdownMenuPrimitive.Item
+                      key={month}
+                      onSelect={() => onChange({ month })}
+                      className={cn(
+                        'flex cursor-pointer select-none items-center justify-center rounded-lg border px-2 py-2 font-poppins text-sm outline-none',
+                        value.month === month
+                          ? 'border-action bg-tint font-semibold text-tint-ink'
+                          : 'border-transparent text-ink data-[highlighted]:bg-page',
+                      )}
+                    >
+                      {month.slice(0, 3)}
+                    </DropdownMenuPrimitive.Item>
+                  ))}
+                </DropdownMenuPrimitive.Content>
+              </DropdownMenuPrimitive.Portal>
+            </DropdownMenuPrimitive.Root>
+          </div>
 
-      {/* Step 1 — month */}
-      <div className="mt-7 flex flex-col gap-3">
-        <StepHeading
-          step={1}
-          label="When are you travelling?"
-          helper="Choose the month"
-        />
-
-        <DropdownMenuPrimitive.Root>
-          <DropdownMenuPrimitive.Trigger asChild>
-            <button
-              type="button"
-              aria-label="Select travel month"
-              className="group flex h-11 w-full items-center gap-2.5 rounded-xl border border-[#DDE3EC] bg-white px-3.5 font-poppins text-sm text-[#272922] outline-none transition-colors hover:border-[#c7d1e0] focus-visible:border-brand-primary focus-visible:ring-2 focus-visible:ring-brand-primary/30 data-[state=open]:border-brand-primary data-[state=open]:ring-2 data-[state=open]:ring-brand-primary/30"
+          <div className="min-w-0 flex-1">
+            <p className={cn(LABEL, 'mb-1')}>Days</p>
+            <div
+              key={errors.days ? invalidAttempts : 'valid'}
+              className={cn(
+                'flex h-10 items-center overflow-hidden rounded-control border',
+                daysError
+                  ? 'animate-shake border-red-500 motion-reduce:animate-none'
+                  : 'border-line',
+              )}
             >
-              <Calendar
-                className="size-4 shrink-0 text-[#606359]"
-                strokeWidth={2}
+              <button
+                type="button"
+                aria-label="One day fewer"
+                onClick={() => stepDays(currentDays - 1)}
+                disabled={currentDays <= MIN_DAYS}
+                className={stepButton}
+              >
+                <Minus className="size-3.5" aria-hidden />
+              </button>
+              <input
+                ref={daysInputRef}
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                autoComplete="off"
+                value={daysText}
+                onChange={handleDaysInput}
+                onBlur={() => setDaysBlurred(true)}
+                aria-label="Number of days"
+                aria-invalid={Boolean(daysError)}
+                aria-describedby={
+                  daysError ? `${idPrefix}-days-error` : undefined
+                }
+                className="h-full w-full min-w-0 flex-1 border-x border-line-subtle bg-surface text-center font-poppins text-[13px] font-semibold text-ink outline-none focus-visible:bg-tint"
               />
-              <span className="flex-1 text-left">
-                {value.month.slice(0, 3)}
-              </span>
-              <ChevronDown
-                className="size-4 shrink-0 text-[#8a8f83] transition-transform group-data-[state=open]:rotate-180"
-                strokeWidth={2}
-              />
-            </button>
-          </DropdownMenuPrimitive.Trigger>
-          <DropdownMenuPrimitive.Portal>
-            <DropdownMenuPrimitive.Content
-              align="start"
-              sideOffset={6}
-              className="z-50 grid w-[var(--radix-dropdown-menu-trigger-width)] grid-cols-3 gap-1 rounded-xl border border-[#DDE3EC] bg-white p-1.5 shadow-lg data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0"
-            >
-              {MONTHS.map((month) => {
-                const isSelected = value.month === month;
-                return (
-                  <DropdownMenuPrimitive.Item
-                    key={month}
-                    onSelect={() => onChange({ month })}
-                    className={cn(
-                      'flex cursor-pointer select-none items-center justify-center rounded-lg border px-2 py-2 font-poppins text-sm outline-none transition-colors',
-                      isSelected
-                        ? 'border-brand-primary bg-brand-primary/10 font-semibold text-brand-primary'
-                        : 'border-transparent font-medium text-[#40453b] data-[highlighted]:bg-[#f4f6fa] data-[highlighted]:text-[#272922]',
-                    )}
-                  >
-                    {month.slice(0, 3)}
-                  </DropdownMenuPrimitive.Item>
-                );
-              })}
-            </DropdownMenuPrimitive.Content>
-          </DropdownMenuPrimitive.Portal>
-        </DropdownMenuPrimitive.Root>
+              <button
+                type="button"
+                aria-label="One day more"
+                onClick={() => stepDays(currentDays + 1)}
+                disabled={currentDays >= MAX_DAYS}
+                className={stepButton}
+              >
+                <Plus className="size-3.5" aria-hidden />
+              </button>
+            </div>
+          </div>
+        </div>
+        <FieldError id={`${idPrefix}-days-error`} message={daysError} />
 
         <div className="flex flex-col gap-1">
-          <p className="font-poppins text-caption italic text-ink-muted">
+          <p className="font-poppins text-xs italic text-ink-muted">
             {MONTH_NOTES[value.month]}
           </p>
           {SHOW_SEASON_COUNTS && <SeasonCountLines month={value.month} />}
         </div>
-      </div>
 
-      <div className="my-7 h-px w-full bg-[#E3EAF4]" />
-
-      {/* Step 2 — days */}
-      <div className="flex flex-col gap-3">
-        <StepHeading
-          step={2}
-          label="For how many days?"
-          helper="Enter your total days"
-        />
-
-        <div
-          key={errors.days ? invalidAttempts : 'valid'}
-          className={cn(
-            'flex items-center gap-2',
-            errors.days && 'animate-shake motion-reduce:animate-none',
-          )}
-        >
-          <button
-            type="button"
-            aria-label="Decrease days"
-            onClick={() => stepDays(currentDays - 1)}
-            disabled={currentDays <= MIN_DAYS}
-            className="flex size-10 shrink-0 items-center justify-center rounded-2xl border border-[#DDE3EC] bg-white text-[#40453b] transition-colors hover:border-[#c7d1e0] disabled:cursor-not-allowed disabled:opacity-40"
+        <div>
+          <p className={cn(LABEL, 'mb-1.5')}>What kind of trip?</p>
+          <div
+            role="group"
+            aria-label="What kind of trip?"
+            className="flex flex-wrap gap-1.5"
           >
-            <Minus className="size-4" strokeWidth={2.2} />
-          </button>
-          <label
-            className={cn(
-              'flex h-10 w-[120px] items-center justify-center gap-1.5 rounded-2xl border bg-white px-3 font-poppins text-sm font-medium text-[#272922] transition-colors focus-within:ring-2',
-              daysError
-                ? 'border-red-500 focus-within:ring-red-500/30'
-                : 'border-[#DDE3EC] focus-within:border-brand-primary focus-within:ring-brand-primary/30',
-            )}
-          >
-            <input
-              ref={daysInputRef}
-              type="text"
-              inputMode="numeric"
-              pattern="[0-9]*"
-              autoComplete="off"
-              value={daysText}
-              onChange={handleDaysInput}
-              onBlur={() => setDaysBlurred(true)}
-              aria-label="Number of days"
-              aria-invalid={Boolean(daysError)}
-              aria-describedby={
-                daysError ? `${idPrefix}-days-error` : undefined
-              }
-              className="w-[4ch] bg-transparent text-center outline-none"
-            />
-            {value.days === 1 ? 'day' : 'days'}
-          </label>
-          <button
-            type="button"
-            aria-label="Increase days"
-            onClick={() => stepDays(currentDays + 1)}
-            disabled={currentDays >= MAX_DAYS}
-            className="flex size-10 shrink-0 items-center justify-center rounded-2xl border border-[#DDE3EC] bg-white text-[#40453b] transition-colors hover:border-[#c7d1e0] disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            <Plus className="size-4" strokeWidth={2.2} />
-          </button>
-        </div>
-        <FieldError id={`${idPrefix}-days-error`} message={daysError} />
-      </div>
-
-      <div className="my-7 h-px w-full bg-[#E3EAF4]" />
-
-      {/* Step 3 — interests (multi-select) */}
-      <div className="flex flex-col gap-3">
-        <StepHeading
-          step={3}
-          label="What do you want to experience?"
-          helper="Choose all that sound like your kind of trip."
-        />
-
-        <div
-          role="group"
-          key={errors.interests ? invalidAttempts : 'valid'}
-          aria-label="Interests"
-          aria-describedby={
-            errors.interests ? `${idPrefix}-interests-error` : undefined
-          }
-          className={cn(
-            'grid grid-cols-2 gap-2 sm:grid-cols-3',
-            errors.interests && 'animate-shake motion-reduce:animate-none',
-          )}
-        >
-          {INTEREST_OPTIONS.map(({ key, label }) => {
-            const Icon = INTEREST_ICONS[key];
-            const isSelected = value.interests.includes(key);
-            return (
-              <button
+            {TRIP_KINDS.map(({ key, label }) => (
+              <Chip
                 key={key}
-                type="button"
-                aria-pressed={isSelected}
-                onClick={() => toggleInterest(key)}
-                className={cn(
-                  'relative flex min-h-[62px] flex-col items-center justify-center gap-1 rounded-control border px-1 py-1.5 text-center transition-colors',
-                  isSelected
-                    ? 'border-tint-line bg-tint text-tint-ink'
-                    : 'border-line bg-surface text-ink hover:border-[#c7d1e0]',
-                )}
+                selected={value.interests.includes(key)}
+                onClick={() => toggleKind(key)}
               >
-                {isSelected && (
-                  <Check
-                    className="absolute right-1.5 top-1.5 size-3"
-                    strokeWidth={3}
-                    aria-hidden
-                  />
-                )}
-                <Icon className="size-[18px]" strokeWidth={1.9} />
-                <span
-                  className={cn(
-                    'font-poppins text-caption leading-tight',
-                    isSelected ? 'font-semibold' : 'font-medium',
-                  )}
-                >
-                  {label}
-                </span>
-              </button>
-            );
-          })}
+                {label}
+              </Chip>
+            ))}
+          </div>
+          <p className={HELP}>
+            {value.interests.includes('mix')
+              ? 'Showing every kind of trip.'
+              : 'Showing trips that match your choice.'}
+          </p>
+          <FieldError
+            id={`${idPrefix}-interests-error`}
+            message={errors.interests}
+          />
         </div>
-        <p className="font-poppins text-caption text-ink-muted">
-          {value.interests.includes('mix')
-            ? 'Showing every kind of trek.'
-            : 'Showing trips that match your choice.'}
-        </p>
-        <FieldError
-          id={`${idPrefix}-interests-error`}
-          message={errors.interests}
-        />
-      </div>
 
-      <div className="my-7 h-px w-full bg-[#E3EAF4]" />
-
-      {/* Step 4 — difficulty */}
-      <div className="flex flex-col gap-3">
-        <StepHeading
-          step={4}
-          label="How challenging should your trip feel?"
-          helper="Choose the level that feels comfortable for you."
-        />
-
-        <div
-          role="group"
-          key={errors.difficulty ? invalidAttempts : 'valid'}
-          aria-label="Difficulty"
-          aria-describedby={
-            errors.difficulty ? `${idPrefix}-difficulty-error` : undefined
-          }
-          className={cn(
-            'grid grid-cols-3 gap-2 lg:grid-cols-1 xl:grid-cols-3',
-            errors.difficulty && 'animate-shake motion-reduce:animate-none',
-          )}
-        >
-          {DIFFICULTIES.map((level) => {
-            const isSelected = value.difficulty === level;
-            return (
-              <button
+        <div>
+          <p className={cn(LABEL, 'mb-1.5')}>
+            How challenging should your trip feel?
+          </p>
+          <div
+            role="group"
+            aria-label="Difficulty"
+            className="flex flex-wrap gap-1.5"
+          >
+            {DIFFICULTY_CHOICES.map((level) => (
+              <Chip
                 key={level}
-                type="button"
-                aria-pressed={isSelected}
+                selected={value.difficulty === level}
                 onClick={() => onChange({ difficulty: level })}
-                className={cn(
-                  'h-10 min-w-0 rounded-xl border px-1 font-poppins text-[12.5px] transition-colors',
-                  isSelected
-                    ? 'border-brand-primary bg-brand-primary/10 font-semibold text-brand-primary'
-                    : 'border-[#DDE3EC] bg-white font-medium text-[#40453b] hover:border-[#c7d1e0]',
-                )}
               >
                 {level}
-              </button>
-            );
-          })}
+              </Chip>
+            ))}
+          </div>
+          <p className={HELP}>
+            {value.difficulty === 'All'
+              ? 'Showing every level. Each trip shows its own.'
+              : 'Choose the level that feels comfortable for you.'}
+          </p>
+          <FieldError
+            id={`${idPrefix}-difficulty-error`}
+            message={errors.difficulty}
+          />
         </div>
-        <FieldError
-          id={`${idPrefix}-difficulty-error`}
-          message={errors.difficulty}
-        />
       </div>
 
-      <div className="my-7 h-px w-full bg-[#E3EAF4]" />
-
-      {/* Step 5 — note (stored with a saved plan, not used to rank) */}
-      <div className="flex flex-col gap-3">
-        <StepHeading step={5} label="Anything else?" helper="Optional" />
-        <Textarea
-          value={value.note}
-          onChange={(event) => onChange({ note: event.target.value })}
-          maxLength={NOTE_MAX_LENGTH}
-          rows={3}
-          aria-label="Note"
-          aria-invalid={Boolean(errors.note)}
-          aria-describedby={errors.note ? `${idPrefix}-note-error` : undefined}
-          placeholder="e.g. travelling with kids, or avoiding crowds"
-          className="rounded-control border-line bg-surface font-poppins text-body text-ink"
-        />
-        <p className="font-poppins text-caption text-ink-muted">
-          {NOTE_CAPTION}
-        </p>
-        <FieldError id={`${idPrefix}-note-error`} message={errors.note} />
-      </div>
-
-      <div className="my-7 h-px w-full bg-[#E3EAF4]" />
-
-      {/* Actions */}
-      <div className="flex items-center justify-end gap-2">
-        <Button
-          type="button"
-          variant="ghost"
-          onClick={onClear}
-          disabled={submitting}
-          className="h-11 rounded-xl px-4 font-poppins text-sm font-medium text-[#606359] hover:bg-transparent hover:text-[#272922]"
-        >
-          Clear
-        </Button>
-        <Button
-          type="submit"
-          variant="brand"
-          disabled={submitting}
-          className="h-11 w-full max-w-[200px] flex-1 font-poppins disabled:cursor-not-allowed disabled:bg-[#DDE3EC] disabled:text-[#9aa3b2] disabled:opacity-100"
-        >
-          {submitting ? (
-            <>
-              <Loader2 className="size-4 animate-spin" />
-              Finding…
-            </>
-          ) : (
-            <>
-              Find My Trip
-              <ArrowRight className="size-4" />
-            </>
-          )}
-        </Button>
-      </div>
+      <Button type="submit" variant="brand" size="md" className="h-12 w-full">
+        Find my trip
+        <ArrowRight aria-hidden />
+      </Button>
     </form>
   );
 };

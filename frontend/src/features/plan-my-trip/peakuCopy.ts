@@ -38,11 +38,45 @@ export function welcomeLine(): string {
   return "Tell me your month, days and what you enjoy. I'll put together up to 3 plans from Trails Nepal trips.";
 }
 
+/** Start screen (P01). */
+export const GREETING_LINE =
+  'Tell me when and for how long. I will show every kind of trip, and you can narrow it down.';
+/**
+ * The only copy of this line. When an AI model is connected, switch back to:
+ * "Peaku is still learning Trails Nepal, and gets help from an AI model."
+ */
+export const HONEST_LINE =
+  'Peaku is still learning Trails Nepal. For now it gives ready-made answers.';
+/** The scripted answer to anything typed in "Ask Peaku". */
+export const CHAT_REPLY_LINE =
+  "I can't answer messages yet. Use the filters and press Find my trip.";
+
+/** The filters as short labels, for the chat recap (P03, P07). */
+export function filterLabels(request: PeakuRequest): string[] {
+  const kinds = request.interests.includes('mix')
+    ? 'All kinds'
+    : interestsText(request.interests);
+  return [
+    request.month,
+    dayText(request.days),
+    kinds.charAt(0).toUpperCase() + kinds.slice(1),
+    request.difficulty === 'All' ? 'All levels' : request.difficulty,
+  ];
+}
+
+/** "7 days in October, moderate." */
+export function searchSentence(request: PeakuRequest): string {
+  const level =
+    request.difficulty === 'All'
+      ? 'all levels'
+      : request.difficulty.toLowerCase();
+  return `${dayText(request.days)} in ${request.month}, ${level}.`;
+}
+
 /** The real steps the search takes, in order. */
 export function loadingSteps(request: PeakuRequest): string[] {
-  const difficulty = request.difficulty
-    ? `${request.difficulty.toLowerCase()} `
-    : '';
+  const difficulty =
+    request.difficulty === 'All' ? '' : `${request.difficulty.toLowerCase()} `;
   return [
     `Checking ${request.month} seasons…`,
     `Matching ${difficulty}trips…`,
@@ -51,7 +85,10 @@ export function loadingSteps(request: PeakuRequest): string[] {
 }
 
 export function resultsNote(request: PeakuRequest, count: number): string {
-  const difficulty = request.difficulty?.toLowerCase() ?? 'any difficulty';
+  const difficulty =
+    request.difficulty === 'All'
+      ? 'any difficulty'
+      : request.difficulty.toLowerCase();
   const plans = count === 1 ? '1 plan' : `${count} plans`;
   return `${dayText(request.days)} in ${request.month}, ${interestsText(request.interests)}, ${difficulty}. Here ${count === 1 ? 'is' : 'are'} ${plans}${count > 1 ? ', best match first' : ''}.`;
 }

@@ -8,8 +8,9 @@ import {
   MAX_SEGMENT_DAYS,
   MAX_TREK_DAYS_SLUGS,
 } from './constants';
+import { LEVELS, mergeLevels } from './allLevels';
 import { SAMPLE_OPTIONS } from './fixture';
-import type { RecommendationRequest } from './preferences';
+import type { RecommendationRequest, SearchRequest } from './preferences';
 import {
   EMPTY_REASONS,
   type RecommendationResult,
@@ -132,13 +133,31 @@ function unwrap(body: unknown): unknown {
   return body;
 }
 
+/** Searches for plans. "All" difficulty asks once per level and merges. */
+export async function fetchRecommendations(
+  request: SearchRequest,
+  signal?: AbortSignal,
+): Promise<RecommendationResult> {
+  const { difficulty, ...rest } = request;
+  if (difficulty !== 'all') {
+    return fetchOneLevel({ ...rest, difficulty }, signal);
+  }
+  const results = await Promise.all(
+    LEVELS.map((level) =>
+      fetchOneLevel({ ...rest, difficulty: level }, signal),
+    ),
+  );
+  // Sample plans are the same whatever is asked: nothing to merge.
+  return results[0].source === 'sample' ? results[0] : mergeLevels(results);
+}
+
 /**
  * POST `${NEXT_PUBLIC_API_URL}/api/recommendations`. No sign-in required.
  *
  * With NEXT_PUBLIC_API_URL unset (the static staging deploy) this returns the
  * labelled sample fixture instead, so the flow stays usable.
  */
-export async function fetchRecommendations(
+async function fetchOneLevel(
   request: RecommendationRequest,
   signal?: AbortSignal,
 ): Promise<RecommendationResult> {
