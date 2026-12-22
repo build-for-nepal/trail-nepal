@@ -58,8 +58,8 @@ type LeaveAction = "back" | "close";
 // Which launcher bubble is showing: "Hi!" first, then "How can I help you?", then nothing.
 type GreetingStage = "hi" | "help" | "hidden";
 
-// Server address. Set NEXT_PUBLIC_API_URL in .env.local to change it.
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+// Server address. Set NEXT_PUBLIC_PEAKU_API_URL in .env.local to change it.
+const API_URL = process.env.NEXT_PUBLIC_PEAKU_API_URL ?? "http://localhost:8000";
 
 // Images stored in public/peaku/
 const MASCOT_SRC = "/peaku/peaku.png";
