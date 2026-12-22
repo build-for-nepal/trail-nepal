@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  activitySlot,
+  addDayActivity,
+  entryActivities,
+  removeEntryActivity,
   blockedByTransfer,
   canMove,
   catalogPosition,
@@ -43,6 +47,28 @@ function trekDay(dayNumber: number): TrekDay {
 }
 
 const trekDays = { 'demo-trek': [1, 2, 3, 4].map(trekDay) };
+
+describe('activities on one day', () => {
+  it('saves to that day only and can be removed', () => {
+    const added = addDayActivity(doc(), 'block-1', 1, ' Visit the viewpoint ');
+    const block = added.segments[0]!;
+    expect(entryActivities(block, 1)).toEqual(['Visit the viewpoint']);
+    expect(entryActivities(block, 0)).toEqual([]);
+    expect(block.activities).toBeUndefined();
+    expect(
+      entryActivities(
+        removeEntryActivity(added, 'block-1', 1, 0).segments[0]!,
+        1,
+      ),
+    ).toEqual([]);
+  });
+
+  it('has no place in a longer block with no day list', () => {
+    const old: Segment = { id: 'b', kind: 'block', slug: 'x', days: 6 };
+    expect(activitySlot(old, 2)).toBeNull();
+    expect(activitySlot({ ...old, days: 1 }, 0)).toBe('segment');
+  });
+});
 
 describe('catalogPosition', () => {
   it('counts only catalogue days', () => {

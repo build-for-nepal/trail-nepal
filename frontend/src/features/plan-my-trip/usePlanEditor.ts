@@ -8,7 +8,7 @@ import { savingAvailable } from '@/lib/trips';
 import { useAuthStore } from '@/store/authStore';
 import { useToastStore } from '@/store/toastStore';
 import {
-  addActivity,
+  addDayActivity,
   addExtraDay,
   listDays,
   listDaysDetailed,
@@ -18,7 +18,9 @@ import {
   saveProblem,
   segmentSpans,
   setNote,
+  removeEntryActivity,
 } from './itinerary';
+import type { RemovableRest } from './editorModel';
 import { addRestDay, removeAddedRestDay } from './restDays';
 import { SAVE_UNAVAILABLE_LINE, SHARE_FAILED_LINE } from './peakuCopy';
 import type { RecommendationRequest } from './preferences';
@@ -177,7 +179,7 @@ export function usePlanEditor({
   const saveLabel = plan.saving
     ? 'Saving…'
     : !plan.link
-      ? 'Save plan'
+      ? 'Save trip'
       : plan.dirty
         ? 'Save changes'
         : 'Saved';
@@ -263,8 +265,10 @@ export function usePlanEditor({
   };
 
   const handleRemove = (segmentId: string) => {
+    const target = spans.find((s) => s.segment.id === segmentId);
     change((value) => removeSegment(value, segmentId));
-    setSelectedDay(1);
+    // Stay beside the removed days.
+    setSelectedDay(Math.max(1, (target?.firstDay ?? 1) - 1));
     setAdding(null);
     setConfirmRemove(null);
   };
@@ -301,7 +305,9 @@ export function usePlanEditor({
 
   const submitActivity = (text: string) => {
     if (!current) return;
-    change((value) => addActivity(value, current.segment.id, text));
+    change((value) =>
+      addDayActivity(value, current.segment.id, current.offset, text),
+    );
     setAdding(null);
   };
 
@@ -316,9 +322,28 @@ export function usePlanEditor({
     change((value) => removeActivity(value, current.segment.id, index));
   };
 
+  const removeDayActivityAt = (index: number) => {
+    if (!current) return;
+    change((value) =>
+      removeEntryActivity(value, current.segment.id, current.offset, index),
+    );
+  };
+
   const clearNote = () => {
     if (!current) return;
     change((value) => setNote(value, current.segment.id, current.offset, ''));
+  };
+
+  /** Takes out one added rest day anywhere in the plan ("one day over"). */
+  const removeRest = (rest: RemovableRest) => {
+    change((value) =>
+      rest.type === 'segment'
+        ? removeSegment(value, rest.segmentId)
+        : removeAddedRestDay(value, rest.segmentIndex, rest.entryIndex),
+    );
+    setSelectedDay(1);
+    setAdding(null);
+    setConfirmRemove(null);
   };
 
   const handleRemoveAddedRest = () => {
@@ -377,7 +402,9 @@ export function usePlanEditor({
     submitActivity,
     submitNote,
     removeActivityAt,
+    removeDayActivityAt,
     clearNote,
     handleRemoveAddedRest,
+    removeRest,
   };
 }

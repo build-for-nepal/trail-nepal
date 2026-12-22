@@ -1,6 +1,7 @@
 // Relative imports: the test runner has no "@/" alias.
 import { TRAILS } from '../../static/trek';
 import type { Trek } from '../../types/trek';
+import { fitsChoices } from './catalogMatch';
 import type { TripPreferences } from './preferences';
 import type { EmptyReason, PlanOption, SegmentKind } from './types';
 
@@ -117,6 +118,36 @@ export function parseNearMiss(
   return match ? { name: match[1]!, more: Number(match[2]) } : null;
 }
 
+/**
+ * The server ranks plans, it does not filter them by trip kind or level. Only
+ * plans whose every trip matches both may be listed as fitting.
+ */
+export function matchingOptions(
+  searched: TripPreferences,
+  options: PlanOption[],
+): PlanOption[] {
+  return options.filter((option) => {
+    const trips = plannedTrips(option);
+    return (
+      trips.length > 0 &&
+      trips.every(
+        ({ trail }) => trail !== undefined && fitsChoices(trail, searched),
+      )
+    );
+  });
+}
+
+/** The same rule for the "needs more days" lines. */
+export function matchingNearMisses(
+  searched: TripPreferences,
+  lines: string[],
+): string[] {
+  return lines.filter((line) => {
+    const trail = TRAILS_BY_TITLE.get(parseNearMiss(line)?.name ?? '');
+    return trail !== undefined && fitsChoices(trail, searched);
+  });
+}
+
 export type ResultsState =
   /** P05: the trip wanted does not fit in the days. */
   | { kind: 'short'; name: string; needs: number; isTrek: boolean }
@@ -144,7 +175,8 @@ export function resultsState(
   const misses = nearMisses.flatMap((line) => parseNearMiss(line) ?? []);
   const miss =
     options.length === 0
-      ? reason === 'too-short'
+      ? // No reason: the server sent plans, and none matched the choices.
+        reason === 'too-short' || reason === undefined
         ? misses[0]
         : undefined
       : wantsTrek && withTrek.length === 0

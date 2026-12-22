@@ -23,7 +23,11 @@ import type {
 } from '@/features/plan-my-trip/types';
 import { ItineraryEditor } from '@/features/plan-my-trip/ItineraryEditor';
 import { ResultsView } from '@/features/plan-my-trip/ResultsView';
-import { plannedTrips } from '@/features/plan-my-trip/results';
+import {
+  matchingNearMisses,
+  matchingOptions,
+  plannedTrips,
+} from '@/features/plan-my-trip/results';
 import { Button } from '@/components/ui/button';
 import {
   currentMonthName,
@@ -421,7 +425,10 @@ const PlanMyTripLayout = () => {
   /** P05: with enough days, open the plan that holds the wanted trip. */
   const planLonger = async (days: number, name: string) => {
     const result = await searchAgain({ days });
-    const option = result?.options.find((candidate) =>
+    const option = matchingOptions(
+      { ...searched, days },
+      result?.options ?? [],
+    ).find((candidate) =>
       plannedTrips(candidate).some((trip) => trip.name === name),
     );
     // Not in any plan: the new results are on screen, and nothing is made up.
@@ -441,7 +448,7 @@ const PlanMyTripLayout = () => {
     const level = difficulty === 'all' ? editing?.option?.level : difficulty;
     return level ? { ...rest, difficulty: level } : undefined;
   })();
-  const shown = options.filter((option) => plannedTrips(option).length > 0);
+  const shown = matchingOptions(searched, options);
 
   const panel = (
     <PeakuPanel
@@ -467,21 +474,9 @@ const PlanMyTripLayout = () => {
   );
 
   return (
-    <div
-      className={
-        editing || opening
-          ? 'min-h-screen w-full bg-page pb-20 pt-[88px]'
-          : // Desktop: 70px is the menu bar's height, so nothing shows between.
-            'min-h-screen w-full bg-page pt-[88px] lg:pt-[70px]'
-      }
-    >
-      <div
-        className={
-          editing || opening
-            ? 'mx-auto w-full max-w-[1600px] px-4 pt-6 md:px-8 lg:px-12'
-            : 'w-full'
-        }
-      >
+    // Desktop: 70px is the menu bar's height, so nothing shows between.
+    <div className="min-h-screen w-full bg-page pt-[88px] lg:pt-[70px]">
+      <div className="w-full">
         {editing ? (
           <ItineraryEditor
             key={editing.savedId ?? editing.option?.rank}
@@ -496,11 +491,16 @@ const PlanMyTripLayout = () => {
             carriedMeta={editing.carriedMeta}
             onBack={closeEditor}
             onBeforeLogin={stashCurrentPlan}
+            filters={editing.savedId ? undefined : searched}
+            onEditFilters={() => {
+              closeEditor();
+              editResults();
+            }}
           />
         ) : opening ? (
           <section
             role={opening.state === 'error' ? 'alert' : 'status'}
-            className="mx-auto max-w-xl rounded-panel border border-line-subtle bg-surface p-8 text-center shadow-soft"
+            className="mx-auto mt-6 max-w-xl rounded-panel border border-line-subtle bg-surface p-8 text-center shadow-soft"
           >
             <p className="text-body text-ink">
               {opening.state === 'loading'
@@ -554,7 +554,7 @@ const PlanMyTripLayout = () => {
                 <button
                   type="button"
                   onClick={() => setFiltersOpen(true)}
-                  className="sticky top-[96px] z-20 mx-4 mt-4 flex w-fit items-center gap-2 rounded-[var(--radius-button)] bg-surface px-4 py-2.5 font-poppins text-sm font-medium text-ink shadow-md"
+                  className="sticky top-[96px] z-20 mx-4 mt-4 flex w-fit items-center gap-2 rounded-[var(--radius-button)] border border-line bg-surface px-4 py-2.5 font-poppins text-sm font-medium text-ink shadow-md"
                 >
                   <SlidersHorizontal className="size-4" />
                   Filters
@@ -591,12 +591,18 @@ const PlanMyTripLayout = () => {
               {status === 'loading' ? (
                 <PlanMyTripLoading />
               ) : status === 'error' ? (
-                <FallbackTrips asked={asked} />
-              ) : status === 'success' ? (
+                <FallbackTrips
+                  asked={asked}
+                  onEditFilters={() => {
+                    setPreferences(asked);
+                    editFilters();
+                  }}
+                />
+              ) :status === 'success' ? (
                 <ResultsView
                   searched={searched}
                   options={shown}
-                  nearMisses={nearMisses}
+                  nearMisses={matchingNearMisses(searched, nearMisses)}
                   reason={reason}
                   source={source}
                   onPlan={openOption}

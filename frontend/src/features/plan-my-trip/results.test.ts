@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_PREFERENCES, type TripPreferences } from './preferences';
 import {
   altitudeText,
+  matchingNearMisses,
+  matchingOptions,
   parseNearMiss,
   plannedTrips,
   resultsState,
@@ -75,6 +77,46 @@ describe('parseNearMiss', () => {
       more: 1,
     });
     expect(parseNearMiss('Something else.')).toBeNull();
+  });
+});
+
+describe('matchingOptions', () => {
+  const hikes = option([
+    arrival,
+    block('1', 'godawari-phulchoki', 1),
+  ]);
+  const searched = asked({
+    interests: ['trekking'],
+    difficulty: 'Challenging',
+  });
+
+  it('drops plans of another kind or level', () => {
+    expect(matchingOptions(searched, [hikes, trek, culture])).toEqual([]);
+  });
+
+  it('keeps everything under All', () => {
+    expect(matchingOptions(asked({}), [hikes, trek, culture])).toHaveLength(3);
+  });
+
+  it('drops a plan when one of its trips does not match', () => {
+    const mixed = option([
+      arrival,
+      block('1', 'abc-trek', 7),
+      block('2', 'bandipur-hill-town', 2),
+    ]);
+    const moderate = asked({
+      interests: ['trekking'],
+      difficulty: 'Moderate',
+    });
+    expect(matchingOptions(moderate, [mixed, trek])).toEqual([trek]);
+  });
+
+  it('keeps only the near misses that match', () => {
+    const lines = [
+      'Annapurna Base Camp Trek needs 2 more days.',
+      'EBC Trek needs 9 more days.',
+    ];
+    expect(matchingNearMisses(searched, lines)).toEqual([lines[1]]);
   });
 });
 

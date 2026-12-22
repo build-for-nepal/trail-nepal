@@ -33,6 +33,13 @@ export function saveProblem(doc: ItineraryDoc): string | null {
     (s) =>
       (s.activities?.length ?? 0) > MAX_ACTIVITIES_PER_SEGMENT ||
       (s.activities ?? []).some((line) => line.length > MAX_ACTIVITY_LENGTH) ||
+      (s.dayList ?? []).some(
+        (entry) =>
+          (entry.activities?.length ?? 0) > MAX_ACTIVITIES_PER_SEGMENT ||
+          (entry.activities ?? []).some(
+            (line) => line.length > MAX_ACTIVITY_LENGTH,
+          ),
+      ) ||
       Object.values(s.notes ?? {}).some(
         (note) => note.length > MAX_DAY_NOTE_LENGTH,
       ),
@@ -344,6 +351,88 @@ export function removeActivity(
     ...segment,
     activities: (segment.activities ?? []).filter((_, i) => i !== lineIndex),
   }));
+}
+
+/**
+ * Where one day's own activity lines are saved: in its `dayList` entry, or on
+ * the segment when the segment is a single day. Null when the plan format has
+ * no place for them: a block of several days with no day list.
+ */
+export function activitySlot(
+  segment: Segment,
+  offset: number,
+): 'entry' | 'segment' | null {
+  if (segment.dayList?.length === segment.days && segment.dayList[offset])
+    return 'entry';
+  return segment.days === 1 ? 'segment' : null;
+}
+
+/** The lines saved on this day's own entry. Segment lines are not included. */
+export function entryActivities(segment: Segment, offset: number): string[] {
+  return activitySlot(segment, offset) === 'entry'
+    ? (segment.dayList![offset]!.activities ?? [])
+    : [];
+}
+
+/** Room for one more activity on this one day. */
+export function canAddDayActivity(segment: Segment, offset: number): boolean {
+  const slot = activitySlot(segment, offset);
+  if (slot === 'entry')
+    return (
+      entryActivities(segment, offset).length < MAX_ACTIVITIES_PER_SEGMENT
+    );
+  return slot === 'segment' && canAddActivity(segment);
+}
+
+function withEntryActivities(
+  segment: Segment,
+  offset: number,
+  lines: string[],
+): Segment {
+  return {
+    ...segment,
+    dayList: segment.dayList!.map((entry, i) =>
+      i === offset ? { ...entry, activities: lines } : entry,
+    ),
+  };
+}
+
+/** Adds an activity to one day, and to no other. */
+export function addDayActivity(
+  doc: ItineraryDoc,
+  segmentId: string,
+  offset: number,
+  text: string,
+): ItineraryDoc {
+  const line = text.trim();
+  if (!line || line.length > MAX_ACTIVITY_LENGTH) return doc;
+  return updateSegment(doc, segmentId, (segment) => {
+    if (!canAddDayActivity(segment, offset)) return segment;
+    return activitySlot(segment, offset) === 'entry'
+      ? withEntryActivities(segment, offset, [
+          ...entryActivities(segment, offset),
+          line,
+        ])
+      : { ...segment, activities: [...(segment.activities ?? []), line] };
+  });
+}
+
+/** Removes one of the lines saved on a day's own entry. */
+export function removeEntryActivity(
+  doc: ItineraryDoc,
+  segmentId: string,
+  offset: number,
+  lineIndex: number,
+): ItineraryDoc {
+  return updateSegment(doc, segmentId, (segment) =>
+    activitySlot(segment, offset) === 'entry'
+      ? withEntryActivities(
+          segment,
+          offset,
+          entryActivities(segment, offset).filter((_, i) => i !== lineIndex),
+        )
+      : segment,
+  );
 }
 
 /** Set the note for one day of a segment; an empty note clears it. */

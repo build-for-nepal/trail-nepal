@@ -13,6 +13,8 @@ export default function TrekkingMap({
   flagAtStart,
   onDayClick,
   focus,
+  hideElevation,
+  trailColor,
 }: TrekkingMapProps) {
   const { data: rawData, isLoading, error } = useTrekkingData(geojsonId);
 
@@ -33,8 +35,8 @@ export default function TrekkingMap({
       ...rawData,
       features: rawData.features.filter(
         (f) =>
-          (f.properties as any)?.ref === 'ABC' ||
-          (f.properties as any)?.name === 'Annapurna Base Camp Trek',
+          f.properties?.ref === 'ABC' ||
+          f.properties?.name === 'Annapurna Base Camp Trek',
       ),
     };
   }
@@ -85,6 +87,8 @@ export default function TrekkingMap({
           flagAtStart={flagAtStart}
           onDayClick={onDayClick}
           focus={focus}
+          hideElevation={hideElevation}
+          trailColor={trailColor}
         />{' '}
       </div>
     </div>

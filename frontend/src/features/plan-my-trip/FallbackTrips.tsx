@@ -6,11 +6,24 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { trailHref } from '@/lib/trail';
 import { catalogMatches } from './catalogMatch';
+import { NoTripFits } from './NoTripFits';
 import type { TripPreferences } from './preferences';
 
-/** The right side when Peaku cannot reply (board P07). */
-export function FallbackTrips({ asked }: { asked: TripPreferences }) {
-  const trips = catalogMatches(asked);
+/**
+ * Single trips from the site's list: when Peaku cannot reply (board P07), and
+ * when none of the server's plans match the chosen kind and level.
+ */
+export function FallbackTrips({
+  asked,
+  exclude,
+  onEditFilters,
+}: {
+  asked: TripPreferences;
+  exclude?: string[];
+  /** Back to the Start screen with these filters filled in. */
+  onEditFilters: () => void;
+}) {
+  const trips = catalogMatches(asked, exclude);
   return (
     <section className="flex min-w-0 flex-col gap-3.5">
       <div>
@@ -24,9 +37,7 @@ export function FallbackTrips({ asked }: { asked: TripPreferences }) {
       </div>
 
       {trips.length === 0 ? (
-        <p className="rounded-panel bg-surface p-6 font-poppins text-sm text-ink">
-          No trip in our list fits all of these filters.
-        </p>
+        <NoTripFits asked={asked} onEditFilters={onEditFilters} />
       ) : (
         <ul className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
           {trips.map((trip, index) => (

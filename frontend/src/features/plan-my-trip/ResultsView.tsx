@@ -5,12 +5,18 @@ import { ArrowRight, TriangleAlert } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { MAX_TRIP_DAYS } from './constants';
+import { FallbackTrips } from './FallbackTrips';
 import { MONTH_NOTES } from './monthNotes';
 import { NearMissList } from './NearMissList';
 import { CultureCard, EXPERT_LINE, GridCard, OptionCard } from './OptionCard';
 import { emptyReasonLine, sampleLine } from './peakuCopy';
 import type { TripPreferences } from './preferences';
-import { dayLabel, plannedTrips, resultsState } from './results';
+import {
+  dayLabel,
+  parseNearMiss,
+  plannedTrips,
+  resultsState,
+} from './results';
 import type { EmptyReason, PlanOption, RecommendationSource } from './types';
 
 type Props = {
@@ -99,6 +105,15 @@ export function ResultsView({
       />
     ));
 
+  /** No plan matched: matching single trips, or the "no trip fits" card. */
+  const singleTrips = () => (
+    <FallbackTrips
+      asked={searched}
+      exclude={nearMisses.flatMap((line) => parseNearMiss(line)?.name ?? [])}
+      onEditFilters={onEdit}
+    />
+  );
+
   const body = () => {
     if (state.kind === 'short') {
       return (
@@ -119,11 +134,13 @@ export function ResultsView({
               </Button>
             )}
           </Banner>
-          {options.length > 0 && (
+          {options.length > 0 ? (
             <>
               <h2 className={SUBHEADING}>Trips that fit in {dayLabel(asked)}</h2>
               {grid(false)}
             </>
+          ) : (
+            singleTrips()
           )}
         </>
       );
@@ -157,6 +174,16 @@ export function ResultsView({
     }
 
     const [best, ...others] = options;
+
+    // No server reason: its plans did not match the chosen kind and level.
+    if (!best && !reason) {
+      return (
+        <>
+          {singleTrips()}
+          <NearMissList nearMisses={nearMisses} className="px-1" />
+        </>
+      );
+    }
 
     if (!best) {
       return (

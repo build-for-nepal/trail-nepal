@@ -41,6 +41,10 @@ export interface MapClientProps {
   flagAtStart?: boolean;
   onDayClick?: (index: number) => void;
   focus?: DayFocus | null;
+  /** Leaves out the elevation profile (the planner words altitude differently). */
+  hideElevation?: boolean;
+  /** Repaints the route line; the trip pages leave it out. */
+  trailColor?: string;
 }
 
 export interface TrekkingMapProps {
@@ -52,6 +56,8 @@ export interface TrekkingMapProps {
   flagAtStart?: boolean;
   onDayClick?: (index: number) => void;
   focus?: DayFocus | null;
+  hideElevation?: boolean;
+  trailColor?: string;
 }
 
 export interface LayerSwitcherProps {

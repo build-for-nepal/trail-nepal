@@ -2,80 +2,74 @@
 
 import { useState } from 'react';
 import {
-  ArrowLeft,
   ArrowDown,
+  ArrowLeft,
   ArrowUp,
+  CalendarPlus,
+  PanelLeftClose,
+  PanelLeftOpen,
   Plus,
   Save,
-  TriangleAlert,
   StickyNote,
   Trash2,
-  X,
+  TriangleAlert,
 } from 'lucide-react';
 
 import { LoginToSaveModal } from '@/components/common/LoginToSaveModal';
 import { Button } from '@/components/ui/button';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Input } from '@/components/ui/input';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
+import { AddActivityDialog } from './AddActivityDialog';
+import { AddDayPanel, type NewDayKind } from './AddDayPanel';
 import {
   MAX_ACTIVITIES_PER_SEGMENT,
-  MAX_ACTIVITY_LENGTH,
   MAX_DAY_NOTE_LENGTH,
   MAX_PLAN_NOTE_LENGTH,
   MAX_PLAN_TITLE_LENGTH,
   MAX_TOTAL_DAYS,
 } from './constants';
+import { dayName, DayList } from './DayList';
+import { DayView } from './DayView';
+import { EditorChat } from './EditorChat';
 import {
+  isRemovableSegment,
+  lastRemovableRest,
+  tripCount,
+} from './editorModel';
+import { GuidancePanel } from './GuidancePanel';
+import {
+  activitySlot,
   blockedByTransfer,
-  canAddActivity,
   canAddDay,
+  canAddDayActivity,
   canMove,
   canRemove,
-  catalogPosition,
+  entryActivities,
 } from './itinerary';
-import { canAddRestDay } from './restDays';
-import { GuidancePanel } from './GuidancePanel';
-import { DayList } from './DayList';
 import {
-  HUB_NAMES,
-  KIND_LABELS,
-  segmentTitle,
-  trekDayLabel,
-} from './segmentLabels';
-import { ShareControls } from './ShareControls';
-import {
+  EDITOR_TRAVEL_LINE,
   SESSION_ENDED_LINE,
-  SIGN_IN_SHARE_KEPT_LINE,
-  SIGN_IN_TO_SHARE_LINE,
   SIGN_IN_KEPT_LINE,
+  SIGN_IN_SHARE_KEPT_LINE,
   SIGN_IN_TO_SAVE_LINE,
+  SIGN_IN_TO_SHARE_LINE,
 } from './peakuCopy';
-import type { Segment } from './types';
+import { MONTHS, type TripPreferences } from './preferences';
+import { canAddRestDay } from './restDays';
+import { hasRoute, RouteMap } from './RouteMap';
+import { HUB_NAMES, segmentTitle } from './segmentLabels';
+import { ShareControls } from './ShareControls';
 import { usePlanEditor, type PlanEditorOptions } from './usePlanEditor';
 import type { PlanWarning } from './warnings';
 
+type View = 'day' | 'map' | 'packing';
+
+const EXPERT_LINE = 'An expert must confirm altitude and conditions.';
+
 function dayCount(days: number): string {
   return `${days} ${days === 1 ? 'day' : 'days'}`;
-}
-
-/** Why a day exists, in one line. */
-function segmentMeta(segment: Segment, offset: number): string {
-  switch (segment.kind) {
-    case 'block':
-      return `Day ${offset + 1} of ${segment.days}`;
-    case 'rest':
-      return 'Time to recover';
-    case 'buffer':
-      return 'Protects the plan from delays';
-    case 'free':
-      return 'Open for your own plans';
-    case 'transfer':
-      return 'Travel day';
-    case 'arrival':
-      return 'Settle in';
-  }
 }
 
 function warningText(warning: PlanWarning): string {
@@ -84,8 +78,8 @@ function warningText(warning: PlanWarning): string {
   }
   const trip = segmentTitle(warning.segment);
   return warning.type === 'rest'
-    ? `${trip} needs a rest day after it. A rest day helps you recover. An expert must confirm these rules.`
-    : `${trip} relies on mountain flights. A spare day after it protects your plan from weather delays. An expert must confirm these rules.`;
+    ? `${trip} needs a rest day after it. A rest day helps you recover. ${EXPERT_LINE}`
+    : `${trip} relies on mountain flights. A spare day after it protects your plan from weather delays. ${EXPERT_LINE}`;
 }
 
 function WarningBanners({
@@ -100,15 +94,15 @@ function WarningBanners({
 }) {
   if (warnings.length === 0) return null;
   return (
-    <ul className="mb-4 space-y-2">
+    <ul className="flex flex-col gap-2">
       {warnings.map((warning) => (
         <li
           key={`${warning.type}-${warning.segmentId}`}
           role="status"
-          className="flex flex-wrap items-center gap-3 rounded-control border border-warn-line bg-warn-surface px-4 py-3"
+          className="flex flex-wrap items-center gap-3 rounded-2xl border border-warn-line bg-warn-surface px-4 py-3"
         >
           <TriangleAlert aria-hidden className="size-5 shrink-0 text-ink" />
-          <p className="min-w-0 flex-1 text-body text-ink">
+          <p className="min-w-[200px] flex-1 text-body text-ink">
             {warningText(warning)}
           </p>
           {warning.type !== 'hub' && (
@@ -128,68 +122,70 @@ function WarningBanners({
   );
 }
 
-/** The one-line text field with Add / Cancel used for activities and notes. */
-function InlineForm({
-  label,
-  placeholder,
-  initial = '',
-  maxLength,
+/** The note field with Save / Cancel. */
+function NoteForm({
+  initial,
   onSubmit,
   onCancel,
 }: {
-  label: string;
-  placeholder: string;
-  initial?: string;
-  maxLength: number;
+  initial: string;
   onSubmit: (text: string) => void;
   onCancel: () => void;
 }) {
   const [text, setText] = useState(initial);
   return (
     <form
-      className="flex flex-wrap items-center gap-2 rounded-control border border-line bg-surface p-2"
+      className="flex flex-col gap-2"
       onSubmit={(event) => {
         event.preventDefault();
         if (text.trim()) onSubmit(text);
       }}
     >
-      <Input
+      <Textarea
         autoFocus
-        aria-label={label}
-        placeholder={placeholder}
+        aria-label="Note"
+        placeholder="For example, carry warm layers"
         value={text}
-        maxLength={maxLength}
+        rows={3}
+        maxLength={MAX_DAY_NOTE_LENGTH}
         onChange={(event) => setText(event.target.value)}
-        className="min-w-0 flex-1"
       />
-      <Button type="submit" variant="neutral" size="md" disabled={!text.trim()}>
-        Add
-      </Button>
-      <Button type="button" variant="quiet" size="md" onClick={onCancel}>
-        Cancel
-      </Button>
-      <p
-        className={cn(
-          'w-full text-caption',
-          text.length >= maxLength ? 'text-ink' : 'text-ink-muted',
-        )}
-      >
-        {text.length} of {maxLength} characters
-        {text.length >= maxLength && '. That is the most I can save.'}
+      <p className="text-caption text-ink-muted">
+        {text.length} of {MAX_DAY_NOTE_LENGTH} characters
       </p>
+      <div className="flex gap-2">
+        <Button
+          type="submit"
+          variant="neutral"
+          size="md"
+          disabled={!text.trim()}
+        >
+          Keep note
+        </Button>
+        <Button type="button" variant="quiet" size="md" onClick={onCancel}>
+          Cancel
+        </Button>
+      </div>
     </form>
   );
 }
 
 /**
- * The day editor: a "Days" list on the left, the selected day on the right.
- * Edits go to a localStorage draft. A block is moved or removed as a whole
- * from its own row; the other days of a fixed block carry no move controls.
+ * The day editor (boards P09 to P14): the days or Peaku on the left, the
+ * selected day in the middle, what you can do with it on the right. Edits go to
+ * a localStorage draft.
  */
 export function ItineraryEditor({
   onBack,
+  filters,
+  onEditFilters,
   ...options
-}: PlanEditorOptions & { onBack: () => void }) {
+}: PlanEditorOptions & {
+  onBack: () => void;
+  /** The search this plan came from; absent for a plan opened from the list. */
+  filters?: TripPreferences;
+  onEditFilters?: () => void;
+}) {
   const {
     doc,
     persisted,
@@ -224,9 +220,25 @@ export function ItineraryEditor({
     submitActivity,
     submitNote,
     removeActivityAt,
+    removeDayActivityAt,
     clearNote,
     handleRemoveAddedRest,
+    removeRest,
   } = usePlanEditor(options);
+
+  const [showMap, setShowMap] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarTab, setSidebarTab] = useState<'timeline' | 'peaku'>(
+    'timeline',
+  );
+  const [addingDay, setAddingDay] = useState(false);
+  // The "one day over" notice was answered with "Keep n days".
+  const [keptDays, setKeptDays] = useState<number | null>(null);
+
+  const selectDay = (day: number) => {
+    select(day);
+    setAddingDay(false);
+  };
 
   const saveButton = (
     <Button
@@ -257,12 +269,19 @@ export function ItineraryEditor({
     />
   );
 
+  // "Draft, not saved" until the trip is saved; then what Save reports.
+  const status = plan.link
+    ? saveStatus
+    : saveStatus === 'Not saved yet'
+      ? 'Draft, not saved'
+      : `Draft, not saved · ${saveStatus}`;
+
   if (!current || !span) {
     return (
-      <section className="rounded-panel border border-line-subtle bg-surface p-6 shadow-soft">
-        <h2 className="font-fraunces text-h2 text-ink">This plan is empty</h2>
+      <section className="m-4 rounded-panel border border-line-subtle bg-surface p-6 shadow-soft">
+        <h2 className="font-fraunces text-h2 text-ink">This trip is empty</h2>
         <p className="mt-1 text-body text-ink-muted">
-          Every day was removed. Start again from the original plan.
+          Every day was removed. Start again from the original trip.
         </p>
         <div className="mt-4 flex flex-wrap items-center gap-2">
           <Button variant="neutral" size="md" onClick={reset}>
@@ -274,122 +293,420 @@ export function ItineraryEditor({
           {saveButton}
         </div>
         <p id="plan-save-status" className="mt-2 text-caption text-ink-muted">
-          {saveStatus}
+          {status}
         </p>
         {loginModal}
       </section>
     );
   }
 
-  // One header for both tabs, so Day | Packing stay on screen either way.
+  const { segment, offset } = current;
+  const detail = detailed[current.day - 1]!;
+  const isTrip = segment.kind === 'block';
+  const trips = spans.filter((item) => item.segment.kind === 'block');
+  const several = tripCount(doc) > 1;
+  const tripNames = trips.map((item) => segmentTitle(item.segment));
+  const heading = (!several && tripNames[0]) || plan.title || 'Your trip';
+  const request = options.request;
+  const asked = request?.days;
+  const meta = [
+    dayCount(doc.totalDays),
+    // The request holds the month as 1 to 12.
+    request && MONTHS[Number(request.month) - 1],
+    request &&
+      request.difficulty.charAt(0).toUpperCase() + request.difficulty.slice(1),
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
+  // The map follows the selected day's trip, else the first trip with a route.
+  const routed = trips.filter((item) => hasRoute(item.segment.slug));
+  const mapTrip =
+    routed.find((item) => item.segment.id === segment.id) ?? routed[0];
+  const view: View = showPacking ? 'packing' : showMap && mapTrip ? 'map' : 'day';
+  const changeView = (next: string) => {
+    setShowPacking(next === 'packing');
+    setShowMap(next === 'map');
+  };
+
+  const altitudeWarnings = warnings.filter((w) => w.type === 'rest');
+  const warnedIds = new Set(altitudeWarnings.map((w) => w.segmentId));
+
+  // Removing: an added rest day inside a trip, or a removable day on its own.
+  const removeKey = `${segment.id}:${offset}`;
+  const note = segment.notes?.[offset];
+  const removable = detail.addedRest || isRemovableSegment(segment);
+  const hasContent = detail.addedRest
+    ? !!note || entryActivities(segment, offset).length > 0
+    : !!note ||
+      !!segment.activities?.length ||
+      !!segment.dayList?.some((item) => item.activities?.length);
+  const canRecord = activitySlot(segment, offset) !== null;
+  const removeDay = () =>
+    detail.addedRest ? handleRemoveAddedRest() : handleRemove(segment.id);
+  const isRest = detail.addedRest || segment.kind === 'rest';
+
+  // Adding: a rest day can sit inside a trip, a free day only after it.
+  const restCheck = isTrip ? canAddRestDay(doc, span.index, offset) : null;
+  const restInTrip = !!restCheck?.ok;
+  const addDay = (kind: NewDayKind) => {
+    if (kind === 'free') addFreeAfterSegment();
+    else if (restInTrip) addRestInBlock();
+    else addRestAfterSegment();
+    setAddingDay(false);
+  };
+  const addAfter = restInTrip ? current.day : span.lastDay;
+
+  const over = asked !== undefined && doc.totalDays > asked;
+  const spareRest = over ? lastRemovableRest(doc) : null;
+
   const header = (
-    <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
-      <div className="flex items-center gap-3">
+    <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line-subtle bg-surface px-4 py-3 lg:px-6">
+      <div className="flex items-center gap-3.5">
         <Button
-          variant="quiet"
+          variant="neutral"
           size="icon"
           aria-label="Back to options"
+          className="size-10 rounded-[var(--radius-button)]"
           onClick={onBack}
         >
           <ArrowLeft />
         </Button>
         <div>
-          <h1 className="font-fraunces text-h1 text-ink">Plan day by day</h1>
-          <p className="text-caption text-ink-muted">
-            {dayCount(doc.totalDays)}
-            {!canAddDay(doc) &&
-              `, the most a plan can have (${MAX_TOTAL_DAYS})`}
-            {!persisted && ' · Draft not kept on this browser'}
-            {' · '}
-            <span id="plan-save-status">{saveStatus}</span>
-          </p>
+          <h1 className="font-fraunces text-h2 text-ink">{heading}</h1>
+          <p className="text-caption text-ink-muted">{meta}</p>
         </div>
       </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <Tabs
-          value={showPacking ? 'packing' : 'day'}
-          onValueChange={(value) => setShowPacking(value === 'packing')}
-        >
+      <div className="flex flex-wrap items-center gap-3">
+        <Tabs value={view} onValueChange={changeView}>
           <TabsList aria-label="Plan view">
-            {(
-              [
-                ['day', 'Day'],
-                ['packing', 'Packing'],
-              ] as const
-            ).map(([value, label]) => (
-              <TabsTrigger key={value} value={value}>
-                {label}
-              </TabsTrigger>
-            ))}
+            <TabsTrigger value="day">Day</TabsTrigger>
+            {mapTrip && <TabsTrigger value="map">Map</TabsTrigger>}
+            <TabsTrigger value="packing">Packing</TabsTrigger>
           </TabsList>
         </Tabs>
-        <Button variant="quiet" size="md" onClick={reset}>
-          Start again
-        </Button>
+        <p id="plan-save-status" className="text-caption text-ink-muted">
+          {status}
+          {!persisted && ' · Draft not kept on this browser'}
+        </p>
         {saveButton}
       </div>
     </header>
   );
 
-  if (showPacking) {
-    return (
-      <section className="min-w-0">
-        {header}
-        <GuidancePanel doc={doc} />
-      </section>
-    );
-  }
+  const sidebar = sidebarOpen ? (
+    <aside className="flex min-h-0 flex-col gap-3 border-line-subtle bg-surface px-5 py-4 lg:border-r">
+      <div className="flex items-center gap-2.5">
+        <Tabs
+          className="flex-1"
+          value={sidebarTab}
+          onValueChange={(value) =>
+            setSidebarTab(value === 'peaku' ? 'peaku' : 'timeline')
+          }
+        >
+          <TabsList aria-label="Sidebar" className="w-full">
+            <TabsTrigger value="peaku" className="flex-1">
+              Peaku
+            </TabsTrigger>
+            <TabsTrigger value="timeline" className="flex-1">
+              Timeline
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
+        <Button
+          variant="neutral"
+          size="icon"
+          aria-label="Minimise sidebar"
+          className="size-10 rounded-[var(--radius-button)]"
+          onClick={() => setSidebarOpen(false)}
+        >
+          <PanelLeftClose />
+        </Button>
+      </div>
 
-  const { segment, offset } = current;
-  const detail = detailed[current.day - 1];
-  const isBlock = segment.kind === 'block';
-  const hasData = detail.catalogDayNumber !== null;
-  const dayTitle = detail.title ?? segmentTitle(segment);
-  const addedRest = detail.addedRest;
-  // "Trek day n of N" counts the catalogue's days only, never added ones.
-  const trekPos = catalogPosition(segment, offset);
-  const dayType = addedRest
-    ? 'Rest day (added by you)'
-    : isBlock
-      ? trekDayLabel(detail, trekPos.n - 1, trekPos.total)
-      : KIND_LABELS[segment.kind];
-  const NOT_IN_DATA = 'Not in the data';
-  // Non-trek days show the day type only; trek days add the stored fields.
-  const aboutRows: [string, string][] = addedRest
-    ? [['Day type', dayType]]
-    : isBlock
-      ? [
-          ['Day type', dayType],
-          [
-            'Altitude listed',
-            detail.listedAltitudeMeters !== null
-              ? `${detail.listedAltitudeMeters.toLocaleString('en-US')} m`
-              : NOT_IN_DATA,
-          ],
-          ['Duration', detail.durationText ?? NOT_IN_DATA],
-          ['Distance', detail.distanceText ?? NOT_IN_DATA],
-        ]
-      : [['Day type', dayType]];
-  // The note key is the day's position within its segment (`offset`), the
-  // same key addRestDay and removeAddedRestDay shift.
-  const note = segment.notes?.[offset];
-  const isLastDayOfSegment = offset === segment.days - 1;
-  // Only the note the traveller can see in the editor counts.
-  const addedHasContent = addedRest && !!note;
-  const removeKey = `${segment.id}:${offset}`;
-  // Rest day after this day: inside a trek block it goes through addRestDay.
-  const restCheck = isBlock ? canAddRestDay(doc, span.index, offset) : null;
-  const restReason = restCheck && !restCheck.ok ? restCheck.reason : null;
+      {sidebarTab === 'peaku' ? (
+        <EditorChat
+          doc={doc}
+          filters={filters}
+          onEditFilters={onEditFilters}
+        />
+      ) : (
+        <>
+          <DayList
+            spans={spans}
+            entries={detailed}
+            selectedDay={current.day}
+            warnedIds={warnedIds}
+            showTripMoves={several}
+            onSelect={selectDay}
+            canMoveTrip={(id, direction) => canMove(doc, id, direction)}
+            blockedByTravel={(id, direction) =>
+              blockedByTransfer(doc, id, direction)
+            }
+            onMoveTrip={handleMove}
+          />
+          <Button
+            variant="neutral"
+            size="md"
+            className="w-full"
+            disabled={!canAddDay(doc)}
+            onClick={() => {
+              changeView('day');
+              setAddingDay(true);
+            }}
+          >
+            <CalendarPlus /> Add a day after day {addAfter}
+          </Button>
+          <p className="text-center text-caption text-ink-muted">
+            {asked === undefined
+              ? dayCount(doc.totalDays)
+              : `${doc.totalDays} of ${dayCount(asked)} used`}
+            {altitudeWarnings.length > 0 &&
+              ` · ${altitudeWarnings.length} altitude ${altitudeWarnings.length === 1 ? 'warning' : 'warnings'}`}
+          </p>
+          {over && keptDays !== doc.totalDays && (
+            <div className="flex flex-col gap-2">
+              <p
+                role="status"
+                className="rounded-control border border-warn-line bg-warn-surface px-3 py-2.5 text-caption text-ink"
+              >
+                {dayCount(doc.totalDays)} planned. You have {asked}.
+              </p>
+              <Button
+                variant="neutral"
+                size="md"
+                onClick={() => setKeptDays(doc.totalDays)}
+              >
+                Keep {dayCount(doc.totalDays)}
+              </Button>
+              {spareRest && (
+                <Button
+                  variant="neutral"
+                  size="md"
+                  onClick={() => removeRest(spareRest)}
+                >
+                  Remove rest day
+                </Button>
+              )}
+            </div>
+          )}
+        </>
+      )}
+    </aside>
+  ) : (
+    <aside className="flex flex-row flex-wrap items-center gap-2.5 border-line-subtle bg-surface p-3 lg:flex-col lg:flex-nowrap lg:border-r">
+      <Button
+        variant="neutral"
+        size="icon"
+        aria-label="Open sidebar"
+        className="size-10 rounded-[var(--radius-button)]"
+        onClick={() => setSidebarOpen(true)}
+      >
+        <PanelLeftOpen />
+      </Button>
+      {detailed.map((entry) => (
+        <button
+          key={entry.day}
+          type="button"
+          aria-label={`Day ${entry.day}: ${dayName(entry)}`}
+          aria-current={entry.day === current.day ? 'true' : undefined}
+          onClick={() => selectDay(entry.day)}
+          className={cn(
+            'flex size-[34px] shrink-0 cursor-pointer items-center justify-center rounded-full border-2 text-[13px] font-semibold',
+            entry.day === current.day
+              ? 'border-action bg-action text-action-ink'
+              : 'border-[#376bb6] bg-surface text-ink',
+          )}
+        >
+          {entry.day}
+        </button>
+      ))}
+    </aside>
+  );
+
+  const actions = (
+    <aside className="flex min-w-0 flex-col gap-3 border-line-subtle bg-surface px-5 py-4 lg:col-start-2 xl:col-start-3 xl:border-l">
+      <div>
+        <h2 className="font-fraunces text-h2 text-ink">
+          Day {current.day} actions
+        </h2>
+        <p className="text-caption text-ink-muted">
+          Change this day without leaving the editor.
+        </p>
+      </div>
+
+      {adding === 'note' ? (
+        <NoteForm
+          key={removeKey}
+          initial={note ?? ''}
+          onSubmit={submitNote}
+          onCancel={() => setAdding(null)}
+        />
+      ) : (
+        <div className="flex flex-wrap gap-2.5">
+          {canRecord && (
+            <Button
+              variant="neutral"
+              size="md"
+              disabled={!canAddDayActivity(segment, offset)}
+              onClick={() => setAdding('activity')}
+            >
+              <Plus /> Add activity
+            </Button>
+          )}
+          <Button variant="neutral" size="md" onClick={() => setAdding('note')}>
+            <StickyNote /> {note ? 'Edit note' : 'Add note'}
+          </Button>
+          <Button
+            variant="neutral"
+            size="md"
+            disabled={!canAddDay(doc)}
+            onClick={() => setAddingDay(true)}
+          >
+            <CalendarPlus /> Add a day
+          </Button>
+          {removable && !(confirmRemove === removeKey && hasContent) && (
+            <Button
+              variant="neutral"
+              size="md"
+              onClick={() =>
+                hasContent ? setConfirmRemove(removeKey) : removeDay()
+              }
+            >
+              <Trash2 /> {isRest ? 'Remove rest day' : 'Remove day'}
+            </Button>
+          )}
+        </div>
+      )}
+
+      {removable && confirmRemove === removeKey && hasContent && (
+        <div
+          role="alert"
+          className="flex flex-col gap-2 rounded-control border border-warn-line bg-warn-surface px-4 py-3"
+        >
+          <p className="text-body text-ink">
+            This day has something you added. Remove it anyway?
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="neutral"
+              size="md"
+              onClick={() => setConfirmRemove(null)}
+            >
+              Keep it
+            </Button>
+            <Button variant="neutral" size="md" onClick={removeDay}>
+              Remove it anyway
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {addingDay && canAddDay(doc) && (
+        <AddDayPanel
+          restAfter={addAfter}
+          freeAfter={span.lastDay}
+          onAdd={addDay}
+          onCancel={() => setAddingDay(false)}
+        />
+      )}
+      {!canAddDay(doc) && (
+        <p className="text-caption text-ink-muted">
+          A trip can have up to {MAX_TOTAL_DAYS} days. Remove a day to add
+          another.
+        </p>
+      )}
+      {canRecord && !canAddDayActivity(segment, offset) && (
+        <p className="text-caption text-ink-muted">
+          This day has {MAX_ACTIVITIES_PER_SEGMENT} lines, the most I can save. Remove one to add another.
+        </p>
+      )}
+
+      {several && isTrip && canRemove(segment) && (
+        <Button
+          variant="neutral"
+          size="md"
+          className="self-start text-red-700"
+          onClick={() => handleRemove(segment.id)}
+        >
+          <Trash2 /> Remove trip
+        </Button>
+      )}
+      {!isTrip &&
+      (canMove(doc, segment.id, -1) || canMove(doc, segment.id, 1)) ? (
+        <div className="flex flex-wrap gap-2">
+          {(
+            [
+              [-1, 'Move earlier', ArrowUp],
+              [1, 'Move later', ArrowDown],
+            ] as const
+          ).map(([direction, label, Icon]) => (
+            <Button
+              key={direction}
+              variant="neutral"
+              size="md"
+              disabled={!canMove(doc, segment.id, direction)}
+              onClick={() => handleMove(segment.id, direction)}
+            >
+              <Icon aria-hidden /> {label}
+            </Button>
+          ))}
+        </div>
+      ) : null}
+
+      <section
+        aria-label="Share this trip"
+        className="border-t border-line-subtle pt-3"
+      >
+        <ShareControls
+          planId={plan.link?.id}
+          dirty={plan.dirty}
+          onAuthOrMissing={handleShareFailure}
+        />
+      </section>
+
+      <label className="block text-caption text-ink-muted">
+        Trip name
+        <Input
+          value={plan.title}
+          maxLength={MAX_PLAN_TITLE_LENGTH}
+          onChange={(event) => plan.setTitle(event.target.value)}
+          className="mt-1"
+        />
+      </label>
+      <label className="block text-caption text-ink-muted">
+        Note for this trip
+        <Textarea
+          value={plan.note}
+          maxLength={MAX_PLAN_NOTE_LENGTH}
+          rows={2}
+          onChange={(event) => plan.setNote(event.target.value)}
+          className="mt-1"
+        />
+        <span className="mt-1 block">
+          {plan.note.length} of {MAX_PLAN_NOTE_LENGTH} characters
+        </span>
+      </label>
+      <Button
+        variant="quiet"
+        size="md"
+        className="self-start"
+        onClick={reset}
+      >
+        Start again
+      </Button>
+    </aside>
+  );
 
   return (
-    <section className="min-w-0 animate-rise motion-reduce:animate-fade">
+    <section className="flex min-w-0 animate-rise flex-col motion-reduce:animate-fade">
       {header}
 
       {plan.problem && (
         <div
           role="alert"
           className={cn(
-            'mb-4 flex flex-wrap items-center gap-3 rounded-control border px-4 py-3',
+            'mx-4 mt-3 flex flex-wrap items-center gap-3 rounded-control border px-4 py-3',
             plan.problem.kind === 'conflict' ||
               plan.problem.kind === 'diverged' ||
               plan.problem.kind === 'limit' ||
@@ -426,360 +743,73 @@ export function ItineraryEditor({
         </div>
       )}
 
-      <section aria-label="Share this plan" className="mb-4">
-        <ShareControls
-          planId={plan.link?.id}
-          dirty={plan.dirty}
-          onAuthOrMissing={handleShareFailure}
-        />
-      </section>
-
-      <section
-        aria-label="About this plan"
-        className="mb-4 grid grid-cols-1 gap-3 rounded-panel border border-line-subtle bg-surface p-4 shadow-soft md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]"
+      <div
+        className={cn(
+          'grid grid-cols-1 items-stretch lg:min-h-[calc(100vh-160px)]',
+          sidebarOpen
+            ? 'lg:grid-cols-[340px_minmax(0,1fr)] xl:grid-cols-[400px_minmax(0,1fr)_340px]'
+            : 'lg:grid-cols-[64px_minmax(0,1fr)] xl:grid-cols-[64px_minmax(0,1fr)_340px]',
+        )}
       >
-        <label className="block text-caption text-ink-muted">
-          Plan name
-          <Input
-            value={plan.title}
-            maxLength={MAX_PLAN_TITLE_LENGTH}
-            onChange={(event) => plan.setTitle(event.target.value)}
-            className="mt-1"
-          />
-        </label>
-        <label className="block text-caption text-ink-muted">
-          Note for this plan
-          <Textarea
-            value={plan.note}
-            maxLength={MAX_PLAN_NOTE_LENGTH}
-            rows={2}
-            onChange={(event) => plan.setNote(event.target.value)}
-            className="mt-1"
-          />
-          <span className="mt-1 block">
-            {plan.note.length} of {MAX_PLAN_NOTE_LENGTH} characters
-            {plan.note.length >= MAX_PLAN_NOTE_LENGTH &&
-              '. That is the most I can save.'}
-          </span>
-        </label>
-      </section>
-
-      <WarningBanners
-        warnings={warnings}
-        canAdd={canAddDay(doc)}
-        onAdd={addWarningDay}
-      />
-
-      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[300px_minmax(0,1fr)]">
-        {/* Left: the Days list */}
-        <aside className="rounded-panel border border-line-subtle bg-surface p-3 shadow-soft">
-          <h2 className="px-2 pb-2 text-body font-medium text-ink">Days</h2>
-          <DayList
-            spans={spans}
-            entries={detailed}
-            selectedDay={selectedDay}
-            onSelect={select}
-            canMoveBlock={(id, direction) => canMove(doc, id, direction)}
-            blockedByTravel={(id, direction) =>
-              blockedByTransfer(doc, id, direction)
-            }
-            onMoveBlock={handleMove}
-          />
-          <Button
-            variant="neutral"
-            size="md"
-            className="mt-3 w-full"
-            disabled={!canAddDay(doc)}
-            onClick={addRestAfterSegment}
-          >
-            <Plus /> Add rest day after day {span.lastDay}
-          </Button>
-          {!canAddDay(doc) && (
-            <p className="mt-2 text-caption text-ink-muted">
-              A plan can have up to {MAX_TOTAL_DAYS} days. Remove a day to add
-              another.
-            </p>
-          )}
-        </aside>
-
-        {/* Right: the selected day */}
-        <div className="grid min-w-0 grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(0,3fr)]">
-          {/* Left (70%): banner and the plan for the day */}
-          <div className="min-w-0 space-y-4">
-            <div className="flex h-[170px] flex-col justify-end rounded-panel bg-gradient-to-tr from-[#1f3a63] to-[#376bb6] p-5 text-white">
-              <p className="text-caption font-semibold tracking-wide uppercase">
-                Plan day {current.day} of {doc.totalDays}
-                {addedRest
-                  ? ' · Added rest day'
-                  : isBlock && ` · Trek day ${trekPos.n} of ${trekPos.total}`}
-              </p>
-              <h2 className="font-fraunces text-display font-semibold">
-                {dayTitle}
-              </h2>
-            </div>
-
-            <article className="rounded-panel border border-line-subtle bg-surface p-5 shadow-soft">
-              <h3 className="font-fraunces text-h3 text-ink">
-                Plan for the day
-              </h3>
-
-              <div className="mt-3 flex items-start justify-between gap-3 rounded-control border border-line-subtle px-3 py-3">
-                <div className="min-w-0">
-                  <p className="text-body font-bold text-ink">{dayTitle}</p>
-                  {!addedRest && (
-                    <p className="mt-1 text-body whitespace-pre-line text-ink-muted">
-                      {hasData
-                        ? (detail.description ?? NOT_IN_DATA)
-                        : isBlock
-                          ? trekDayLabel(detail, trekPos.n - 1, trekPos.total)
-                          : segmentMeta(segment, offset)}
-                    </p>
-                  )}
-                </div>
-                {(hasData || addedRest) && (
-                  <span className="shrink-0 text-caption text-ink-muted">
-                    {addedRest ? 'Added by you' : 'From trek data'}
-                  </span>
-                )}
-              </div>
-
-              <ul className="mt-3 space-y-2">
-                {(segment.activities ?? []).map((line, i) => (
-                  <li
-                    key={`${line}-${i}`}
-                    className="flex items-center justify-between gap-2 rounded-control border border-line-subtle px-3 py-2"
-                  >
-                    <span className="min-w-0 text-body text-ink">
-                      {line}
-                      <span className="block text-caption text-ink-muted">
-                        Added by you
-                      </span>
-                    </span>
-                    <Button
-                      variant="quiet"
-                      size="icon-sm"
-                      aria-label={`Remove ${line}`}
-                      onClick={() => removeActivityAt(i)}
-                    >
-                      <X />
-                    </Button>
-                  </li>
-                ))}
-                {note && (
-                  <li className="flex items-center justify-between gap-2 rounded-control border border-line-subtle px-3 py-2">
-                    <span className="min-w-0 text-body text-ink">
-                      Note: {note}
-                    </span>
-                    <Button
-                      variant="quiet"
-                      size="icon-sm"
-                      aria-label="Remove note"
-                      onClick={clearNote}
-                    >
-                      <X />
-                    </Button>
-                  </li>
-                )}
-                {!(segment.activities?.length || note) && (
-                  <li className="text-body text-ink-muted">
-                    Nothing added yet.
-                  </li>
-                )}
-              </ul>
-
-              <div className="mt-4">
-                {adding === 'activity' && (
-                  <InlineForm
-                    label="Activity"
-                    placeholder="For example, short walk to the viewpoint"
-                    maxLength={MAX_ACTIVITY_LENGTH}
-                    onSubmit={submitActivity}
-                    onCancel={() => setAdding(null)}
-                  />
-                )}
-                {adding === 'note' && (
-                  <InlineForm
-                    label="Note"
-                    placeholder="For example, carry warm layers"
-                    initial={note ?? ''}
-                    maxLength={MAX_DAY_NOTE_LENGTH}
-                    onSubmit={submitNote}
-                    onCancel={() => setAdding(null)}
-                  />
-                )}
-                {adding === null && (
-                  <div className="flex flex-wrap gap-2">
-                    <Button
-                      variant="neutral"
-                      size="md"
-                      disabled={!canAddActivity(segment)}
-                      onClick={() => setAdding('activity')}
-                    >
-                      <Plus /> Add activity
-                    </Button>
-                    <Button
-                      variant="neutral"
-                      size="md"
-                      onClick={() => setAdding('note')}
-                    >
-                      <StickyNote /> {note ? 'Edit note' : 'Add note'}
-                    </Button>
-                    {isBlock && (
-                      <Button
-                        variant="neutral"
-                        size="md"
-                        disabled={!restCheck?.ok}
-                        onClick={addRestInBlock}
-                      >
-                        <Plus /> Add rest day after day {current.day}
-                      </Button>
-                    )}
-                    {(isBlock
-                      ? isLastDayOfSegment
-                      : segment.kind !== 'free') && (
-                      <Button
-                        variant="neutral"
-                        size="md"
-                        disabled={!canAddDay(doc)}
-                        onClick={addFreeAfterSegment}
-                      >
-                        <Plus /> Add free day after day {span.lastDay}
-                      </Button>
-                    )}
-                  </div>
-                )}
-                {adding === null && restReason && (
-                  <p className="mt-2 text-caption text-ink-muted">
-                    {restReason}
-                  </p>
-                )}
-                {adding === null && !canAddActivity(segment) && (
-                  <p className="mt-2 text-caption text-ink-muted">
-                    This part of the plan has {MAX_ACTIVITIES_PER_SEGMENT}{' '}
-                    lines, the most I can save. Remove one to add another.
-                  </p>
-                )}
-              </div>
-            </article>
-          </div>
-
-          {/* Right (30%): about this day */}
-          <div className="min-w-0 space-y-3">
-            <article className="rounded-panel border border-line-subtle bg-surface p-5 shadow-soft">
-              <h3 className="font-fraunces text-h3 text-ink">About this day</h3>
-              <dl className="mt-3 space-y-3">
-                {aboutRows.map(([label, value]) => (
-                  <div key={label}>
-                    <dt className="text-caption text-ink-muted">{label}</dt>
-                    <dd className="text-body font-semibold text-ink">
-                      {value}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-              {isBlock && hasData && (
-                <p className="mt-3 text-caption text-ink-muted">
-                  From the trek data. Not confirmed as the highest point or
-                  where you sleep.
-                </p>
-              )}
-            </article>
-            {isBlock && (
-              <p className="text-caption text-ink-muted">
-                Trek days stay in this order. To change the order, move the
-                whole trek block.
-              </p>
-            )}
-            {isBlock && segment.fixed && (
-              <p className="text-caption text-ink-muted">
-                The trek&apos;s own days are fixed. You can add rest days.
-              </p>
-            )}
-            {addedRest && (
-              <div className="space-y-2">
-                {confirmRemove === removeKey && addedHasContent && (
-                  <div
-                    role="alert"
-                    className="flex flex-wrap items-center gap-3 rounded-control border border-warn-line bg-warn-surface px-4 py-3"
-                  >
-                    <TriangleAlert
-                      aria-hidden
-                      className="size-5 shrink-0 text-ink"
-                    />
-                    <p className="min-w-0 flex-1 text-body text-ink">
-                      This rest day has a note. Remove it anyway?
-                    </p>
-                    <div className="flex flex-wrap gap-2">
-                      <Button
-                        variant="neutral"
-                        size="md"
-                        onClick={() => setConfirmRemove(null)}
-                      >
-                        Keep it
-                      </Button>
-                      <Button
-                        variant="neutral"
-                        size="md"
-                        onClick={handleRemoveAddedRest}
-                      >
-                        Remove it anyway
-                      </Button>
-                    </div>
-                  </div>
-                )}
-                {(confirmRemove !== removeKey || !addedHasContent) && (
-                  <Button
-                    variant="neutral"
-                    size="md"
-                    onClick={() =>
-                      addedHasContent
-                        ? setConfirmRemove(removeKey)
-                        : handleRemoveAddedRest()
-                    }
-                  >
-                    <Trash2 /> Remove this rest day
-                  </Button>
-                )}
-              </div>
-            )}
-            {isLastDayOfSegment && (!isBlock || canRemove(segment)) && (
-              <div className="flex flex-wrap gap-2">
-                {!isBlock && segment.kind !== 'transfer' && (
-                  <>
-                    <Button
-                      variant="neutral"
-                      size="md"
-                      disabled={!canMove(doc, segment.id, -1)}
-                      onClick={() => handleMove(segment.id, -1)}
-                    >
-                      <ArrowUp /> Move up
-                    </Button>
-                    <Button
-                      variant="neutral"
-                      size="md"
-                      disabled={!canMove(doc, segment.id, 1)}
-                      onClick={() => handleMove(segment.id, 1)}
-                    >
-                      <ArrowDown /> Move down
-                    </Button>
-                  </>
-                )}
-                {canRemove(segment) && (
-                  <Button
-                    variant="neutral"
-                    size="md"
-                    className="text-red-700"
-                    onClick={() => handleRemove(segment.id)}
-                  >
-                    <Trash2 />
-                    {isBlock ? 'Remove trip' : 'Remove day'}
-                  </Button>
-                )}
-              </div>
-            )}
-          </div>
+        {/* Stays on screen beside a long day, so Peaku's replies are in view. */}
+        <div className="plan-scrollbar flex flex-col bg-surface lg:sticky lg:top-[70px] lg:row-span-2 lg:h-[calc(100vh-70px)] lg:self-start lg:overflow-y-auto xl:row-span-1 [&>aside]:flex-1">
+          {sidebar}
         </div>
+
+        <div
+          className={cn(
+            'flex min-w-0 flex-col gap-3.5 bg-page px-4 py-5 lg:px-7',
+            view !== 'day' && 'xl:col-span-2',
+          )}
+        >
+          {view === 'packing' ? (
+            <GuidancePanel doc={doc} />
+          ) : (
+            <>
+              <WarningBanners
+                warnings={warnings}
+                canAdd={canAddDay(doc)}
+                onAdd={addWarningDay}
+              />
+              {view === 'map' && mapTrip ? (
+                <RouteMap
+                  key={mapTrip.segment.slug}
+                  slug={mapTrip.segment.slug!}
+                  entries={detailed.slice(
+                    mapTrip.firstDay - 1,
+                    mapTrip.lastDay,
+                  )}
+                  selectedDay={selectedDay}
+                  onSelectDay={selectDay}
+                />
+              ) : (
+                <DayView
+                  entry={detail}
+                  entries={detailed}
+                  totalDays={doc.totalDays}
+                  onRemoveActivity={removeActivityAt}
+                  onRemoveDayActivity={removeDayActivityAt}
+                  onRemoveNote={clearNote}
+                />
+              )}
+            </>
+          )}
+        </div>
+
+        {view === 'day' && actions}
       </div>
+
+      <p className="border-t border-line-subtle bg-surface px-4 py-3 text-center text-caption text-ink-muted">
+        {EDITOR_TRAVEL_LINE} {EXPERT_LINE}
+      </p>
+
+      {adding === 'activity' && canRecord && (
+        <AddActivityDialog
+          title={`Add to day ${current.day}`}
+          onSubmit={submitActivity}
+          onClose={() => setAdding(null)}
+        />
+      )}
       {loginModal}
     </section>
   );

@@ -15,6 +15,8 @@ export interface RouteProperties {
   name: string;
   difficulty: 'easy' | 'moderate' | 'hard' | 'extreme' | null;
   maxElevationM: number | null;
+  /** OpenStreetMap route code, for example "ABC". Not every file has one. */
+  ref?: string;
 }
 
 // Routes can be a single line or multiple connected lines (from OSM)

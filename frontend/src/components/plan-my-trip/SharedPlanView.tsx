@@ -10,6 +10,7 @@ import {
 import { defaultTitle } from '@/features/plan-my-trip/planSave';
 import {
   catalogPosition,
+  entryActivities,
   listDaysDetailed,
 } from '@/features/plan-my-trip/itinerary';
 import { useTrekDays } from '@/features/plan-my-trip/useTrekDays';
@@ -77,7 +78,10 @@ function PlanDays({ doc }: { doc: ItineraryDoc }) {
           addedRest,
         }) => {
           const note = segment.notes?.[offset];
-          const activities = segment.activities ?? [];
+          const activities = [
+            ...(segment.activities ?? []),
+            ...entryActivities(segment, offset),
+          ];
           return (
             <li
               key={day}

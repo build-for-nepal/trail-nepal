@@ -36,17 +36,32 @@ function fitsKind(trip: Trek, interests: TripPreferences['interests']) {
   );
 }
 
+/** True when one trip is of a chosen kind and at the chosen level. */
+export function fitsChoices(
+  trip: Trek,
+  { interests, difficulty }: TripPreferences,
+): boolean {
+  return (
+    (difficulty === 'All' || trip.difficulty === difficulty) &&
+    fitsKind(trip, interests)
+  );
+}
+
 /** Longest first, so the trips that use most of the time come first. */
-export function catalogMatches(preferences: TripPreferences): Trek[] {
-  const { month, days, difficulty, interests } = preferences;
+export function catalogMatches(
+  preferences: TripPreferences,
+  /** Titles to leave out: trips the server says need more days. */
+  exclude: string[] = [],
+): Trek[] {
+  const { month, days } = preferences;
   const length = (trip: Trek) => Number.parseInt(trip.duration, 10);
   return CATALOG.filter(
     (trip) =>
       days !== null &&
       length(trip) <= days &&
-      (difficulty === 'All' || trip.difficulty === difficulty) &&
-      inSeason(trip.season, month) &&
-      fitsKind(trip, interests),
+      !exclude.includes(trip.title) &&
+      fitsChoices(trip, preferences) &&
+      inSeason(trip.season, month),
   )
     .sort((a, b) => length(b) - length(a))
     .slice(0, MAX_MATCHES);

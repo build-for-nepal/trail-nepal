@@ -60,6 +60,8 @@ export default function MapClient({
   flagAtStart = false,
   onDayClick,
   focus,
+  hideElevation = false,
+  trailColor,
 }: MapClientProps) {
   const wrapperRef = useRef<HTMLDivElement>(null);
   const { containerRef, map, mapLoaded } = useMapInit(center);
@@ -91,6 +93,11 @@ export default function MapClient({
   useTrekMarkers(map, mapLoaded, timeline, onDayClick, focus, routeCoords);
   useTrailEndFlag(map, mapLoaded, data, flagAtStart, destFlagCoord);
   useAccessRoute(map, mapLoaded, accessRoute);
+
+  useEffect(() => {
+    if (!map || !mapLoaded || !trailColor) return;
+    map.setPaintProperty('trail-fg', 'line-color', trailColor);
+  }, [map, mapLoaded, trailColor]);
 
   // Load elevation profile for the current route
   const [elevationPoints, setElevationPoints] = useState<ElevationPoint[]>([]);
@@ -287,7 +294,7 @@ export default function MapClient({
         </ControlBtn>
       </div>
 
-      {elevationPoints.length > 0 && (
+      {!hideElevation && elevationPoints.length > 0 && (
         <ElevationProfile points={elevationPoints} onHover={handleElevHover} />
       )}
 

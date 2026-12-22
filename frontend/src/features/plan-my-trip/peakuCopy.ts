@@ -92,6 +92,13 @@ export const CHAT_REPLY_RESULTS_LINE =
 export const CHAT_REPLY_LOOKING_LINE =
   "I can't answer messages yet. Press Edit filters to change your choices.";
 
+/** The same reply in the day editor. */
+export const CHAT_REPLY_EDITOR_LINE =
+  "I can't answer messages yet. Use the buttons to change your trip.";
+
+/** Under the editor, always. */
+export const EDITOR_TRAVEL_LINE = "Travel between towns isn't counted here.";
+
 export const TRAVEL_ESTIMATE_LINE =
   'Travel day (estimated; travel times are still being checked).';
 

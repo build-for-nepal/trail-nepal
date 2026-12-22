@@ -84,6 +84,7 @@ function GearList({
                 id={id}
                 checked={packed.has(id)}
                 onCheckedChange={() => onToggle(id)}
+                className="data-[state=checked]:border-action data-[state=checked]:bg-action data-[state=checked]:text-action-ink"
               />
               <label htmlFor={id} className="min-w-0 text-body text-ink">
                 {gear.item}
@@ -153,6 +154,15 @@ export function GuidancePanel({ doc }: { doc: ItineraryDoc }) {
   const { packing, highTrips } = useMemo(() => planGuidance(doc), [doc]);
   const [packed, setPacked] = useState<Set<string>>(new Set());
 
+  const total = packing.reduce(
+    (sum, { checklist }) =>
+      sum +
+      (checklist
+        ? checklist.essentials.length + (checklist.optional?.length ?? 0)
+        : 0),
+    0,
+  );
+
   const toggle = (id: string) =>
     setPacked((current) => {
       const next = new Set(current);
@@ -166,6 +176,12 @@ export function GuidancePanel({ doc }: { doc: ItineraryDoc }) {
       className="min-w-0 animate-rise motion-reduce:animate-fade"
     >
       <div className="space-y-4">
+        <h2 className="font-fraunces text-h1 text-ink">Packing list</h2>
+        {total > 0 && (
+          <p className="text-caption text-ink-muted">
+            {packed.size} of {total} packed
+          </p>
+        )}
         {highTrips.length > 0 && (
           <article className="rounded-control border border-warn-line bg-warn-surface p-5 md:p-6">
             <div className="flex items-center gap-2">
@@ -182,7 +198,7 @@ export function GuidancePanel({ doc }: { doc: ItineraryDoc }) {
               Your plan reaches {ALTITUDE_GUIDANCE_FROM_M.toLocaleString('en')}{' '}
               m or higher:{' '}
               {highTrips
-                .map((trip) => `${trip.name} (${trip.altitude})`)
+                .map((trip) => `${trip.name} (altitude listed ${trip.altitude})`)
                 .join(', ')}
               .
             </p>
