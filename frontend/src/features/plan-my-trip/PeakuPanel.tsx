@@ -47,14 +47,14 @@ const UsedFilters = ({
 }) => (
   <div className="flex flex-col gap-2 rounded-[18px] border border-line-subtle px-3.5 py-3">
     <div className="flex items-center justify-between">
-      <h3 className="font-fraunces text-sm font-semibold text-ink">
+      <h3 className="font-fraunces text-xs font-semibold text-ink">
         Your filters
       </h3>
       <Button
         type="button"
         variant="quiet"
         size="sm"
-        className="rounded-[var(--radius-button)]"
+        className="rounded-[var(--radius-button)] text-xs"
         onClick={onEdit}
       >
         Edit
@@ -94,7 +94,7 @@ export const PeakuPanel = ({
 
     {mode === 'filters' && (
       <>
-        <PeakuBubble>{GREETING_LINE}</PeakuBubble>
+        <PeakuBubble className="text-[13px]">{GREETING_LINE}</PeakuBubble>
         <PlanMyTripForm
           value={value}
           onChange={onChange}

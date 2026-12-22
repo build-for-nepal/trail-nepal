@@ -2,19 +2,23 @@
 
 import { useCallback, useMemo } from 'react';
 
+import { toWaypoints } from '@/components/details/HikeRoute';
 import TrekkingMap from '@/components/details/map/TrekkingMap';
 import { ACCESS_ROUTES } from '@/static/accessRoutes';
+import { HIKE_DETAILS } from '@/static/hikeDetails';
 import { TREK_DETAILS } from '@/static/trekDetails';
 import type { DetailedDayEntry } from './itinerary';
 
-/** True when we hold a route for this trip (treks only). */
+/** True when we hold a route for this trip (treks and hikes). */
 export function hasRoute(slug: string | undefined): slug is string {
-  return !!slug && !!TREK_DETAILS[slug]?.timeline.some((d) => d.coordinates);
+  if (!slug) return false;
+  const stops = TREK_DETAILS[slug]?.timeline ?? HIKE_DETAILS[slug]?.route;
+  return !!stops?.some((stop) => stop.coordinates);
 }
 
 /**
- * The trip's route with its day stops (board P11), numbered by plan day.
- * The site's map component, without its elevation profile.
+ * The trip's route with its stops (board P11) and the site's own elevation
+ * panel. Trek stops are numbered by plan day; a hike keeps its route sections.
  */
 export function RouteMap({
   slug,
@@ -32,7 +36,14 @@ export function RouteMap({
   const key = entries
     .map((entry) => `${entry.catalogDayNumber}:${entry.day}`)
     .join(',');
+  const hike = HIKE_DETAILS[slug];
+  const hikeDay = hike ? entries[0]?.day : undefined;
   const stops = useMemo(() => {
+    // A hike is one plan day, so every route section selects that day.
+    if (hike) {
+      const waypoints = toWaypoints(hike.route);
+      return { waypoints, byIndex: waypoints.map(() => hikeDay) };
+    }
     const planDays = new Map<number, number>();
     for (const pair of key.split(',')) {
       const [catalogDay, planDay] = pair.split(':').map(Number);
@@ -51,9 +62,10 @@ export function RouteMap({
       };
     });
     return { waypoints, byIndex };
-  }, [slug, key]);
+  }, [slug, key, hike, hikeDay]);
 
-  const index = stops.byIndex.indexOf(selectedDay);
+  // A hike's map shows the whole route rather than zooming to one section.
+  const index = hike ? -1 : stops.byIndex.indexOf(selectedDay);
   const focus = useMemo(
     () => (index < 0 ? null : { index, nonce: selectedDay }),
     [index, selectedDay],
@@ -76,7 +88,6 @@ export function RouteMap({
         flagAtStart={slug === 'mardi-himal-trek'}
         onDayClick={onDayClick}
         focus={focus}
-        hideElevation
         trailColor="#88b112"
       />
     </div>

@@ -86,7 +86,7 @@ function GearList({
                 onCheckedChange={() => onToggle(id)}
                 className="data-[state=checked]:border-action data-[state=checked]:bg-action data-[state=checked]:text-action-ink"
               />
-              <label htmlFor={id} className="min-w-0 text-body text-ink">
+              <label htmlFor={id} className="min-w-0 text-[13px] text-ink">
                 {gear.item}
                 {gear.quantity && gear.quantity > 1
                   ? ` × ${gear.quantity}`

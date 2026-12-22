@@ -324,10 +324,11 @@ export function ItineraryEditor({
     .filter(Boolean)
     .join(' · ');
 
-  // The map follows the selected day's trip, else the first trip with a route.
-  const routed = trips.filter((item) => hasRoute(item.segment.slug));
-  const mapTrip =
-    routed.find((item) => item.segment.id === segment.id) ?? routed[0];
+  // The map belongs to the selected day's own trip. Days of a trip without a
+  // route (a culture trip, say) have no map.
+  const mapTrip = trips.find(
+    (item) => item.segment.id === segment.id && hasRoute(item.segment.slug),
+  );
   const view: View = showPacking ? 'packing' : showMap && mapTrip ? 'map' : 'day';
   const changeView = (next: string) => {
     setShowPacking(next === 'packing');
@@ -385,9 +386,17 @@ export function ItineraryEditor({
       <div className="flex flex-wrap items-center gap-3">
         <Tabs value={view} onValueChange={changeView}>
           <TabsList aria-label="Plan view">
-            <TabsTrigger value="day">Day</TabsTrigger>
-            {mapTrip && <TabsTrigger value="map">Map</TabsTrigger>}
-            <TabsTrigger value="packing">Packing</TabsTrigger>
+            <TabsTrigger value="day" className="text-[13px]">
+              Day
+            </TabsTrigger>
+            {mapTrip && (
+              <TabsTrigger value="map" className="text-[13px]">
+                Map
+              </TabsTrigger>
+            )}
+            <TabsTrigger value="packing" className="text-[13px]">
+              Packing
+            </TabsTrigger>
           </TabsList>
         </Tabs>
         <p id="plan-save-status" className="text-caption text-ink-muted">
@@ -410,10 +419,10 @@ export function ItineraryEditor({
           }
         >
           <TabsList aria-label="Sidebar" className="w-full">
-            <TabsTrigger value="peaku" className="flex-1">
+            <TabsTrigger value="peaku" className="flex-1 text-[13px]">
               Peaku
             </TabsTrigger>
-            <TabsTrigger value="timeline" className="flex-1">
+            <TabsTrigger value="timeline" className="flex-1 text-[13px]">
               Timeline
             </TabsTrigger>
           </TabsList>
@@ -532,7 +541,7 @@ export function ItineraryEditor({
   const actions = (
     <aside className="flex min-w-0 flex-col gap-3 border-line-subtle bg-surface px-5 py-4 lg:col-start-2 xl:col-start-3 xl:border-l">
       <div>
-        <h2 className="font-fraunces text-h2 text-ink">
+        <h2 className="font-fraunces text-[19px] leading-[1.3] text-ink">
           Day {current.day} actions
         </h2>
         <p className="text-caption text-ink-muted">
@@ -801,16 +810,22 @@ export function ItineraryEditor({
                 onAdd={addWarningDay}
               />
               {view === 'map' && mapTrip ? (
-                <RouteMap
-                  key={mapTrip.segment.slug}
-                  slug={mapTrip.segment.slug!}
-                  entries={detailed.slice(
-                    mapTrip.firstDay - 1,
-                    mapTrip.lastDay,
-                  )}
-                  selectedDay={selectedDay}
-                  onSelectDay={selectDay}
-                />
+                <div>
+                  <RouteMap
+                    key={mapTrip.segment.slug}
+                    slug={mapTrip.segment.slug!}
+                    entries={detailed.slice(
+                      mapTrip.firstDay - 1,
+                      mapTrip.lastDay,
+                    )}
+                    selectedDay={selectedDay}
+                    onSelectDay={selectDay}
+                  />
+                  {/* Every routed trip has an altitude panel on its map. */}
+                  <p className="mt-2 text-[13px] text-ink-muted">
+                    An expert must confirm altitude and conditions.
+                  </p>
+                </div>
               ) : (
                 <DayView
                   entry={detail}

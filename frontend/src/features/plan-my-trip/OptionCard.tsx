@@ -134,6 +134,7 @@ function PlanButton({
       type="button"
       variant={primary ? 'brand' : 'neutral'}
       size="md"
+      className="h-12"
       onClick={onClick}
     >
       {label}
@@ -175,12 +176,12 @@ export function OptionCard({
   return (
     <article
       className={cn(
-        'flex min-w-0 flex-col overflow-hidden rounded-[22px] border bg-surface xl:flex-row',
+        'flex min-w-0 flex-col overflow-hidden rounded-[22px] border bg-surface xl:min-h-[320px] xl:flex-row',
         isBest && !lowMatch ? 'border-action' : 'border-line',
       )}
     >
-      <Photo trip={trips[0]} className="h-[240px] xl:h-auto xl:w-[42%]" />
-      <div className="flex min-w-0 flex-1 flex-col items-start gap-2 px-6 py-5">
+      <Photo trip={trips[0]} className="h-[240px] xl:h-auto xl:w-[480px]" />
+      <div className="flex min-w-0 flex-1 flex-col items-start gap-2 px-6 py-[22px]">
         <p
           className={cn(
             EYEBROW,
@@ -189,7 +190,10 @@ export function OptionCard({
         >
           {lead} · {form}
         </p>
-        <h2 className="font-fraunces text-[28px] font-semibold leading-tight text-ink">
+        <h2
+          title={joinNames(trips.map((trip) => trip.name))}
+          className="line-clamp-2 font-fraunces text-[28px] font-semibold leading-[1.2] text-ink"
+        >
           {several ? (
             joinNames(trips.map((trip) => trip.name))
           ) : trips[0] ? (
@@ -250,7 +254,7 @@ export function OptionCard({
                 <li key={line} className="flex gap-2.5 text-sm text-ink">
                   <Icon
                     className={cn(
-                      'mt-0.5 size-4 shrink-0',
+                      'mt-px size-[18px] shrink-0',
                       ticked ? 'text-tint-ink' : 'text-ink-muted',
                     )}
                     aria-hidden

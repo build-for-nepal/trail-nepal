@@ -28,11 +28,22 @@ export function PeakuAvatar({ size = 36 }: { size?: number }) {
   );
 }
 
-export function PeakuBubble({ children }: { children: ReactNode }) {
+export function PeakuBubble({
+  children,
+  className,
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
   return (
     <div className="flex items-start gap-2.5">
       <PeakuAvatar size={30} />
-      <p className="flex-1 rounded-[4px_18px_18px_18px] bg-page px-3.5 py-2.5 font-poppins text-[13px] text-ink">
+      <p
+        className={cn(
+          'flex-1 rounded-[4px_18px_18px_18px] bg-page px-3.5 py-2.5 font-poppins text-sm text-ink',
+          className,
+        )}
+      >
         {children}
       </p>
     </div>
@@ -41,7 +52,7 @@ export function PeakuBubble({ children }: { children: ReactNode }) {
 
 export function TravellerBubble({ children }: { children: ReactNode }) {
   return (
-    <p className="max-w-[300px] self-end break-words rounded-[18px_18px_4px_18px] border border-tint-line bg-tint px-3.5 py-2.5 font-poppins text-[13px] text-ink">
+    <p className="max-w-[300px] self-end break-words rounded-[18px_18px_4px_18px] border border-tint-line bg-tint px-3.5 py-2.5 font-poppins text-sm text-ink">
       {children}
     </p>
   );

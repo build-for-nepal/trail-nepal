@@ -83,7 +83,7 @@ export function DayView({
         <p className="relative text-caption font-semibold uppercase">
           Day {entry.day} of {totalDays}
         </p>
-        <h2 className="relative font-fraunces text-display font-semibold">
+        <h2 className="relative font-fraunces text-[30px] leading-[1.125] font-semibold">
           {dayName(entry)}
         </h2>
       </div>
@@ -100,15 +100,17 @@ export function DayView({
       )}
 
       <article className={CARD}>
-        <h3 className="font-fraunces text-h2 text-ink">Plan for the day</h3>
+        <h3 className="font-fraunces text-[19px] leading-[1.3] text-ink">
+          Plan for the day
+        </h3>
         <ul className="mt-3 flex flex-col gap-2">
           <li className={ROW}>
             <div className="min-w-0">
-              <p className="text-body font-semibold text-ink">
+              <p className="text-[13px] font-semibold text-ink">
                 {dayName(entry)}
               </p>
               {entry.description && (
-                <p className="mt-1 text-body whitespace-pre-line text-ink-muted">
+                <p className="mt-1 text-caption whitespace-pre-line text-ink-muted">
                   {entry.description}
                 </p>
               )}
@@ -121,7 +123,7 @@ export function DayView({
           </li>
           {(segment.activities ?? []).map((line, index) => (
             <li key={`${line}-${index}`} className={ROW}>
-              <span className="min-w-0 text-body break-words text-ink">
+              <span className="min-w-0 text-[13px] break-words text-ink">
                 {line}
                 <span className="block text-caption text-ink-muted">
                   Added by you
@@ -142,7 +144,7 @@ export function DayView({
           ))}
           {entryActivities(segment, offset).map((line, index) => (
             <li key={`day-${line}-${index}`} className={ROW}>
-              <span className="min-w-0 text-body break-words text-ink">
+              <span className="min-w-0 text-[13px] break-words text-ink">
                 {line}
                 <span className="block text-caption text-ink-muted">
                   Added by you
@@ -161,7 +163,7 @@ export function DayView({
           ))}
           {note && (
             <li className={ROW}>
-              <span className="min-w-0 text-body break-words text-ink">
+              <span className="min-w-0 text-[13px] break-words text-ink">
                 Note: {note}
                 <span className="block text-caption text-ink-muted">
                   Added by you
