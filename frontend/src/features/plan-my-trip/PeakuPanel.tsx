@@ -9,7 +9,13 @@ import {
   PeakuBubble,
   TravellerBubble,
 } from './PeakuChat';
-import { GREETING_LINE, HONEST_LINE, searchSentence } from './peakuCopy';
+import {
+  CHAT_REPLY_LOOKING_LINE,
+  CHAT_REPLY_RESULTS_LINE,
+  GREETING_LINE,
+  HONEST_LINE,
+  searchSentence,
+} from './peakuCopy';
 import type { TripFieldErrors, TripPreferences } from './preferences';
 
 type Props = {
@@ -19,34 +25,44 @@ type Props = {
   errors: TripFieldErrors;
   /** Bumped on every failed submit so invalid fields shake again. */
   invalidAttempts: number;
-  /** 'looking' is board P03, 'noReply' is board P07. */
-  mode: 'filters' | 'looking' | 'noReply';
-  /** What the running or failed search asked for. */
+  /** 'looking' is board P03, 'results' P04 to P08, 'noReply' P07. */
+  mode: 'filters' | 'looking' | 'results' | 'noReply';
+  /** What the running, shown or failed search asked for. */
   asked: TripPreferences;
   onEditFilters: () => void;
   onRetry: () => void;
-  /** Rule-based Peaku notes shown under the form. Empty shows nothing. */
-  notes?: string[];
+  /** What Peaku says beside the results. */
+  lines?: string[];
   /** Prefix for the form's error ids. Default 'pmt'. */
   idPrefix?: string;
 };
 
-/** Rule-based notes under the filters. */
-const PeakuNotes = ({ notes }: { notes: string[] }) => {
-  if (notes.length === 0) return null;
-  return (
-    <section aria-label="Peaku notes" className="space-y-2">
-      <h3 className="font-fraunces text-h3 text-ink">Peaku notes</h3>
-      <ul className="space-y-2">
-        {notes.map((note) => (
-          <li key={note} className="font-poppins text-body text-ink-muted">
-            {note}
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-};
+/** The filters used for a search, with the way back to change them. */
+const UsedFilters = ({
+  asked,
+  onEdit,
+}: {
+  asked: TripPreferences;
+  onEdit: () => void;
+}) => (
+  <div className="flex flex-col gap-2 rounded-[18px] border border-line-subtle px-3.5 py-3">
+    <div className="flex items-center justify-between">
+      <h3 className="font-fraunces text-sm font-semibold text-ink">
+        Your filters
+      </h3>
+      <Button
+        type="button"
+        variant="quiet"
+        size="sm"
+        className="rounded-[var(--radius-button)]"
+        onClick={onEdit}
+      >
+        Edit
+      </Button>
+    </div>
+    <FilterLabels request={asked} />
+  </div>
+);
 
 /**
  * The Peaku sidebar: header, then the filters or the chat about a search, and
@@ -62,7 +78,7 @@ export const PeakuPanel = ({
   asked,
   onEditFilters,
   onRetry,
-  notes = [],
+  lines = [],
   idPrefix,
 }: Props) => (
   <div className="flex min-h-full flex-col gap-3 bg-surface px-5 py-4">
@@ -87,7 +103,18 @@ export const PeakuPanel = ({
           invalidAttempts={invalidAttempts}
           idPrefix={idPrefix}
         />
-        <PeakuNotes notes={notes} />
+      </>
+    )}
+
+    {mode === 'results' && (
+      <>
+        <UsedFilters asked={asked} onEdit={onEditFilters} />
+        <div className="flex flex-1 flex-col justify-end gap-2.5">
+          <TravellerBubble>{searchSentence(asked)}</TravellerBubble>
+          {lines.map((line) => (
+            <PeakuBubble key={line}>{line}</PeakuBubble>
+          ))}
+        </div>
       </>
     )}
 
@@ -113,23 +140,7 @@ export const PeakuPanel = ({
 
     {mode === 'noReply' && (
       <>
-        <div className="flex flex-col gap-2 rounded-[18px] border border-line-subtle px-3.5 py-3">
-          <div className="flex items-center justify-between">
-            <h3 className="font-fraunces text-sm font-semibold text-ink">
-              Your filters
-            </h3>
-            <Button
-              type="button"
-              variant="quiet"
-              size="sm"
-              className="rounded-[var(--radius-button)]"
-              onClick={onEditFilters}
-            >
-              Edit
-            </Button>
-          </div>
-          <FilterLabels request={asked} />
-        </div>
+        <UsedFilters asked={asked} onEdit={onEditFilters} />
         <div className="flex flex-1 flex-col justify-end gap-2.5">
           <div
             role="alert"
@@ -153,7 +164,16 @@ export const PeakuPanel = ({
           {HONEST_LINE}
         </p>
       )}
-      <AskPeaku />
+      <AskPeaku
+        // Only the Start screen has a "Find my trip" button.
+        reply={
+          mode === 'filters'
+            ? undefined
+            : mode === 'looking'
+              ? CHAT_REPLY_LOOKING_LINE
+              : CHAT_REPLY_RESULTS_LINE
+        }
+      />
     </div>
   </div>
 );

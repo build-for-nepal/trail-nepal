@@ -69,7 +69,7 @@ export function FilterLabels({
 }
 
 /** "Ask Peaku". There is no AI yet: every message gets the same scripted line. */
-export function AskPeaku() {
+export function AskPeaku({ reply = CHAT_REPLY_LINE }: { reply?: string }) {
   const [draft, setDraft] = useState('');
   const [asked, setAsked] = useState<string | null>(null);
 
@@ -87,7 +87,7 @@ export function AskPeaku() {
         {asked && (
           <>
             <TravellerBubble>{asked}</TravellerBubble>
-            <PeakuBubble>{CHAT_REPLY_LINE}</PeakuBubble>
+            <PeakuBubble>{reply}</PeakuBubble>
           </>
         )}
       </div>

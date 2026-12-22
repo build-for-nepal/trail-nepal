@@ -43,7 +43,7 @@ type Props = {
   idPrefix?: string;
 };
 
-const LABEL = 'font-poppins text-[11px] font-semibold text-ink';
+const LABEL = 'font-poppins text-xs font-semibold text-ink';
 const HELP = 'mt-1.5 font-poppins text-xs text-ink-muted';
 
 function FieldError({ id, message }: { id: string; message?: string }) {

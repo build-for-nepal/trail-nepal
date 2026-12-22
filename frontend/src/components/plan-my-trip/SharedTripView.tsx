@@ -40,7 +40,7 @@ const SharedTripUnavailable = ({ status }: { status: UnavailableStatus }) => {
       role="alert"
       className="mx-auto max-w-xl rounded-2xl bg-white p-8 text-center shadow-sm"
     >
-      <Icon size={28} className="mx-auto text-[#719900]" aria-hidden="true" />
+      <Icon size={28} className="mx-auto text-green-ink" aria-hidden="true" />
       <h1 className="mt-3 font-fraunces text-xl font-bold text-gray-900">
         {title}
       </h1>
@@ -48,7 +48,7 @@ const SharedTripUnavailable = ({ status }: { status: UnavailableStatus }) => {
       {/* Plain link: a full page load, like the shared plan page's. */}
       <a
         href={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ''}/plan-my-trip/`}
-        className="mt-5 inline-block rounded-full bg-[#82B300] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#6F9900]"
+        className="mt-5 inline-block rounded-[var(--radius-button)] bg-action px-5 py-2.5 text-sm font-semibold text-action-ink hover:bg-action-hover"
       >
         Plan your own trip
       </a>

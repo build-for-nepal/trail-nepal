@@ -84,14 +84,13 @@ export function loadingSteps(request: PeakuRequest): string[] {
   ];
 }
 
-export function resultsNote(request: PeakuRequest, count: number): string {
-  const difficulty =
-    request.difficulty === 'All'
-      ? 'any difficulty'
-      : request.difficulty.toLowerCase();
-  const plans = count === 1 ? '1 plan' : `${count} plans`;
-  return `${dayText(request.days)} in ${request.month}, ${interestsText(request.interests)}, ${difficulty}. Here ${count === 1 ? 'is' : 'are'} ${plans}${count > 1 ? ', best match first' : ''}.`;
-}
+/** The "Ask Peaku" reply after a search, where there is no search button. */
+export const CHAT_REPLY_RESULTS_LINE =
+  "I can't answer messages yet. Press Edit to change your filters.";
+
+/** The same reply while searching, where the button reads "Edit filters". */
+export const CHAT_REPLY_LOOKING_LINE =
+  "I can't answer messages yet. Press Edit filters to change your choices.";
 
 export const TRAVEL_ESTIMATE_LINE =
   'Travel day (estimated; travel times are still being checked).';
@@ -142,21 +141,19 @@ export function sampleLine(): string {
   return "This is a sample plan. Live plans need the Trails server, which isn't connected here.";
 }
 
-/**
- * The "Peaku notes" in the left column: at most 3, only once there are
- * results. Text only; the screen's one Peaku image lives elsewhere.
- */
-export function peakuNotes(
-  request: PeakuRequest,
-  options: PlanOption[],
-): string[] {
+/** What Peaku says beside the results. Empty when there is nothing to show. */
+export function resultsLines(options: PlanOption[]): string[] {
   if (options.length === 0) return [];
-  const notes = [resultsNote(request, options.length), TRAVEL_NOT_COUNTED_LINE];
+  const one = options.length === 1;
+  const lines = [
+    `${one ? '1 plan' : `${options.length} plans, best match first`}. Open ${one ? 'it' : 'any one'} and we will plan it day by day.`,
+    TRAVEL_NOT_COUNTED_LINE,
+  ];
   const hasTransfer = options.some((option) =>
     option.doc.segments.some((segment) => segment.kind === 'transfer'),
   );
-  if (hasTransfer) notes.push(TRAVEL_ESTIMATE_LINE);
-  return notes.slice(0, 3);
+  if (hasTransfer) lines.push(TRAVEL_ESTIMATE_LINE);
+  return lines;
 }
 
 /** Save, signed out: the heading of the sign-in modal. */

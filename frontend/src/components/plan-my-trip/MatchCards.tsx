@@ -2,11 +2,9 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { type ReactNode, useState } from 'react';
-import { ShareTripModal } from '@/components/common/ShareTripModal';
-import { buildShareUrl } from '@/lib/sharedTrip';
-import { Button } from '@/components/ui/button';
-import { ArrowUpRight, Share2 } from 'lucide-react';
+import { type ReactNode } from 'react';
+import { ArrowUpRight } from 'lucide-react';
+import { altitudeText } from '@/features/plan-my-trip/results';
 import { getCategory, trailHref } from '@/lib/trail';
 import type { Trek } from '@/types/trek';
 
@@ -26,11 +24,14 @@ export function MatchRow({
   /** Short text at the right end of the category line (e.g. when it was saved). */
   categoryAside?: ReactNode;
 }) {
+  // Treks only: no altitude is shown for hikes or other trips.
+  const altitude = altitudeText(trek);
+
   return (
     <div className="relative min-w-0">
       <Link
         href={trailHref(trek)}
-        className="group flex min-w-0 items-stretch overflow-hidden rounded-2xl border border-gray-200/80 bg-white transition hover:border-[#82B300] hover:shadow-sm"
+        className="group flex min-w-0 items-stretch overflow-hidden rounded-2xl border border-gray-200/80 bg-white transition hover:border-action hover:shadow-sm"
       >
         <div className="relative w-[104px] shrink-0 overflow-hidden sm:w-[150px]">
           <Image
@@ -43,7 +44,7 @@ export function MatchRow({
         </div>
 
         <div className="flex min-w-0 flex-1 flex-col justify-center gap-1 px-4 py-4 sm:px-5">
-          <p className="text-[11px] text-[#75962A] sm:text-xs">
+          <p className="text-xs text-green-ink">
             {getCategory(trek)}
           </p>
 
@@ -51,26 +52,35 @@ export function MatchRow({
             {trek.title}
           </h3>
 
-          <p className="truncate text-[11px] font-medium text-[#34392B] sm:text-xs">
+          <p className="truncate text-xs font-medium text-[#34392B]">
             {trek.region}
           </p>
 
-          <div className="mt-1 flex flex-wrap items-center gap-x-2 text-[10px] text-gray-500 sm:text-[11px]">
+          <div className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-gray-500">
             <span>{trek.duration}</span>
             <span aria-hidden="true">•</span>
-            <span>{trek.altitude}</span>
-            <span aria-hidden="true">•</span>
+            {altitude && (
+              <>
+                <span>{altitude}</span>
+                <span aria-hidden="true">•</span>
+              </>
+            )}
             <span>{trek.season}</span>
           </div>
+          {altitude && (
+            <p className="text-xs text-gray-500">
+              An expert must confirm altitude and conditions.
+            </p>
+          )}
         </div>
 
         <ArrowUpRight
           size={20}
-          className="mr-4 shrink-0 self-center text-[#719900] transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 sm:mr-6"
+          className="mr-4 shrink-0 self-center text-green-ink transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 sm:mr-6"
         />
       </Link>
       {categoryAside && (
-        <span className="pointer-events-none absolute right-4 top-4 text-[10px] leading-4 text-[#2D2F27]/70 sm:right-6 sm:text-[11px]">
+        <span className="pointer-events-none absolute right-4 top-4 text-xs leading-4 text-[#2D2F27]/70 sm:right-6">
           {categoryAside}
         </span>
       )}
@@ -79,49 +89,6 @@ export function MatchRow({
           {imageOverlay}
         </div>
       )}
-    </div>
-  );
-}
-
-/**
- * Actions for one suggested plan. Saving happens only in the day editor, so
- * the card offers a way into it, plus the existing share link.
- */
-export function TripActions({
-  trailIds,
-  totalDays,
-  onCustomise,
-}: {
-  trailIds: string[];
-  totalDays: number;
-  /** Opens this option in the day editor, where it can be saved. */
-  onCustomise?: () => void;
-}) {
-  const [shareOpen, setShareOpen] = useState(false);
-  const [shareUrl, setShareUrl] = useState('');
-
-  // Sharing needs neither a login nor a saved trip: the link carries the trip.
-  const handleShare = () => {
-    setShareUrl(buildShareUrl(window.location.origin, trailIds, totalDays));
-    setShareOpen(true);
-  };
-
-  return (
-    <div className="flex flex-wrap justify-end gap-3">
-      {onCustomise && (
-        <Button type="button" variant="neutral" size="md" onClick={onCustomise}>
-          Customise and save
-        </Button>
-      )}
-      <Button type="button" variant="neutral" size="md" onClick={handleShare}>
-        <Share2 size={17} />
-        Share
-      </Button>
-      <ShareTripModal
-        open={shareOpen}
-        onOpenChange={setShareOpen}
-        url={shareUrl}
-      />
     </div>
   );
 }

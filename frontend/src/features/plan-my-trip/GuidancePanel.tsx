@@ -167,7 +167,7 @@ export function GuidancePanel({ doc }: { doc: ItineraryDoc }) {
     >
       <div className="space-y-4">
         {highTrips.length > 0 && (
-          <article className="rounded-panel border border-warn-line bg-warn-surface p-5 md:p-6">
+          <article className="rounded-control border border-warn-line bg-warn-surface p-5 md:p-6">
             <div className="flex items-center gap-2">
               <Mountain aria-hidden className="size-5 text-ink" />
               <h2 className="font-fraunces text-h3 text-ink">

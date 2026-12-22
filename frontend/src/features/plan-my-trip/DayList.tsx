@@ -43,7 +43,7 @@ function CompactCard({
       <span className="block text-[13px] font-semibold break-words text-ink">
         {name}
       </span>
-      <span className="block text-[11px] text-ink-muted">Day {day}</span>
+      <span className="block text-xs text-ink-muted">Day {day}</span>
     </button>
   );
 }
@@ -90,7 +90,7 @@ function TrekDayRow({
             {title}
           </span>
           {sub && (
-            <span className="block truncate text-[11px] text-ink-muted">
+            <span className="block truncate text-xs text-ink-muted">
               {sub}
             </span>
           )}
@@ -168,7 +168,7 @@ export function DayList({
               <h3 className="font-fraunces text-body font-semibold text-ink">
                 {name}
               </h3>
-              <p className="text-[11px] text-ink-muted">
+              <p className="text-xs text-ink-muted">
                 {range} · {segment.days} {segment.days === 1 ? 'day' : 'days'}
                 {addedCount > 0 &&
                   ` · includes ${addedCount} ${addedCount === 1 ? 'rest day' : 'rest days'} you added`}{' '}

@@ -1,7 +1,6 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import Image from 'next/image';
 import Link from 'next/link';
 import { SlidersHorizontal } from 'lucide-react';
 
@@ -15,20 +14,16 @@ import {
   RecommendationError,
 } from '@/features/plan-my-trip/api';
 import { FallbackTrips } from '@/features/plan-my-trip/FallbackTrips';
-import {
-  emptyReasonLine,
-  peakuNotes,
-  sampleLine,
-} from '@/features/plan-my-trip/peakuCopy';
+import { resultsLines } from '@/features/plan-my-trip/peakuCopy';
 import type {
   EmptyReason,
   PlanOption,
+  RecommendationResult,
   RecommendationSource,
 } from '@/features/plan-my-trip/types';
-import { NearMissList } from '@/features/plan-my-trip/NearMissList';
 import { ItineraryEditor } from '@/features/plan-my-trip/ItineraryEditor';
-import { TripActions } from './MatchCards';
-import { OptionCard, optionTrailIds } from '@/features/plan-my-trip/OptionCard';
+import { ResultsView } from '@/features/plan-my-trip/ResultsView';
+import { plannedTrips } from '@/features/plan-my-trip/results';
 import { Button } from '@/components/ui/button';
 import {
   currentMonthName,
@@ -268,7 +263,12 @@ const PlanMyTripLayout = () => {
         // back for the search they were made from. A snapshot from before
         // this field existed falls back to the form.
         setSearched(plan.searched ?? plan.preferences);
-        setStatus(plan.options.length > 0 ? 'success' : 'idle');
+        // An empty answer with near misses is still a results screen (P05).
+        setStatus(
+          plan.options.length > 0 || plan.nearMisses?.length
+            ? 'success'
+            : 'idle',
+        );
         const option = plan.options.find((o) => o.rank === plan.editingRank);
         if (option && !savedId) {
           setEditing({ option, doc: option.doc, resumeSave: resume });
@@ -339,7 +339,9 @@ const PlanMyTripLayout = () => {
     }
   };
 
-  const runSearch = useCallback(async (filters: TripPreferences) => {
+  const runSearch = useCallback(async (
+    filters: TripPreferences,
+  ): Promise<RecommendationResult | undefined> => {
     const result = validatePreferences(filters);
     if (!result.success) {
       scrollToErrorRef.current = true;
@@ -378,6 +380,7 @@ const PlanMyTripLayout = () => {
       setSearchedMonth(filters.month);
       setSearched(filters);
       setStatus('success');
+      return next;
     } catch (error) {
       // Aborted by the traveller, not by the time limit: nothing to say.
       if (controller.signal.aborted && !timedOut) return;
@@ -400,6 +403,31 @@ const PlanMyTripLayout = () => {
     void runSearch(next);
   };
 
+  /** From the results back to the Start screen, with their filters filled in. */
+  const editResults = () => {
+    setPreferences(searched);
+    setErrors({});
+    setFiltersOpen(false);
+    setStatus('idle');
+  };
+
+  /** Searches the shown filters again with some of them changed. */
+  const searchAgain = async (patch: Partial<TripPreferences>) => {
+    const next = { ...searched, ...patch };
+    setPreferences(next);
+    return runSearch(next);
+  };
+
+  /** P05: with enough days, open the plan that holds the wanted trip. */
+  const planLonger = async (days: number, name: string) => {
+    const result = await searchAgain({ days });
+    const option = result?.options.find((candidate) =>
+      plannedTrips(candidate).some((trip) => trip.name === name),
+    );
+    // Not in any plan: the new results are on screen, and nothing is made up.
+    if (option) openOption(option);
+  };
+
   // On small screens the form moves into a slide-in panel once there are
   // results, so they get the whole screen.
   const filtersInPanel = !isDesktop && status === 'success';
@@ -413,8 +441,7 @@ const PlanMyTripLayout = () => {
     const level = difficulty === 'all' ? editing?.option?.level : difficulty;
     return level ? { ...rest, difficulty: level } : undefined;
   })();
-  const shown = options.filter((option) => optionTrailIds(option).length > 0);
-  const notes = status === 'success' ? peakuNotes(searched, shown) : [];
+  const shown = options.filter((option) => plannedTrips(option).length > 0);
 
   const panel = (
     <PeakuPanel
@@ -428,12 +455,14 @@ const PlanMyTripLayout = () => {
           ? 'looking'
           : status === 'error'
             ? 'noReply'
-            : 'filters'
+            : status === 'success'
+              ? 'results'
+              : 'filters'
       }
-      asked={asked}
-      onEditFilters={editFilters}
+      asked={status === 'success' ? searched : asked}
+      onEditFilters={status === 'success' ? editResults : editFilters}
       onRetry={() => void runSearch(asked)}
-      notes={notes}
+      lines={resultsLines(shown)}
     />
   );
 
@@ -525,7 +554,7 @@ const PlanMyTripLayout = () => {
                 <button
                   type="button"
                   onClick={() => setFiltersOpen(true)}
-                  className="sticky top-[96px] z-20 mx-4 mt-4 flex w-fit items-center gap-2 rounded-full bg-surface px-4 py-2.5 font-poppins text-sm font-medium text-ink shadow-md"
+                  className="sticky top-[96px] z-20 mx-4 mt-4 flex w-fit items-center gap-2 rounded-[var(--radius-button)] bg-surface px-4 py-2.5 font-poppins text-sm font-medium text-ink shadow-md"
                 >
                   <SlidersHorizontal className="size-4" />
                   Filters
@@ -564,78 +593,19 @@ const PlanMyTripLayout = () => {
               ) : status === 'error' ? (
                 <FallbackTrips asked={asked} />
               ) : status === 'success' ? (
-                <section className="min-w-0 animate-rise motion-reduce:animate-fade">
-                  <header className="mb-5">
-                    <h1 className="font-fraunces text-2xl font-bold text-[#252820]">
-                      Your trip, matched to you.
-                    </h1>
-
-                    <p className="mt-1 text-sm leading-relaxed text-gray-600">
-                      Based on your travel month, time, interests, and preferred
-                      difficulty, here are the experiences that fit you best.
-                    </p>
-                  </header>
-
-                  {source === 'sample' && (
-                    <p
-                      role="status"
-                      className="mb-4 rounded-xl bg-white px-4 py-3 text-sm text-gray-700 shadow-sm"
-                    >
-                      {sampleLine()}
-                    </p>
-                  )}
-
-                  {shown.length > 0 ? (
-                    <div className="flex flex-col gap-5">
-                      {shown.map((option) => (
-                        <OptionCard
-                          key={option.rank}
-                          option={option}
-                          live={source === 'live'}
-                          onPlan={() => openOption(option)}
-                          actions={
-                            <TripActions
-                              trailIds={optionTrailIds(option)}
-                              totalDays={option.doc.totalDays}
-                              // The best option has its own brand button.
-                              onCustomise={
-                                option.rank === 1
-                                  ? undefined
-                                  : () => openOption(option)
-                              }
-                            />
-                          }
-                        />
-                      ))}
-                      <NearMissList nearMisses={nearMisses} className="px-1" />
-                    </div>
-                  ) : (
-                    <section className="flex flex-col items-center gap-4 rounded-panel border border-line-subtle bg-surface p-8 text-center shadow-soft">
-                      <Image
-                        src="/images/mascot/peaku map.png"
-                        alt="Peaku mascot reading a map"
-                        width={273}
-                        height={250}
-                        className="h-auto w-[160px] max-w-full"
-                      />
-                      <p className="max-w-md text-body text-ink">
-                        {emptyReasonLine(reason, searched)}
-                      </p>
-                      <NearMissList
-                        nearMisses={nearMisses}
-                        className="w-full max-w-md text-left"
-                      />
-                      <Button
-                        type="button"
-                        variant="brand"
-                        size="md"
-                        onClick={() => setStatus('idle')}
-                      >
-                        Change filters
-                      </Button>
-                    </section>
-                  )}
-                </section>
+                <ResultsView
+                  searched={searched}
+                  options={shown}
+                  nearMisses={nearMisses}
+                  reason={reason}
+                  source={source}
+                  onPlan={openOption}
+                  onEdit={editResults}
+                  onPlanLonger={(days, name) => void planLonger(days, name)}
+                  onSeeCulture={() =>
+                    void searchAgain({ interests: ['culture'] })
+                  }
+                />
               ) : (
                 <PlanMyTripWelcome
                   month={preferences.month}

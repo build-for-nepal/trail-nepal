@@ -1,0 +1,177 @@
+// Relative imports: the test runner has no "@/" alias.
+import { TRAILS } from '../../static/trek';
+import type { Trek } from '../../types/trek';
+import type { TripPreferences } from './preferences';
+import type { EmptyReason, PlanOption, SegmentKind } from './types';
+
+/**
+ * What the results screen reads out of the engine's answer. Pure functions:
+ * nothing here adds a day, a trip or a number the data does not have.
+ */
+
+const TRAILS_BY_ID = new Map(TRAILS.map((trail) => [trail.id, trail]));
+const TRAILS_BY_TITLE = new Map(TRAILS.map((trail) => [trail.title, trail]));
+
+const EXTRA_LABELS: Partial<Record<SegmentKind, [string, string]>> = {
+  arrival: ['arrival day', 'arrival days'],
+  rest: ['rest day', 'rest days'],
+  buffer: ['buffer day', 'buffer days'],
+  transfer: ['travel day', 'travel days'],
+  free: ['free day', 'free days'],
+};
+
+/** One trip inside a plan, with the plan days it sits on (counted from 1). */
+export interface PlannedTrip {
+  id: string;
+  name: string;
+  /** The site's own record of the trip, if it has one. */
+  trail?: Trek;
+  days: number;
+  firstDay: number;
+  lastDay: number;
+}
+
+export function plannedTrips(option: PlanOption): PlannedTrip[] {
+  const trips: PlannedTrip[] = [];
+  let day = 1;
+  for (const segment of option.doc.segments) {
+    if (segment.kind === 'block') {
+      const trail = segment.slug ? TRAILS_BY_ID.get(segment.slug) : undefined;
+      trips.push({
+        id: segment.id,
+        name: trail?.title ?? segment.snapshot?.name ?? 'Trip',
+        trail,
+        days: segment.days,
+        firstDay: day,
+        lastDay: day + segment.days - 1,
+      });
+    }
+    day += segment.days;
+  }
+  return trips;
+}
+
+export function isTrek(trail: Trek | undefined): boolean {
+  return trail !== undefined && (trail.type ?? 'trek') === 'trek';
+}
+
+/** "altitude listed 4,130 m" for a trek. Nothing for any other kind of trip. */
+export function altitudeText(trail: Trek | undefined): string | undefined {
+  if (!trail || !isTrek(trail)) return undefined;
+  return `altitude listed ${trail.altitude.replace(/\s*m$/, ' m')}`;
+}
+
+export function dayLabel(days: number): string {
+  return `${days} ${days === 1 ? 'day' : 'days'}`;
+}
+
+/** "A", "A and B", "A, B and C". */
+export function joinNames(names: string[]): string {
+  if (names.length <= 1) return names[0] ?? '';
+  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+}
+
+/** "1 arrival day, 1 rest day" for the days of a plan that are not trips. */
+export function extrasSummary(option: PlanOption): string {
+  const counts = new Map<SegmentKind, number>();
+  for (const segment of option.doc.segments) {
+    if (segment.kind === 'block') continue;
+    counts.set(segment.kind, (counts.get(segment.kind) ?? 0) + segment.days);
+  }
+  return [...counts]
+    .flatMap(([kind, count]) => {
+      const label = EXTRA_LABELS[kind];
+      return label ? [`${count} ${label[count === 1 ? 0 : 1]}`] : [];
+    })
+    .join(', ');
+}
+
+/** Rest and buffer days come from altitude and safety rules. */
+export function hasRuleDays(option: PlanOption): boolean {
+  return option.doc.segments.some(
+    (segment) => segment.kind === 'rest' || segment.kind === 'buffer',
+  );
+}
+
+/** Days asked for that the plan does not use. */
+export function spareDays(option: PlanOption, asked: number): number {
+  return Math.max(0, asked - option.doc.totalDays);
+}
+
+/** True when a trek in this plan is outside its best season. */
+export function trekOutOfSeason(option: PlanOption): boolean {
+  return option.doc.segments.some(
+    (segment) =>
+      segment.kind === 'block' &&
+      segment.slug !== undefined &&
+      isTrek(TRAILS_BY_ID.get(segment.slug)) &&
+      option.misses.includes(`season:${segment.slug}`),
+  );
+}
+
+/** Reads the server's "{Trip} needs {n} more days." line. */
+export function parseNearMiss(
+  line: string,
+): { name: string; more: number } | null {
+  const match = /^(.+) needs (\d+) more days?\.$/.exec(line);
+  return match ? { name: match[1]!, more: Number(match[2]) } : null;
+}
+
+export type ResultsState =
+  /** P05: the trip wanted does not fit in the days. */
+  | { kind: 'short'; name: string; needs: number; isTrek: boolean }
+  /** P06: the treks that fit are out of season. */
+  | { kind: 'season' }
+  /** P08: only culture was asked for and it takes several trips. */
+  | { kind: 'culture' }
+  /** P04, and the plain empty state. */
+  | { kind: 'matches' };
+
+export function resultsState(
+  searched: TripPreferences,
+  options: PlanOption[],
+  nearMisses: string[],
+  reason: EmptyReason | undefined,
+): ResultsState {
+  const asked = searched.days ?? 0;
+  const wantsTrek = searched.interests.some(
+    (key) => key === 'trekking' || key === 'mountains',
+  );
+  const withTrek = options.filter((option) =>
+    plannedTrips(option).some((trip) => isTrek(trip.trail)),
+  );
+
+  const misses = nearMisses.flatMap((line) => parseNearMiss(line) ?? []);
+  const miss =
+    options.length === 0
+      ? reason === 'too-short'
+        ? misses[0]
+        : undefined
+      : wantsTrek && withTrek.length === 0
+        ? misses.find(({ name }) => isTrek(TRAILS_BY_TITLE.get(name)))
+        : undefined;
+  if (miss) {
+    return {
+      kind: 'short',
+      name: miss.name,
+      needs: asked + miss.more,
+      isTrek: isTrek(TRAILS_BY_TITLE.get(miss.name)),
+    };
+  }
+
+  if (
+    withTrek.length > 0 &&
+    (wantsTrek || withTrek.length === options.length) &&
+    withTrek.every(trekOutOfSeason)
+  ) {
+    return { kind: 'season' };
+  }
+
+  const cultureOnly =
+    searched.interests.length === 1 && searched.interests[0] === 'culture';
+  if (cultureOnly && options[0] && plannedTrips(options[0]).length > 1) {
+    return { kind: 'culture' };
+  }
+
+  return { kind: 'matches' };
+}
