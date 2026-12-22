@@ -35,7 +35,7 @@ import { DayView } from './DayView';
 import { EditorChat } from './EditorChat';
 import {
   isRemovableSegment,
-  lastRemovableRest,
+  lastRemovableDay,
   tripCount,
 } from './editorModel';
 import { GuidancePanel } from './GuidancePanel';
@@ -47,6 +47,7 @@ import {
   canMove,
   canRemove,
   entryActivities,
+  movesWithTrip,
 } from './itinerary';
 import {
   EDITOR_TRAVEL_LINE,
@@ -223,7 +224,11 @@ export function ItineraryEditor({
     removeDayActivityAt,
     clearNote,
     handleRemoveAddedRest,
-    removeRest,
+    removeExtraDay,
+    undoOffered,
+    removeTrip,
+    undoRemoveTrip,
+    dropUndo,
   } = usePlanEditor(options);
 
   const [showMap, setShowMap] = useState(false);
@@ -279,7 +284,7 @@ export function ItineraryEditor({
   if (!current || !span) {
     return (
       <section className="m-4 rounded-panel border border-line-subtle bg-surface p-6 shadow-soft">
-        <h2 className="font-fraunces text-h2 text-ink">This trip is empty</h2>
+        <h1 className="font-fraunces text-h2 text-ink">This trip is empty</h1>
         <p className="mt-1 text-body text-ink-muted">
           Every day was removed. Start again from the original trip.
         </p>
@@ -338,7 +343,7 @@ export function ItineraryEditor({
   const removable = detail.addedRest || isRemovableSegment(segment);
   const hasContent = detail.addedRest
     ? !!note || entryActivities(segment, offset).length > 0
-    : !!note ||
+    : Object.keys(segment.notes ?? {}).length > 0 ||
       !!segment.activities?.length ||
       !!segment.dayList?.some((item) => item.activities?.length);
   const canRecord = activitySlot(segment, offset) !== null;
@@ -358,7 +363,7 @@ export function ItineraryEditor({
   const addAfter = restInTrip ? current.day : span.lastDay;
 
   const over = asked !== undefined && doc.totalDays > asked;
-  const spareRest = over ? lastRemovableRest(doc) : null;
+  const extraDay = over ? lastRemovableDay(doc) : null;
 
   const header = (
     <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line-subtle bg-surface px-4 py-3 lg:px-6">
@@ -479,13 +484,13 @@ export function ItineraryEditor({
               >
                 Keep {dayCount(doc.totalDays)}
               </Button>
-              {spareRest && (
+              {extraDay && (
                 <Button
                   variant="neutral"
                   size="md"
-                  onClick={() => removeRest(spareRest)}
+                  onClick={() => removeExtraDay(extraDay)}
                 >
-                  Remove rest day
+                  {extraDay.label}
                 </Button>
               )}
             </div>
@@ -573,7 +578,12 @@ export function ItineraryEditor({
                 hasContent ? setConfirmRemove(removeKey) : removeDay()
               }
             >
-              <Trash2 /> {isRest ? 'Remove rest day' : 'Remove day'}
+              <Trash2 />{' '}
+              {isRest
+                ? 'Remove rest day'
+                : segment.days > 1
+                  ? `Remove these ${segment.days} days`
+                  : 'Remove day'}
             </Button>
           )}
         </div>
@@ -616,6 +626,11 @@ export function ItineraryEditor({
           another.
         </p>
       )}
+      {isTrip && !canRecord && (
+        <p className="text-caption text-ink-muted">
+          Activities can&apos;t be added to this older plan.
+        </p>
+      )}
       {canRecord && !canAddDayActivity(segment, offset) && (
         <p className="text-caption text-ink-muted">
           This day has {MAX_ACTIVITIES_PER_SEGMENT} lines, the most I can save. Remove one to add another.
@@ -627,10 +642,15 @@ export function ItineraryEditor({
           variant="neutral"
           size="md"
           className="self-start text-red-700"
-          onClick={() => handleRemove(segment.id)}
+          onClick={() => removeTrip(segment.id)}
         >
           <Trash2 /> Remove trip
         </Button>
+      )}
+      {movesWithTrip(doc, segment.id) && (
+        <p className="text-caption text-ink-muted">
+          This rest day moves with its trip.
+        </p>
       )}
       {!isTrip &&
       (canMove(doc, segment.id, -1) || canMove(doc, segment.id, 1)) ? (
@@ -670,7 +690,10 @@ export function ItineraryEditor({
         <Input
           value={plan.title}
           maxLength={MAX_PLAN_TITLE_LENGTH}
-          onChange={(event) => plan.setTitle(event.target.value)}
+          onChange={(event) => {
+            dropUndo();
+            plan.setTitle(event.target.value);
+          }}
           className="mt-1"
         />
       </label>
@@ -680,7 +703,10 @@ export function ItineraryEditor({
           value={plan.note}
           maxLength={MAX_PLAN_NOTE_LENGTH}
           rows={2}
-          onChange={(event) => plan.setNote(event.target.value)}
+          onChange={(event) => {
+            dropUndo();
+            plan.setNote(event.target.value);
+          }}
           className="mt-1"
         />
         <span className="mt-1 block">
@@ -734,7 +760,10 @@ export function ItineraryEditor({
                 variant="neutral"
                 size="md"
                 disabled={plan.saving}
-                onClick={() => void recover(plan.reload)}
+                onClick={() => {
+                  dropUndo();
+                  void recover(plan.reload);
+                }}
               >
                 Use the saved version
               </Button>
@@ -809,6 +838,17 @@ export function ItineraryEditor({
           onSubmit={submitActivity}
           onClose={() => setAdding(null)}
         />
+      )}
+      {undoOffered && (
+        <div
+          role="status"
+          className="fixed bottom-4 left-1/2 z-50 flex -translate-x-1/2 items-center gap-3 rounded-control border border-line bg-surface py-2 pr-2 pl-4 whitespace-nowrap shadow-soft"
+        >
+          <span className="text-body text-ink">Trip removed.</span>
+          <Button variant="neutral" size="md" onClick={undoRemoveTrip}>
+            Undo
+          </Button>
+        </div>
       )}
       {loginModal}
     </section>

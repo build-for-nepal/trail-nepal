@@ -44,6 +44,22 @@ describe('mergeLevels', () => {
     expect(merged.options.map((o) => o.rank)).toEqual([1, 2, 3]);
   });
 
+  it('filters before picking the best three', () => {
+    const kept = mergeLevels(
+      [
+        result([option(1, 90, 'a'), option(2, 80, 'b')]),
+        result([option(1, 70, 'c')]),
+        result([option(1, 60, 'd'), option(2, 10, 'e')]),
+      ],
+      (o) => ['c', 'd', 'e'].includes(o.doc.segments[0]!.slug!),
+    );
+    expect(kept.options.map((o) => o.doc.segments[0].slug)).toEqual([
+      'c',
+      'd',
+      'e',
+    ]);
+  });
+
   it('remembers the level each plan came from', () => {
     expect(merged.options.map((o) => o.level)).toEqual([
       'moderate',

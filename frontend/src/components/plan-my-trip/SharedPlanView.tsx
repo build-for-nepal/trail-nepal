@@ -172,6 +172,10 @@ export default function SharedPlanView({ token }: { token: string }) {
         <p className="mt-1 text-body text-ink-muted">
           {dayCount(doc.totalDays)}
         </p>
+        {/* Day names and notes can mention altitude. */}
+        <p className="mt-1 text-caption text-ink-muted">
+          An expert must confirm altitude and conditions.
+        </p>
       </header>
       <PlanDays doc={doc} />
       <div className="mt-6">

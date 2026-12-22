@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_PREFERENCES, type TripPreferences } from './preferences';
 import {
   altitudeText,
+  levelIsTheMismatch,
+  mainTrip,
   matchingNearMisses,
   matchingOptions,
   parseNearMiss,
@@ -98,17 +100,42 @@ describe('matchingOptions', () => {
     expect(matchingOptions(asked({}), [hikes, trek, culture])).toHaveLength(3);
   });
 
-  it('drops a plan when one of its trips does not match', () => {
-    const mixed = option([
+  it('judges a plan by its main trip, not by the fillers', () => {
+    const filled = option([
       arrival,
       block('1', 'abc-trek', 7),
-      block('2', 'bandipur-hill-town', 2),
+      block('2', 'godawari-phulchoki', 1),
     ]);
-    const moderate = asked({
-      interests: ['trekking'],
-      difficulty: 'Moderate',
-    });
-    expect(matchingOptions(moderate, [mixed, trek])).toEqual([trek]);
+    const level = plannedTrips(filled)[0]!.trail!.difficulty as 'Moderate';
+    const searched = asked({ interests: ['trekking'], difficulty: level });
+    expect(mainTrip(filled)?.name).toBe(plannedTrips(filled)[0]!.name);
+    expect(matchingOptions(searched, [filled])).toEqual([filled]);
+  });
+
+  it('drops a plan whose main trip does not match', () => {
+    const mostlyCulture = option([
+      arrival,
+      block('1', 'kathmandu-valley-heritage-tour', 3),
+      block('2', 'godawari-phulchoki', 1),
+    ]);
+    expect(
+      matchingOptions(asked({ interests: ['mountains'] }), [mostlyCulture]),
+    ).toEqual([]);
+    expect(
+      matchingOptions(asked({ interests: ['culture'] }), [mostlyCulture]),
+    ).toEqual([mostlyCulture]);
+  });
+
+  it('blames the level only when another level would have shown a plan', () => {
+    // ABC is a trek; ask for it at a level it is not.
+    const level = plannedTrips(trek)[0]!.trail!.difficulty;
+    const other = level === 'Easy' ? 'Moderate' : 'Easy';
+    const wrongLevel = asked({ interests: ['trekking'], difficulty: other });
+    expect(levelIsTheMismatch(wrongLevel, [trek], undefined)).toBe(true);
+    expect(levelIsTheMismatch(wrongLevel, [culture], undefined)).toBe(false);
+    expect(levelIsTheMismatch(wrongLevel, [], 'too-hard')).toBe(true);
+    expect(levelIsTheMismatch(wrongLevel, [], 'too-short')).toBe(false);
+    expect(levelIsTheMismatch(asked({}), [trek], undefined)).toBe(false);
   });
 
   it('keeps only the near misses that match', () => {

@@ -48,18 +48,13 @@ export function fitsChoices(
 }
 
 /** Longest first, so the trips that use most of the time come first. */
-export function catalogMatches(
-  preferences: TripPreferences,
-  /** Titles to leave out: trips the server says need more days. */
-  exclude: string[] = [],
-): Trek[] {
+export function catalogMatches(preferences: TripPreferences): Trek[] {
   const { month, days } = preferences;
   const length = (trip: Trek) => Number.parseInt(trip.duration, 10);
   return CATALOG.filter(
     (trip) =>
       days !== null &&
       length(trip) <= days &&
-      !exclude.includes(trip.title) &&
       fitsChoices(trip, preferences) &&
       inSeason(trip.season, month),
   )

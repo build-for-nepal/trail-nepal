@@ -118,23 +118,53 @@ export function parseNearMiss(
   return match ? { name: match[1]!, more: Number(match[2]) } : null;
 }
 
+const DIFFICULTY_RANK: Record<Trek['difficulty'], number> = {
+  Easy: 0,
+  Moderate: 1,
+  Challenging: 2,
+  Difficult: 3,
+  Strenuous: 3,
+};
+
+const rankOf = (trip: PlannedTrip) =>
+  trip.trail ? DIFFICULTY_RANK[trip.trail.difficulty] : -1;
+
 /**
- * The server ranks plans, it does not filter them by trip kind or level. Only
- * plans whose every trip matches both may be listed as fitting.
+ * The trip a plan is about: the one with the most days. On a tie the harder one,
+ * since easy trips are what fill spare days; then the earlier one.
+ */
+export function mainTrip(option: PlanOption): PlannedTrip | undefined {
+  return plannedTrips(option).sort(
+    (a, b) => b.days - a.days || rankOf(b) - rankOf(a),
+  )[0];
+}
+
+/**
+ * The server ranks plans, it does not filter them by trip kind or level. A plan
+ * may be listed as fitting when its main trip matches both.
  */
 export function matchingOptions(
   searched: TripPreferences,
   options: PlanOption[],
 ): PlanOption[] {
   return options.filter((option) => {
-    const trips = plannedTrips(option);
-    return (
-      trips.length > 0 &&
-      trips.every(
-        ({ trail }) => trail !== undefined && fitsChoices(trail, searched),
-      )
-    );
+    const trail = mainTrip(option)?.trail;
+    return trail !== undefined && fitsChoices(trail, searched);
   });
+}
+
+/**
+ * When nothing is listed: is the level the reason? `sent` is what the server
+ * returned, before filtering.
+ */
+export function levelIsTheMismatch(
+  searched: TripPreferences,
+  sent: PlanOption[],
+  reason: EmptyReason | undefined,
+): boolean {
+  if (searched.difficulty === 'All') return false;
+  if (reason) return reason === 'too-hard';
+  return matchingOptions({ ...searched, difficulty: 'All' }, sent).length > 0;
 }
 
 /** The same rule for the "needs more days" lines. */

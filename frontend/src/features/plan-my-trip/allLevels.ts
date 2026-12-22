@@ -46,12 +46,17 @@ function alike(a: PlanOption, b: PlanOption): boolean {
   return total > 0 && shared / total >= MAX_OVERLAP;
 }
 
-/** `results[i]` is the answer for `LEVELS[i]`. Best match first. */
+/**
+ * `results[i]` is the answer for `LEVELS[i]`. Best match first. `keep` drops
+ * plans that do not fit the filters BEFORE the best three are picked, so a plan
+ * that fits is never pushed out by one that will not be shown.
+ */
 export function mergeLevels(
   results: RecommendationResult[],
+  keep: (option: PlanOption) => boolean = () => true,
 ): RecommendationResult {
   const all = results.flatMap((result, i) =>
-    result.options.map((option) => ({
+    result.options.filter(keep).map((option) => ({
       ...withoutDifficulty(option),
       level: LEVELS[i],
     })),

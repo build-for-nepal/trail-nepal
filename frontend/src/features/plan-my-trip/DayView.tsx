@@ -53,7 +53,7 @@ export function DayView({
   const hasData = entry.catalogDayNumber !== null;
   const note = segment.notes?.[offset];
   const facts = [
-    ['Walking time', entry.durationText],
+    ['Time', entry.durationText],
     ['Distance', entry.distanceText],
     [
       'Altitude listed',

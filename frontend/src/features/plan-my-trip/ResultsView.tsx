@@ -1,19 +1,18 @@
 'use client';
 
-import Image from 'next/image';
 import { ArrowRight, TriangleAlert } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { MAX_TRIP_DAYS } from './constants';
-import { FallbackTrips } from './FallbackTrips';
 import { MONTH_NOTES } from './monthNotes';
 import { NearMissList } from './NearMissList';
+import { NoTripFits } from './NoTripFits';
 import { CultureCard, EXPERT_LINE, GridCard, OptionCard } from './OptionCard';
 import { emptyReasonLine, sampleLine } from './peakuCopy';
 import type { TripPreferences } from './preferences';
 import {
   dayLabel,
-  parseNearMiss,
+  levelIsTheMismatch,
   plannedTrips,
   resultsState,
 } from './results';
@@ -24,6 +23,8 @@ type Props = {
   searched: TripPreferences;
   /** Only plans with at least one trip. */
   options: PlanOption[];
+  /** Everything the server returned, before filtering. */
+  sent: PlanOption[];
   nearMisses: string[];
   reason?: EmptyReason;
   source: RecommendationSource;
@@ -68,6 +69,7 @@ function Banner({
 export function ResultsView({
   searched,
   options,
+  sent,
   nearMisses,
   reason,
   source,
@@ -105,15 +107,6 @@ export function ResultsView({
       />
     ));
 
-  /** No plan matched: matching single trips, or the "no trip fits" card. */
-  const singleTrips = () => (
-    <FallbackTrips
-      asked={searched}
-      exclude={nearMisses.flatMap((line) => parseNearMiss(line)?.name ?? [])}
-      onEditFilters={onEdit}
-    />
-  );
-
   const body = () => {
     if (state.kind === 'short') {
       return (
@@ -140,7 +133,15 @@ export function ResultsView({
               {grid(false)}
             </>
           ) : (
-            singleTrips()
+            <Button
+              type="button"
+              variant="neutral"
+              size="md"
+              className="self-start"
+              onClick={onEdit}
+            >
+              Edit filters
+            </Button>
           )}
         </>
       );
@@ -175,37 +176,20 @@ export function ResultsView({
 
     const [best, ...others] = options;
 
-    // No server reason: its plans did not match the chosen kind and level.
-    if (!best && !reason) {
-      return (
-        <>
-          {singleTrips()}
-          <NearMissList nearMisses={nearMisses} className="px-1" />
-        </>
-      );
-    }
-
+    // Nothing passed: the server sent no plan, or none matched the filters.
     if (!best) {
       return (
-        <div className="flex flex-col items-center gap-4 rounded-panel border border-line-subtle bg-surface p-8 text-center shadow-soft">
-          <Image
-            src="/images/mascot/peaku map.png"
-            alt="Peaku mascot reading a map"
-            width={273}
-            height={250}
-            className="h-auto w-[160px] max-w-full"
-          />
-          <h1 className="max-w-md text-body text-ink">
-            {emptyReasonLine(reason, searched)}
-          </h1>
+        <NoTripFits
+          asked={searched}
+          reason={reason && emptyReasonLine(reason, searched)}
+          tryLevel={levelIsTheMismatch(searched, sent, reason)}
+          onEditFilters={onEdit}
+        >
           <NearMissList
             nearMisses={nearMisses}
             className="w-full max-w-md text-left"
           />
-          <Button type="button" variant="neutral" size="md" onClick={onEdit}>
-            Change filters
-          </Button>
-        </div>
+        </NoTripFits>
       );
     }
 

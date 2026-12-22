@@ -1,5 +1,10 @@
 // Relative imports: the test runner has no "@/" alias.
-import type { DetailedDayEntry } from './itinerary';
+import {
+  altitudeRests,
+  isAddedSegment,
+  removeSegment,
+  type DetailedDayEntry,
+} from './itinerary';
 import type { ItineraryDoc, Segment } from './types';
 
 /**
@@ -7,21 +12,12 @@ import type { ItineraryDoc, Segment } from './types';
  * day or a number the plan and the catalogue do not hold.
  */
 
-/** Ids the editor gives to the days the traveller adds (engine ids are `seg-n`). */
-const ADDED_BY_TRAVELLER = /^(rest|free|buffer)-/;
-
-export function isAddedSegment(segment: Segment): boolean {
-  return ADDED_BY_TRAVELLER.test(segment.id);
-}
-
 /**
- * Days that can be removed one by one: any rest day (the traveller's, or the
- * one the planner added for altitude) and days the traveller added. The
- * arrival day, trip days and the planner's travel and spare days stay.
+ * Days that can be removed one by one: every day outside a trip except the
+ * arrival day. That is rest, spare, free and travel days, whoever added them.
  */
 export function isRemovableSegment(segment: Segment): boolean {
-  if (segment.kind === 'block' || segment.kind === 'arrival') return false;
-  return segment.kind === 'rest' || isAddedSegment(segment);
+  return segment.kind !== 'block' && segment.kind !== 'arrival';
 }
 
 export function tripCount(doc: ItineraryDoc): number {
@@ -40,13 +36,19 @@ const plural = (count: number, word: string) =>
   `${count} ${word}${count === 1 ? '' : 's'}`;
 
 /**
- * Peaku's scripted answer to "Can I do this in {asked} days?": the trips' own
- * days, plus the arrival day, plus a rest day where the planner requires one.
+ * Peaku's scripted answer to "Can I do this in {asked} days?", counted as the
+ * planner counts: the trips' own days, the arrival day, and the rest and spare
+ * days the planner requires. A trip the planner may shorten (not `fixed`) has
+ * a minimum this plan does not hold, so no number is given.
  */
 export function daysAnswer(doc: ItineraryDoc, asked: number): string {
   const trips = doc.segments.filter((segment) => segment.kind === 'block');
   const counts = trips.map(ownDays);
-  if (trips.length === 0 || counts.some((count) => count === null)) {
+  if (
+    trips.length === 0 ||
+    trips.some((segment) => segment.fixed !== true) ||
+    counts.some((count) => count === null)
+  ) {
     return 'Peaku does not know how many days this trip needs.';
   }
 
@@ -55,12 +57,14 @@ export function daysAnswer(doc: ItineraryDoc, asked: number): string {
     .filter((segment) => segment.kind === 'arrival')
     .reduce((sum, segment) => sum + segment.days, 0);
   const rest = trips.filter((segment) => segment.restAfterRequired).length;
-  const needed = tripDays + arrival + rest;
+  const spare = trips.filter((segment) => segment.bufferAfterRequired).length;
+  const needed = tripDays + arrival + rest + spare;
 
   const parts = [
     plural(tripDays, 'trip day'),
     arrival > 0 && plural(arrival, 'arrival day'),
     rest > 0 && plural(rest, 'rest day'),
+    spare > 0 && plural(spare, 'spare day'),
   ].filter(Boolean);
   const verdict =
     needed > asked
@@ -93,22 +97,72 @@ export function elevationByDay(
   return points.length > 1 && points.length === tripDays.length ? points : null;
 }
 
-/** One rest day the "one day over" notice can take back out. */
-export type RemovableRest =
+/** One day the "one day over" notice can take back out. */
+export type RemovableDay = { label: string } & (
   | { type: 'segment'; segmentId: string }
-  | { type: 'entry'; segmentIndex: number; entryIndex: number };
+  | { type: 'entry'; segmentIndex: number; entryIndex: number }
+);
 
 /**
- * The last rest day of the plan that may be removed, if there is one. A rest day
- * holding a note or an activity is passed over: this removal does not ask first.
+ * Rest segments that are the only rest after a trip that needs one: the
+ * altitude rest day, whether the planner or the traveller put it there.
  */
-export function lastRemovableRest(doc: ItineraryDoc): RemovableRest | null {
+function altitudeRestIds(doc: ItineraryDoc): Set<string> {
+  const ids = new Set<string>();
+  doc.segments.forEach((_, index) => {
+    const rests = altitudeRests(doc, index);
+    if (rests.length === 1) ids.add(rests[0]!.id);
+  });
+  return ids;
+}
+
+/**
+ * Removes a whole trip and its altitude rest day: the planner's one, else the
+ * first. Spare and free days, and any further rest day, stay.
+ */
+export function removeTripAndRest(
+  doc: ItineraryDoc,
+  segmentId: string,
+): ItineraryDoc {
+  const index = doc.segments.findIndex((segment) => segment.id === segmentId);
+  if (doc.segments[index]?.kind !== 'block') return doc;
+  const rests = altitudeRests(doc, index);
+  const rest = rests.find((item) => !isAddedSegment(item)) ?? rests[0];
+  const without = removeSegment(doc, segmentId);
+  return rest ? removeSegment(without, rest.id) : without;
+}
+
+/**
+ * The day the notice may offer to remove: the last one the traveller added,
+ * else a free day, else a spare day. Never the altitude rest day, and never a
+ * day holding a note or an activity: this removal does not ask first.
+ */
+export function lastRemovableDay(doc: ItineraryDoc): RemovableDay | null {
+  const protectedIds = altitudeRestIds(doc);
+  const empty = doc.segments.filter(
+    (segment) =>
+      isRemovableSegment(segment) &&
+      segment.days === 1 &&
+      !protectedIds.has(segment.id) &&
+      !segment.activities?.length &&
+      !Object.keys(segment.notes ?? {}).length,
+  );
+  const label = (kind: Segment['kind']) =>
+    `Remove ${kind === 'buffer' ? 'spare' : kind} day`;
+  const whole = (segment: Segment): RemovableDay => ({
+    type: 'segment',
+    segmentId: segment.id,
+    label: label(segment.kind),
+  });
+
   for (let index = doc.segments.length - 1; index >= 0; index -= 1) {
     const segment = doc.segments[index]!;
-    if (segment.kind === 'rest') {
-      if (segment.activities?.length || segment.notes?.[0]) continue;
-      if (segment.dayList?.[0]?.activities?.length) continue;
-      return { type: 'segment', segmentId: segment.id };
+    if (
+      empty.includes(segment) &&
+      isAddedSegment(segment) &&
+      segment.kind !== 'transfer'
+    ) {
+      return whole(segment);
     }
     const list = segment.dayList ?? [];
     for (let entry = list.length - 1; entry >= 0; entry -= 1) {
@@ -118,9 +172,17 @@ export function lastRemovableRest(doc: ItineraryDoc): RemovableRest | null {
         !item.activities?.length &&
         !segment.notes?.[entry]
       ) {
-        return { type: 'entry', segmentIndex: index, entryIndex: entry };
+        return {
+          type: 'entry',
+          segmentIndex: index,
+          entryIndex: entry,
+          label: label('rest'),
+        };
       }
     }
   }
-  return null;
+  const last = (kind: Segment['kind']) =>
+    empty.filter((segment) => segment.kind === kind).pop();
+  const planner = last('free') ?? last('buffer');
+  return planner ? whole(planner) : null;
 }

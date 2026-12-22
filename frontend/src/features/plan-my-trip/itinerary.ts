@@ -226,6 +226,56 @@ function isTransfer(segment: Segment): boolean {
   return segment.kind === 'transfer';
 }
 
+/** Ids the editor gives to the days the traveller adds (engine ids are `seg-n`). */
+const ADDED_BY_TRAVELLER = /^(rest|free|buffer)-/;
+
+export function isAddedSegment(segment: Segment): boolean {
+  return ADDED_BY_TRAVELLER.test(segment.id);
+}
+
+/** The rest days directly after a trip that needs one (spare days between). */
+export function altitudeRests(doc: ItineraryDoc, index: number): Segment[] {
+  const rests: Segment[] = [];
+  if (!doc.segments[index]?.restAfterRequired) return rests;
+  for (const next of doc.segments.slice(index + 1)) {
+    if (next.kind !== 'rest' && next.kind !== 'buffer') break;
+    if (next.kind === 'rest') rests.push(next);
+  }
+  return rests;
+}
+
+/** The rest day the planner added because of the trip at `index`, if any. */
+function plannerRest(doc: ItineraryDoc, index: number): Segment | undefined {
+  return altitudeRests(doc, index).find((rest) => !isAddedSegment(rest));
+}
+
+/**
+ * What moves in one piece: a trip with the planner's rest day for it, and every
+ * other segment on its own.
+ */
+function moveUnits(doc: ItineraryDoc): Segment[][] {
+  const rests = doc.segments.map((_, index) => plannerRest(doc, index));
+  return doc.segments.flatMap((segment, index) => {
+    if (rests.includes(segment)) return [];
+    const rest = rests[index];
+    return [rest ? [segment, rest] : [segment]];
+  });
+}
+
+/** True for a planner rest day: it only moves along with its trip. */
+export function movesWithTrip(doc: ItineraryDoc, segmentId: string): boolean {
+  return moveUnits(doc).some((unit) => unit[1]?.id === segmentId);
+}
+
+/** The unit that starts with `segmentId` and the one it would swap with. */
+function swapPair(doc: ItineraryDoc, segmentId: string, direction: -1 | 1) {
+  const units = moveUnits(doc);
+  const index = units.findIndex((unit) => unit[0]!.id === segmentId);
+  const from = units[index]?.[0];
+  const to = units[index + direction]?.[0];
+  return from && to ? { units, index, from, to } : null;
+}
+
 /**
  * True when a move is refused only because a travel day is in the way: the
  * segment is not at an end of the list or pinned, but it or its neighbour is
@@ -236,13 +286,9 @@ export function blockedByTransfer(
   segmentId: string,
   direction: -1 | 1,
 ): boolean {
-  const index = doc.segments.findIndex((segment) => segment.id === segmentId);
-  const target = index + direction;
-  if (index < 0 || target < 0 || target >= doc.segments.length) return false;
-  const from = doc.segments[index];
-  const to = doc.segments[target];
-  if (isPinned(from) || isPinned(to)) return false;
-  return isTransfer(from) || isTransfer(to);
+  const pair = swapPair(doc, segmentId, direction);
+  if (!pair || isPinned(pair.from) || isPinned(pair.to)) return false;
+  return isTransfer(pair.from) || isTransfer(pair.to);
 }
 
 export function canMove(
@@ -250,32 +296,29 @@ export function canMove(
   segmentId: string,
   direction: -1 | 1,
 ): boolean {
-  const index = doc.segments.findIndex((segment) => segment.id === segmentId);
-  const target = index + direction;
-  if (index < 0 || target < 0 || target >= doc.segments.length) return false;
-  const from = doc.segments[index];
-  const to = doc.segments[target];
-  if (isPinned(from) || isPinned(to)) return false;
-  return !isTransfer(from) && !isTransfer(to);
+  const pair = swapPair(doc, segmentId, direction);
+  if (!pair || isPinned(pair.from) || isPinned(pair.to)) return false;
+  return !isTransfer(pair.from) && !isTransfer(pair.to);
 }
 
 /**
- * Swap a segment with its neighbour. A block moves whole, never in part.
- * Refused moves (see `canMove`) return the doc unchanged.
+ * Swap a segment with its neighbour. A block moves whole, never in part, and
+ * takes the planner's rest day for it along. Refused moves (see `canMove`)
+ * return the doc unchanged.
  */
 export function moveSegment(
   doc: ItineraryDoc,
   segmentId: string,
   direction: -1 | 1,
 ): ItineraryDoc {
-  if (!canMove(doc, segmentId, direction)) return doc;
-  const index = doc.segments.findIndex((segment) => segment.id === segmentId);
-  const segments = [...doc.segments];
-  [segments[index], segments[index + direction]] = [
-    segments[index + direction],
-    segments[index],
+  const pair = swapPair(doc, segmentId, direction);
+  if (!pair || !canMove(doc, segmentId, direction)) return doc;
+  const { units, index } = pair;
+  [units[index], units[index + direction]] = [
+    units[index + direction]!,
+    units[index]!,
   ];
-  return withSegments(doc, segments);
+  return withSegments(doc, units.flat());
 }
 
 export function canRemove(segment: Segment): boolean {
@@ -302,10 +345,16 @@ export function addExtraDay(
   kind: 'rest' | 'buffer' | 'free',
 ): ItineraryDoc {
   if (!canAddDay(doc)) return doc;
-  const index = doc.segments.findIndex(
+  let index = doc.segments.findIndex(
     (segment) => segment.id === afterSegmentId,
   );
   if (index < 0) return doc;
+  // Never between a trip and its altitude rest day.
+  doc.segments.forEach((_, trip) => {
+    const rest = plannerRest(doc, trip) ?? altitudeRests(doc, trip)[0];
+    const at = rest ? doc.segments.indexOf(rest) : -1;
+    if (trip <= index && index < at) index = at;
+  });
   const added: Segment =
     kind === 'free'
       ? { id: newId('free'), kind, days: 1, partDay: [] }

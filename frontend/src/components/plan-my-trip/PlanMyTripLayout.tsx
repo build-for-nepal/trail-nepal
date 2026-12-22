@@ -376,6 +376,7 @@ const PlanMyTripLayout = () => {
       const next = await fetchRecommendations(
         result.request,
         controller.signal,
+        (option) => matchingOptions(filters, [option]).length > 0,
       );
       setOptions(next.options);
       setSource(next.source);
@@ -602,6 +603,7 @@ const PlanMyTripLayout = () => {
                 <ResultsView
                   searched={searched}
                   options={shown}
+                  sent={options}
                   nearMisses={matchingNearMisses(searched, nearMisses)}
                   reason={reason}
                   source={source}

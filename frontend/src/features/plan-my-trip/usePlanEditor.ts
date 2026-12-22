@@ -20,7 +20,8 @@ import {
   setNote,
   removeEntryActivity,
 } from './itinerary';
-import type { RemovableRest } from './editorModel';
+import { removeTripAndRest, type RemovableDay } from './editorModel';
+import { canUndo, startUndoTimer, type TripRemoval } from './tripUndo';
 import { addRestDay, removeAddedRestDay } from './restDays';
 import { SAVE_UNAVAILABLE_LINE, SHARE_FAILED_LINE } from './peakuCopy';
 import type { RecommendationRequest } from './preferences';
@@ -95,6 +96,12 @@ export function usePlanEditor({
   // The added rest day the traveller is being asked to confirm removing.
   const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
   const [showPacking, setShowPacking] = useState(false);
+  // The last trip removal, while "Undo" is on offer.
+  const [removal, setRemoval] = useState<TripRemoval | null>(null);
+  useEffect(() => {
+    if (!removal) return;
+    return startUndoTimer(() => setRemoval(null));
+  }, [removal]);
   const [loginOpen, setLoginOpen] = useState(false);
   const [sessionEnded, setSessionEnded] = useState(false);
   // The sign-in prompt was opened by Share, not Save: it never resumes a save.
@@ -232,36 +239,13 @@ export function usePlanEditor({
   const change = (next: (doc: ItineraryDoc) => ItineraryDoc) => update(next);
 
   const handleMove = (segmentId: string, direction: -1 | 1) => {
-    const target = spans.find((s) => s.segment.id === segmentId);
-    if (!target) return;
-    const neighbour = spans[target.index + direction];
-    change((value) => moveSegment(value, segmentId, direction));
-    // Follow the moved segment: it lands where its neighbour was. Only when
-    // the selected day is in it; the buttons in the Days list can move a
-    // block the traveller is not looking at.
-    const selectedInside =
-      selectedDay >= target.firstDay && selectedDay <= target.lastDay;
-    if (neighbour && selectedInside) {
-      setSelectedDay(
-        direction === 1
-          ? target.firstDay +
-              neighbour.segment.days +
-              (selectedDay - target.firstDay)
-          : neighbour.firstDay + (selectedDay - target.firstDay),
-      );
-    } else if (
-      neighbour &&
-      selectedDay >= neighbour.firstDay &&
-      selectedDay <= neighbour.lastDay
-    ) {
-      // The selected day was in the swapped neighbour: it shifts by the
-      // moved block's length, so the same day stays selected.
-      setSelectedDay(
-        direction === 1
-          ? selectedDay - target.segment.days
-          : selectedDay + target.segment.days,
-      );
-    }
+    const after = moveSegment(doc, segmentId, direction);
+    change(() => after);
+    // The same day stays selected, wherever it landed.
+    const landed = segmentSpans(after).find(
+      (s) => s.segment.id === current?.segment.id,
+    );
+    if (landed && current) setSelectedDay(landed.firstDay + current.offset);
   };
 
   const handleRemove = (segmentId: string) => {
@@ -272,6 +256,29 @@ export function usePlanEditor({
     setAdding(null);
     setConfirmRemove(null);
   };
+
+  /** "Remove trip": at once, with a short time to take it back. */
+  const removeTrip = (segmentId: string) => {
+    const target = spans.find((s) => s.segment.id === segmentId);
+    if (!target) return;
+    const after = removeTripAndRest(doc, segmentId);
+    change(() => after);
+    setRemoval({ before: doc, after, firstDay: target.firstDay });
+    // Stay beside the removed days.
+    setSelectedDay(Math.max(1, target.firstDay - 1));
+    setAdding(null);
+    setConfirmRemove(null);
+  };
+
+  const undoRemoveTrip = () => {
+    if (!canUndo(removal, doc)) return;
+    change(() => removal.before);
+    setSelectedDay(removal.firstDay);
+    setRemoval(null);
+  };
+
+  /** For edits that leave the days alone, and for loading the saved version. */
+  const dropUndo = () => setRemoval(null);
 
   // Everything below acts on the selected day. The screen only shows the
   // controls for it when `current` and `span` exist.
@@ -334,12 +341,12 @@ export function usePlanEditor({
     change((value) => setNote(value, current.segment.id, current.offset, ''));
   };
 
-  /** Takes out one added rest day anywhere in the plan ("one day over"). */
-  const removeRest = (rest: RemovableRest) => {
+  /** Takes out one extra day anywhere in the plan ("one day over"). */
+  const removeExtraDay = (day: RemovableDay) => {
     change((value) =>
-      rest.type === 'segment'
-        ? removeSegment(value, rest.segmentId)
-        : removeAddedRestDay(value, rest.segmentIndex, rest.entryIndex),
+      day.type === 'segment'
+        ? removeSegment(value, day.segmentId)
+        : removeAddedRestDay(value, day.segmentIndex, day.entryIndex),
     );
     setSelectedDay(1);
     setAdding(null);
@@ -359,6 +366,10 @@ export function usePlanEditor({
     doc,
     persisted,
     reset,
+    undoOffered: canUndo(removal, doc),
+    removeTrip,
+    undoRemoveTrip,
+    dropUndo,
     // The plan, by day.
     days,
     detailed,
@@ -405,6 +416,6 @@ export function usePlanEditor({
     removeDayActivityAt,
     clearNote,
     handleRemoveAddedRest,
-    removeRest,
+    removeExtraDay,
   };
 }

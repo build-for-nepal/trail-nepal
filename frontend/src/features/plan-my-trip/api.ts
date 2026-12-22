@@ -13,6 +13,7 @@ import { SAMPLE_OPTIONS } from './fixture';
 import type { RecommendationRequest, SearchRequest } from './preferences';
 import {
   EMPTY_REASONS,
+  type PlanOption,
   type RecommendationResult,
   type SeasonCounts,
   type TrekDay,
@@ -137,6 +138,8 @@ function unwrap(body: unknown): unknown {
 export async function fetchRecommendations(
   request: SearchRequest,
   signal?: AbortSignal,
+  /** Which plans may be picked when the levels are merged. */
+  keep?: (option: PlanOption) => boolean,
 ): Promise<RecommendationResult> {
   const { difficulty, ...rest } = request;
   if (difficulty !== 'all') {
@@ -148,7 +151,9 @@ export async function fetchRecommendations(
     ),
   );
   // Sample plans are the same whatever is asked: nothing to merge.
-  return results[0].source === 'sample' ? results[0] : mergeLevels(results);
+  return results[0].source === 'sample'
+    ? results[0]
+    : mergeLevels(results, keep);
 }
 
 /**
