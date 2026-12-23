@@ -13,9 +13,9 @@ import {
   StickyNote,
   Trash2,
   TriangleAlert,
+  Link2,
 } from 'lucide-react';
 
-import { LoginToSaveModal } from '@/components/common/LoginToSaveModal';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -23,11 +23,20 @@ import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
 import { AddActivityDialog } from './AddActivityDialog';
 import { AddDayPanel, type NewDayKind } from './AddDayPanel';
+import { AddTripWindow } from './AddTripList';
+import {
+  catalogTrip,
+  daysUsedLine,
+  noDayListLine,
+  stripParts,
+  TYPE_LABELS,
+} from './tripAdd';
+import { TripStrip } from './TripStrip';
 import {
   MAX_ACTIVITIES_PER_SEGMENT,
   MAX_DAY_NOTE_LENGTH,
   MAX_PLAN_NOTE_LENGTH,
-  MAX_PLAN_TITLE_LENGTH,
+  MAX_TRIP_NAME_LENGTH,
   MAX_TOTAL_DAYS,
 } from './constants';
 import { dayName, DayList } from './DayList';
@@ -51,17 +60,18 @@ import {
 } from './itinerary';
 import {
   EDITOR_TRAVEL_LINE,
-  SESSION_ENDED_LINE,
-  SIGN_IN_KEPT_LINE,
-  SIGN_IN_SHARE_KEPT_LINE,
-  SIGN_IN_TO_SAVE_LINE,
-  SIGN_IN_TO_SHARE_LINE,
 } from './peakuCopy';
 import { MONTHS, type TripPreferences } from './preferences';
 import { canAddRestDay } from './restDays';
 import { hasRoute, RouteMap } from './RouteMap';
 import { HUB_NAMES, segmentTitle } from './segmentLabels';
-import { ShareControls } from './ShareControls';
+import { defaultTitle } from './planSave';
+import {
+  NameTripWindow,
+  SaveFailedWindow,
+  ShareWindow,
+  SignInWindow,
+} from './TripWindows';
 import { usePlanEditor, type PlanEditorOptions } from './usePlanEditor';
 import type { PlanWarning } from './warnings';
 
@@ -211,6 +221,9 @@ export function ItineraryEditor({
     saveStatus,
     handleSave,
     handleShareFailure,
+    shareDisabled,
+    handleShare,
+    windows,
     signIn,
     handleMove,
     handleRemove,
@@ -229,6 +242,9 @@ export function ItineraryEditor({
     removeTrip,
     undoRemoveTrip,
     dropUndo,
+    undoAdded,
+    addCatalogTrip,
+    addingTrip,
   } = usePlanEditor(options);
 
   const [showMap, setShowMap] = useState(false);
@@ -237,6 +253,15 @@ export function ItineraryEditor({
     'timeline',
   );
   const [addingDay, setAddingDay] = useState(false);
+  // The "Add a trip" window, and whether Peaku was asked for a suggestion.
+  const [tripList, setTripList] = useState(false);
+  const [suggesting, setSuggesting] = useState(false);
+
+  // The timeline shows the new trip and, if it applies, the "over days" notice.
+  const addTripAndShow = (slug: string) => {
+    setTripList(false);
+    void addCatalogTrip(slug).then(() => setSidebarTab('timeline'));
+  };
   // The "one day over" notice was answered with "Keep n days".
   const [keptDays, setKeptDays] = useState<number | null>(null);
 
@@ -257,22 +282,28 @@ export function ItineraryEditor({
     </Button>
   );
 
-  const loginModal = (
-    <LoginToSaveModal
-      open={signIn.open}
-      onOpenChange={signIn.onOpenChange}
-      title={signIn.forShare ? SIGN_IN_TO_SHARE_LINE : SIGN_IN_TO_SAVE_LINE}
-      description={
-        signIn.forShare
-          ? SIGN_IN_SHARE_KEPT_LINE
-          : signIn.sessionEnded
-            ? SESSION_ENDED_LINE
-            : SIGN_IN_KEPT_LINE
-      }
-      onLogIn={signIn.onLogIn}
-      onDismiss={signIn.onDismiss}
-    />
-  );
+  const tripWindow =
+    windows.open === 'signIn' ? (
+      <SignInWindow {...signIn} onClose={windows.close} />
+    ) : windows.open === 'name' ? (
+      <NameTripWindow
+        initialName={plan.title.trim() || defaultTitle(doc)}
+        onSave={windows.submitName}
+        onClose={windows.close}
+      />
+    ) : windows.open === 'share' ? (
+      <ShareWindow
+        planId={plan.link?.id}
+        needsSave={windows.needsSave}
+        blocked={windows.blocked}
+        createNow={windows.createLink}
+        onSaveAndShare={windows.saveAndShare}
+        onAuthOrMissing={handleShareFailure}
+        onClose={windows.close}
+      />
+    ) : windows.open === 'failed' ? (
+      <SaveFailedWindow onRetry={windows.retry} onClose={windows.close} />
+    ) : null;
 
   // "Draft, not saved" until the trip is saved; then what Save reports.
   const status = plan.link
@@ -300,7 +331,7 @@ export function ItineraryEditor({
         <p id="plan-save-status" className="mt-2 text-caption text-ink-muted">
           {status}
         </p>
-        {loginModal}
+        {tripWindow}
       </section>
     );
   }
@@ -333,6 +364,23 @@ export function ItineraryEditor({
   const mapTrip = isTrip
     ? routed.find((item) => item.segment.id === segment.id)
     : (routed.find((item) => item.firstDay > current.day) ?? routed.at(-1));
+  // "Days 1 to 3 of 7 · Culture" above the day, in a plan with several trips.
+  const type = catalogTrip(segment.slug)?.type;
+  const tripHeader =
+    several && isTrip
+      ? {
+          days: [
+            span.firstDay === span.lastDay
+              ? `Day ${span.firstDay} of ${doc.totalDays}`
+              : `Days ${span.firstDay} to ${span.lastDay} of ${doc.totalDays}`,
+            type && TYPE_LABELS[type],
+          ]
+            .filter(Boolean)
+            .join(' · '),
+          name: segmentTitle(segment),
+        }
+      : undefined;
+
   const view: View = showPacking ? 'packing' : showMap && hasMap ? 'map' : 'day';
   const changeView = (next: string) => {
     setShowPacking(next === 'packing');
@@ -447,6 +495,11 @@ export function ItineraryEditor({
           doc={doc}
           filters={filters}
           onEditFilters={onEditFilters}
+          request={request}
+          suggesting={suggesting}
+          busy={addingTrip}
+          onSuggest={() => setSuggesting(true)}
+          onAddTrip={addTripAndShow}
         />
       ) : (
         <>
@@ -467,6 +520,15 @@ export function ItineraryEditor({
             variant="neutral"
             size="md"
             className="w-full"
+            disabled={addingTrip}
+            onClick={() => setTripList(true)}
+          >
+            <Plus /> {addingTrip ? 'Adding trip…' : 'Add a trip'}
+          </Button>
+          <Button
+            variant="neutral"
+            size="md"
+            className="w-full"
             disabled={!canAddDay(doc)}
             onClick={() => {
               changeView('day');
@@ -475,12 +537,19 @@ export function ItineraryEditor({
           >
             <CalendarPlus /> Add a day after day {addAfter}
           </Button>
+          <Button
+            variant="quiet"
+            size="md"
+            className="w-full"
+            onClick={() => {
+              setSuggesting(true);
+              setSidebarTab('peaku');
+            }}
+          >
+            Ask Peaku to suggest a trip
+          </Button>
           <p className="text-center text-caption text-ink-muted">
-            {asked === undefined
-              ? dayCount(doc.totalDays)
-              : `${doc.totalDays} of ${dayCount(asked)} used`}
-            {altitudeWarnings.length > 0 &&
-              ` · ${altitudeWarnings.length} altitude ${altitudeWarnings.length === 1 ? 'warning' : 'warnings'}`}
+            {daysUsedLine(doc, asked, warnedIds.size)}
           </p>
           {over && keptDays !== doc.totalDays && (
             <div className="flex flex-col gap-2">
@@ -641,7 +710,7 @@ export function ItineraryEditor({
       )}
       {isTrip && !canRecord && (
         <p className="text-caption text-ink-muted">
-          Activities can&apos;t be added to this older plan.
+          {noDayListLine(segment)}
         </p>
       )}
       {canRecord && !canAddDayActivity(segment, offset) && (
@@ -691,18 +760,21 @@ export function ItineraryEditor({
         aria-label="Share this trip"
         className="border-t border-line-subtle pt-3"
       >
-        <ShareControls
-          planId={plan.link?.id}
-          dirty={plan.dirty}
-          onAuthOrMissing={handleShareFailure}
-        />
+        <Button
+          variant="neutral"
+          size="md"
+          disabled={shareDisabled}
+          onClick={handleShare}
+        >
+          <Link2 /> Share link
+        </Button>
       </section>
 
       <label className="block text-caption text-ink-muted">
         Trip name
         <Input
           value={plan.title}
-          maxLength={MAX_PLAN_TITLE_LENGTH}
+          maxLength={MAX_TRIP_NAME_LENGTH}
           onChange={(event) => {
             dropUndo();
             plan.setTitle(event.target.value);
@@ -808,6 +880,14 @@ export function ItineraryEditor({
             <GuidancePanel doc={doc} />
           ) : (
             <>
+              {several && (
+                <TripStrip
+                  doc={doc}
+                  parts={stripParts(doc, asked)}
+                  selectedId={segment.id}
+                  onOpen={selectDay}
+                />
+              )}
               <WarningBanners
                 warnings={warnings}
                 canAdd={canAddDay(doc)}
@@ -840,6 +920,7 @@ export function ItineraryEditor({
                   entry={detail}
                   entries={detailed}
                   totalDays={doc.totalDays}
+                  tripHeader={tripHeader}
                   onRemoveActivity={removeActivityAt}
                   onRemoveDayActivity={removeDayActivityAt}
                   onRemoveNote={clearNote}
@@ -868,13 +949,23 @@ export function ItineraryEditor({
           role="status"
           className="fixed bottom-4 left-1/2 z-50 flex -translate-x-1/2 items-center gap-3 rounded-control border border-line bg-surface py-2 pr-2 pl-4 whitespace-nowrap shadow-soft"
         >
-          <span className="text-body text-ink">Trip removed.</span>
+          <span className="text-body text-ink">
+            {undoAdded ? 'Trip added.' : 'Trip removed.'}
+          </span>
           <Button variant="neutral" size="md" onClick={undoRemoveTrip}>
             Undo
           </Button>
         </div>
       )}
-      {loginModal}
+      {tripList && (
+        <AddTripWindow
+          doc={doc}
+          busy={addingTrip}
+          onAdd={addTripAndShow}
+          onClose={() => setTripList(false)}
+        />
+      )}
+      {tripWindow}
     </section>
   );
 }

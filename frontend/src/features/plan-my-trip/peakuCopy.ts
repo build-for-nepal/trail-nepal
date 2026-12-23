@@ -164,37 +164,32 @@ export function resultsLines(options: PlanOption[]): string[] {
 }
 
 /** Save, signed out: the heading of the sign-in modal. */
-export const SIGN_IN_TO_SAVE_LINE = 'Sign in to save this plan.';
-export const SIGN_IN_KEPT_LINE = 'Your plan is kept while you sign in.';
-/** Save, session ended while saving. */
-export const SESSION_ENDED_LINE =
-  'Your session has ended. Sign in and I will finish saving. Your plan is kept.';
 /** Save, staging build with no API. */
 export const SAVE_UNAVAILABLE_LINE = "Saving isn't available on this preview.";
 
-/** Share, signed out or session ended: nothing is saved or shared for them. */
-export const SIGN_IN_TO_SHARE_LINE = 'Sign in to share this plan.';
-export const SIGN_IN_SHARE_KEPT_LINE =
-  'Your plan is kept while you sign in. When you are back, press Share link again.';
+/** Saved Trips, share with an ended session. */
+export const SIGN_IN_TO_SHARE_LINE = 'Sign in to share this trip.';
 
 /** Share link (step 23b). */
-export const SHARE_PEAKU_LINE =
-  'Anyone with this link can see this plan, including your notes. It always shows your latest saved version.';
+export const SHARE_WARNING_LINE =
+  'Anyone with the link can see this trip, including your notes.';
+export const SHARE_PEAKU_LINE = `${SHARE_WARNING_LINE} It always shows your latest saved trip.`;
 export const SHARE_FAILED_LINE =
   "I couldn't reach Trails Nepal, so nothing was changed. Please try again.";
 export const SHARE_SAVE_FIRST_LINE =
   'Save first so the link shows your latest changes.';
-export const SHARE_NOT_SAVED_LINE = 'Save this plan first.';
+export const SHARE_NOT_SAVED_LINE = 'Save this trip first.';
 export const SHARE_UNAVAILABLE_LINE =
   "Sharing isn't available on this preview.";
 export const SHARE_STOPPED_LINE =
-  'Sharing is off. The old link no longer opens this plan.';
+  'Sharing is off. The old link no longer opens this trip.';
 export const SHARE_COPIED_LINE = 'Link copied.';
 export const SHARE_COPY_MANUAL_LINE =
   'The link is selected. Press Ctrl+C (or ⌘C) to copy it.';
 
 /** Read-only shared page. */
+export const SHARED_PLAN_GONE_TITLE = 'This trip link does not work';
 export const SHARED_PLAN_GONE_LINE =
-  "This shared plan isn't available. The link may have been turned off.";
+  'Check that you copied the whole link, or ask the sender for a new one.';
 export const SHARED_PLAN_PREVIEW_LINE =
-  "Shared plans aren't available on this preview.";
+  "Shared trips aren't available on this preview.";

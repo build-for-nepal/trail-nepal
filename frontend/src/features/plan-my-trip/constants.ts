@@ -27,6 +27,8 @@ export const MAX_PLAN_NOTE_LENGTH = 500;
 export const MAX_SAVED_PLANS = 50;
 /** Characters in the plan name. */
 export const MAX_PLAN_TITLE_LENGTH = 120;
+/** Characters a traveller can type as a trip name (inside the server's 120). */
+export const MAX_TRIP_NAME_LENGTH = 60;
 
 /**
  * Set to true to show the counted season lines and the General guide tag under

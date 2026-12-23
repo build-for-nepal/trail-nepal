@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { ApiError } from '@/lib/api/client';
 import {
@@ -10,7 +10,12 @@ import {
   unshareTrip,
 } from '@/lib/trips';
 import { buildSharedPlanUrl } from '@/lib/sharedPlan';
-import { SHARE_FAILED_LINE } from './peakuCopy';
+import {
+  LINK_CHECKING_LINE,
+  LINK_UNCHECKED_LINE,
+  settleShare,
+} from './shareSettle';
+import type { ShareCheck } from './shareView';
 
 /**
  * The share link of one saved plan. `initialToken` is what the server already
@@ -42,40 +47,101 @@ export function useShareLink({
   const token =
     known && known.planId === planId ? known.token : (initialToken ?? null);
 
-  // The editor does not hold the token: ask the server once whether this
-  // plan is already shared. A failure just leaves it "not shared" here.
+  // The editor does not hold the token: ask the server whether this trip is
+  // already shared. Until it answers, nothing says "not shared".
   const lookUp = planId !== undefined && initialToken === undefined;
+  const [attempt, setAttempt] = useState(0);
+  const [failedAttempt, setFailedAttempt] = useState<number | null>(null);
+  const onLookUpRefused = useRef(onAuthOrMissing);
+  useEffect(() => {
+    onLookUpRefused.current = onAuthOrMissing;
+  });
   useEffect(() => {
     if (!lookUp || !planId || !savingAvailable()) return;
     let cancelled = false;
     fetchTrip(planId)
       .then((plan) => {
-        if (!cancelled) setKnown({ planId, token: plan.shareToken });
+        if (cancelled) return;
+        // A link made or stopped meanwhile is newer than this answer.
+        setKnown((current) =>
+          current?.planId === planId
+            ? current
+            : { planId, token: plan.shareToken },
+        );
       })
-      .catch(() => {});
+      .catch((error) => {
+        if (cancelled) return;
+        if (
+          error instanceof ApiError &&
+          (error.status === 401 || error.status === 404)
+        ) {
+          onLookUpRefused.current(error);
+        } else {
+          setFailedAttempt(attempt);
+        }
+      });
     return () => {
       cancelled = true;
     };
-  }, [lookUp, planId]);
+  }, [lookUp, planId, attempt]);
+
+  // A link may or may not exist: a change failed and so did the check.
+  const [unsure, setUnsure] = useState(false);
+
+  const check: ShareCheck = unsure
+    ? 'failed'
+    : !lookUp || known?.planId === planId
+      ? 'done'
+      : failedAttempt === attempt
+        ? 'failed'
+        : 'checking';
+  const recheck = () => {
+    setUnsure(false);
+    setMessage(null);
+    setAttempt((value) => value + 1);
+  };
 
   const run = useCallback(
-    async (action: () => Promise<string | null>): Promise<boolean> => {
+    async (
+      kind: 'create' | 'stop',
+      action: () => Promise<string | null>,
+    ): Promise<boolean> => {
       if (!planId || busy) return false;
       setBusy(true);
       setMessage(null);
       try {
         const next = await action();
+        setUnsure(false);
         setKnown({ planId, token: next });
         onTokenChange?.(next);
         return true;
       } catch (error) {
-        if (
-          error instanceof ApiError &&
-          (error.status === 401 || error.status === 404)
-        ) {
+        const refused = (value: unknown): value is ApiError =>
+          value instanceof ApiError &&
+          (value.status === 401 || value.status === 404);
+        if (refused(error)) {
           onAuthOrMissing(error);
+          return false;
+        }
+        setMessage(LINK_CHECKING_LINE);
+        const settled = await settleShare(
+          kind,
+          async () => (await fetchTrip(planId)).shareToken,
+        );
+        if (settled.known) {
+          setKnown({ planId, token: settled.token });
+          onTokenChange?.(settled.token);
+          setMessage(settled.message);
+        } else if (refused(settled.error)) {
+          setMessage(null);
+          onAuthOrMissing(settled.error);
+        } else if (kind === 'create') {
+          setKnown(null);
+          setUnsure(true);
+          setMessage(null);
         } else {
-          setMessage(SHARE_FAILED_LINE);
+          // The link stays on screen: it may well still be public.
+          setMessage(LINK_UNCHECKED_LINE);
         }
         return false;
       } finally {
@@ -86,12 +152,12 @@ export function useShareLink({
   );
 
   const share = useCallback(
-    () => run(() => shareTrip(planId as string)),
+    () => run('create', () => shareTrip(planId as string)),
     [run, planId],
   );
   const stop = useCallback(
     () =>
-      run(async () => {
+      run('stop', async () => {
         await unshareTrip(planId as string);
         return null;
       }),
@@ -103,5 +169,5 @@ export function useShareLink({
       ? buildSharedPlanUrl(window.location.origin, token)
       : '';
 
-  return { token, url, busy, message, setMessage, share, stop };
+  return { token, url, busy, message, setMessage, share, stop, check, recheck };
 }

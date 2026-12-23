@@ -3,7 +3,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type { ApiError } from '@/lib/api/client';
-import { clearPendingSave, stashPendingSave } from '@/lib/pendingSave';
+import {
+  clearPendingSave,
+  stashPendingSave,
+  stashShareNotice,
+  takeShareNotice,
+} from '@/lib/pendingSave';
 import { savingAvailable } from '@/lib/trips';
 import { useAuthStore } from '@/store/authStore';
 import { useToastStore } from '@/store/toastStore';
@@ -34,12 +39,18 @@ import {
 import {
   DIVERGED_MESSAGE,
   MISSING_MESSAGE,
+  defaultTitle,
   type SaveMeta,
   type SaveProblemKind,
 } from './planSave';
+import { fetchTrekDays } from './api';
+import { addTrip } from './tripAdd';
+import { tripName } from './tripName';
 import { usePlanSave, type PlanMove } from './usePlanSave';
 import { useTrekDays } from './useTrekDays';
 import { planWarnings } from './warnings';
+
+export type TripWindow = 'signIn' | 'name' | 'share' | 'failed';
 
 export interface PlanEditorOptions {
   initial: ItineraryDoc;
@@ -102,10 +113,15 @@ export function usePlanEditor({
     if (!removal) return;
     return startUndoTimer(() => setRemoval(null));
   }, [removal]);
-  const [loginOpen, setLoginOpen] = useState(false);
+  // The save or share window on screen, if any.
+  const [tripWindow, setTripWindow] = useState<TripWindow | null>(null);
   const [sessionEnded, setSessionEnded] = useState(false);
   // The sign-in prompt was opened by Share, not Save: it never resumes a save.
   const [shareSignIn, setShareSignIn] = useState(false);
+  // The save in hand was started by Share: the share window follows it.
+  const shareAfterSave = useRef(false);
+  // That save has finished, so the share window makes the link it was asked for.
+  const [createLink, setCreateLink] = useState(false);
 
   const user = useAuthStore((state) => state.user);
   const authStatus = useAuthStore((state) => state.status);
@@ -133,31 +149,83 @@ export function usePlanEditor({
 
   // "Keep my edits" and "Use the saved version" talk to the server too: a
   // session that ended there reopens the sign-in prompt, draft kept.
+  const askToSignIn = (forShare: boolean, ended: boolean) => {
+    setShareSignIn(forShare);
+    setSessionEnded(ended);
+    setTripWindow('signIn');
+  };
   const recover = async (run: () => Promise<SaveProblemKind | null>) => {
-    if ((await run()) === 'unauthorized') {
-      setSessionEnded(true);
-      setLoginOpen(true);
+    if ((await run()) === 'unauthorized') askToSignIn(false, true);
+  };
+
+  /** Saves, then shows what follows: saved, share, sign-in or the failure. */
+  const finishSave = async (name?: string) => {
+    setTripWindow(null);
+    const failure = await plan.save(name);
+    if (failure === 'unauthorized') {
+      askToSignIn(shareAfterSave.current, true);
+    } else if (failure === 'failed') {
+      // The window reports it; the plan stays in the editor as it was.
+      plan.dismissProblem();
+      setTripWindow('failed');
+    } else if (!failure) {
+      if (shareAfterSave.current) {
+        setCreateLink(true);
+        setTripWindow('share');
+      } else {
+        useToastStore.getState().showToast({
+          title: 'Saved',
+          description: 'Your trip is saved to your account.',
+        });
+      }
     }
   };
 
   const handleSave = async () => {
     if (!available || blocked) return;
-    if (!user) {
-      setSessionEnded(false);
-      setLoginOpen(true);
-      return;
-    }
-    const failure = await plan.save();
-    if (failure === 'unauthorized') {
-      setSessionEnded(true);
-      setLoginOpen(true);
-    } else if (!failure) {
-      useToastStore.getState().showToast({
-        title: 'Plan saved',
-        description: 'Find it any time under Saved Trips in your account menu.',
-      });
-    }
+    shareAfterSave.current = false;
+    setCreateLink(false);
+    if (!user) askToSignIn(false, false);
+    // A trip saved for the first time is named first.
+    else if (!plan.link) setTripWindow('name');
+    else await finishSave();
   };
+
+  // A link shows what was saved, so anything unsaved is saved before one is
+  // made. Opening the share window saves and shares nothing.
+  const needsSave = !plan.link || plan.dirty;
+  const shareDisabled =
+    !available || plan.saving || authStatus === 'loading';
+  const handleShare = () => {
+    if (shareDisabled) return;
+    shareAfterSave.current = false;
+    setCreateLink(false);
+    if (!user) askToSignIn(true, false);
+    else setTripWindow('share');
+  };
+
+  /** "Save and create link" in the share window. */
+  const saveAndShare = () => {
+    if (blocked) return;
+    shareAfterSave.current = true;
+    if (!plan.link) setTripWindow('name');
+    else void finishSave();
+  };
+
+  const submitName = (input: string) => {
+    const name = tripName(input, defaultTitle(doc));
+    plan.setTitle(name);
+    void finishSave(name);
+  };
+
+  // Back from a sign-in that Share asked for: nothing was shared, so say what
+  // to do next.
+  useEffect(() => {
+    if (!user || !takeShareNotice()) return;
+    useToastStore.getState().showToast({
+      title: 'You are signed in. Press Share link to continue.',
+    });
+  }, [user]);
 
   // A save that was waiting on sign-in finishes once the traveller is back.
   const saveRef = useRef(handleSave);
@@ -178,8 +246,10 @@ export function usePlanEditor({
   // "no longer in your account" handling a save uses.
   const handleShareFailure = (error: ApiError) => {
     if (plan.failWith(error, SHARE_FAILED_LINE) === 'unauthorized') {
-      setShareSignIn(true);
-      setLoginOpen(true);
+      askToSignIn(true, true);
+    } else {
+      // The banner behind the window says what happened.
+      setTripWindow(null);
     }
   };
 
@@ -210,13 +280,14 @@ export function usePlanEditor({
             ? 'Unsaved changes'
             : 'All changes saved';
 
-  // The sign-in prompt's three moves.
-  const changeLoginOpen = (open: boolean) => {
-    setLoginOpen(open);
-    if (!open) setShareSignIn(false);
+  const closeWindow = () => {
+    setTripWindow(null);
+    setShareSignIn(false);
   };
+  // The sign-in prompt's moves.
   const logIn = () => {
     stashPendingSave(null);
+    if (shareSignIn) stashShareNotice();
     // A share never resumes a save: the plan comes back as it was.
     onBeforeLogin(!shareSignIn);
   };
@@ -266,6 +337,37 @@ export function usePlanEditor({
     setRemoval({ before: doc, after, firstDay: target.firstDay });
     // Stay beside the removed days.
     setSelectedDay(Math.max(1, target.firstDay - 1));
+    setAdding(null);
+    setConfirmRemove(null);
+  };
+
+  // The plan as it is now, for use after waiting on the trip's days.
+  const latestDoc = useRef(doc);
+  useEffect(() => {
+    latestDoc.current = doc;
+  });
+  const addingTripNow = useRef(false);
+  const [addingTrip, setAddingTrip] = useState(false);
+
+  /** "Add this trip": whole, after the last trip, with the same Undo. */
+  const addCatalogTrip = async (slug: string) => {
+    if (addingTripNow.current) return;
+    addingTripNow.current = true;
+    setAddingTrip(true);
+    // No data is a normal answer: the trip is then added without day details.
+    const data = (await fetchTrekDays([slug]))[slug];
+    const before = latestDoc.current;
+    const numbers = data?.flatMap((day) => day.dayNumber ?? []) ?? null;
+    const after = addTrip(before, slug, numbers);
+    addingTripNow.current = false;
+    setAddingTrip(false);
+    if (after === before) return;
+    change(() => after);
+    setRemoval({ before, after, firstDay: selectedDay, added: true });
+    const added = segmentSpans(after).find(
+      (s) => s.segment.kind === 'block' && s.segment.slug === slug,
+    );
+    if (added) setSelectedDay(added.firstDay);
     setAdding(null);
     setConfirmRemove(null);
   };
@@ -367,6 +469,9 @@ export function usePlanEditor({
     persisted,
     reset,
     undoOffered: canUndo(removal, doc),
+    undoAdded: !!removal?.added,
+    addCatalogTrip,
+    addingTrip,
     removeTrip,
     undoRemoveTrip,
     dropUndo,
@@ -394,12 +499,23 @@ export function usePlanEditor({
     saveStatus,
     handleSave,
     handleShareFailure,
+    shareDisabled,
+    handleShare,
+    // The save and share windows.
+    windows: {
+      open: tripWindow,
+      close: closeWindow,
+      submitName,
+      retry: () => void finishSave(),
+      needsSave,
+      blocked,
+      createLink,
+      saveAndShare,
+    },
     // The sign-in prompt.
     signIn: {
-      open: loginOpen,
       forShare: shareSignIn,
       sessionEnded,
-      onOpenChange: changeLoginOpen,
       onLogIn: logIn,
       onDismiss: dismissSignIn,
     },

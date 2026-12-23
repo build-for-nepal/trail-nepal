@@ -1,0 +1,205 @@
+import { describe, expect, it } from 'vitest';
+
+import { chartPoints, removeTripAndRest } from './editorModel';
+import { listDaysDetailed } from './itinerary';
+import { planProblems } from './planRules';
+import type { RecommendationRequest } from './preferences';
+import {
+  addProblem,
+  addTrip,
+  catalogTrip,
+  daysUsedLine,
+  noDayListLine,
+  stripParts,
+  suggestTrips,
+  suggestionLine,
+  TRIP_CATALOG,
+} from './tripAdd';
+import type { ItineraryDoc, TrekDay } from './types';
+import { planWarnings } from './warnings';
+
+const arrival: ItineraryDoc = {
+  schemaVersion: 2,
+  totalDays: 1,
+  segments: [{ id: 'seg-1', kind: 'arrival', days: 1 }],
+};
+const numbers = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
+const add = (doc: ItineraryDoc, slug: string) =>
+  addTrip(doc, slug, numbers(catalogTrip(slug)!.days));
+const request = (days: number) =>
+  ({ days, month: 10, difficulty: 'challenging' }) as RecommendationRequest;
+
+describe('addTrip', () => {
+  it('lists the 15 treks, hikes and culture trips', () => {
+    expect(TRIP_CATALOG).toHaveLength(15);
+  });
+
+  it('adds a high trek whole, with its altitude rest day', () => {
+    const plan = add(arrival, 'ebc-trek');
+    expect(plan.segments.map((s) => [s.kind, s.days])).toEqual([
+      ['arrival', 1],
+      ['block', 12],
+      ['rest', 1],
+    ]);
+    expect(plan.totalDays).toBe(14);
+    expect(plan.segments[1]!.dayList).toHaveLength(12);
+    // The flight trip asks for a spare day; it is not added by itself.
+    expect(planWarnings(plan).map((w) => w.type)).toEqual(['buffer']);
+    expect(planProblems(plan)).toEqual([]);
+  });
+
+  it('goes after the last trip and its rest day, before later free days', () => {
+    const first = add(arrival, 'ebc-trek');
+    const withFree: ItineraryDoc = {
+      ...first,
+      totalDays: 15,
+      segments: [...first.segments, { id: 'free-x', kind: 'free', days: 1 }],
+    };
+    const plan = add(withFree, 'lumbini-tour');
+    expect(plan.segments.map((s) => s.kind)).toEqual([
+      'arrival',
+      'block',
+      'rest',
+      'block',
+      'free',
+    ]);
+  });
+
+  it('removing the added trip takes its rest day too', () => {
+    const plan = add(arrival, 'abc-trek');
+    expect(removeTripAndRest(plan, plan.segments[1]!.id)).toEqual(arrival);
+  });
+
+  it('adds without a day list when the trip data is missing', () => {
+    const plan = addTrip(arrival, 'lumbini-tour', null);
+    expect(plan.segments[1]!.dayList).toBeUndefined();
+    expect(plan.totalDays).toBe(4);
+  });
+
+  it('stops at 60 days', () => {
+    const planOf = (days: number): ItineraryDoc => ({
+      schemaVersion: 2,
+      totalDays: days,
+      segments: [
+        { id: 'free-1', kind: 'free', days: 30 },
+        { id: 'free-2', kind: 'free', days: days - 30 },
+      ],
+    });
+    const lumbini = catalogTrip('lumbini-tour')!;
+    expect(add(planOf(57), 'lumbini-tour').totalDays).toBe(60);
+    const full = planOf(58);
+    expect(addProblem(full, lumbini)).toBe('A trip can have up to 60 days');
+    expect(add(full, 'lumbini-tour')).toBe(full);
+    // The altitude rest day counts toward the limit too.
+    expect(addProblem(planOf(47), catalogTrip('ebc-trek')!)).toBeNull();
+    expect(addProblem(planOf(48), catalogTrip('ebc-trek')!)).not.toBeNull();
+  });
+
+  it('refuses a trip already in the plan', () => {
+    const plan = add(arrival, 'lumbini-tour');
+    expect(addProblem(plan, catalogTrip('lumbini-tour')!)).toBe(
+      'Already in your trip',
+    );
+    expect(add(plan, 'lumbini-tour')).toBe(plan);
+  });
+});
+
+describe('suggestTrips', () => {
+  it('offers at most 3 trips that fit the spare days', () => {
+    const picks = suggestTrips(arrival, request(7));
+    expect(picks.length).toBeGreaterThan(1);
+    expect(picks.length).toBeLessThanOrEqual(3);
+    for (const trip of picks) {
+      expect(add(arrival, trip.slug).totalDays).toBeLessThanOrEqual(7);
+    }
+  });
+
+  it('offers no second high trek straight after one', () => {
+    const plan = add(arrival, 'ebc-trek');
+    for (const trip of suggestTrips(plan, request(30))) {
+      expect(trip.type === 'trek' && trip.altitudeMeters >= 4000).toBe(false);
+    }
+  });
+
+  it('counts the gap up to where the trip goes, not the free days after it', () => {
+    const first = add(arrival, 'ebc-trek');
+    const plan: ItineraryDoc = {
+      ...first,
+      totalDays: first.totalDays + 2,
+      segments: [
+        ...first.segments,
+        { id: 'free-1', kind: 'free', days: 1 },
+        { id: 'free-2', kind: 'free', days: 1 },
+      ],
+    };
+    const picks = suggestTrips(plan, request(40));
+    expect(picks.length).toBeGreaterThan(0);
+    expect(
+      picks.filter((t) => t.type === 'trek' && t.altitudeMeters >= 4000),
+    ).toEqual([]);
+  });
+
+  it('offers only trips in season that month', () => {
+    const inMonth = (month: number) =>
+      suggestTrips(arrival, { ...request(30), month }).map((t) => t.type);
+    // Treks on the site run Mar-May and Sep-Nov, not December.
+    expect(inMonth(10)).toContain('trek');
+    expect(inMonth(12).length).toBeGreaterThan(0);
+    expect(inMonth(12)).not.toContain('trek');
+  });
+
+  it('offers nothing with no spare days, or when the days are unknown', () => {
+    expect(suggestTrips(arrival, request(1))).toEqual([]);
+    expect(suggestionLine(arrival, request(1))).toMatch('no spare days');
+    expect(suggestTrips(arrival, undefined)).toEqual([]);
+  });
+});
+
+describe('a trip without day details', () => {
+  it('says so, and keeps the older-plan line for other trips', () => {
+    const plan = addTrip(arrival, 'abc-trek', null);
+    expect(noDayListLine(plan.segments[1]!)).toBe(
+      'Some details could not load for this trip.',
+    );
+    expect(noDayListLine({ id: 'seg-2', kind: 'block', days: 7 })).toMatch(
+      'older plan',
+    );
+  });
+
+  it('does not hide the altitude chart of another trip', () => {
+    const plan = addTrip(add(arrival, 'abc-trek'), 'lumbini-tour', null);
+    const abc = plan.segments[1]!;
+    const entries = listDaysDetailed(plan, {
+      'abc-trek': numbers(7).map((dayNumber) => ({
+        dayNumber,
+        listedAltitudeMeters: 1000 + dayNumber,
+      })) as TrekDay[],
+    });
+    expect(chartPoints(entries, abc.id)).toHaveLength(7);
+    expect(chartPoints(entries, plan.segments.at(-1)!.id)).toBeNull();
+  });
+});
+
+describe('strip and day count', () => {
+  const plan = add(add(arrival, 'ebc-trek'), 'lumbini-tour');
+
+  it('numbers the trips and ends with the spare days', () => {
+    expect(
+      stripParts(plan, 20).map((p) => [p.type, p.days, p.number, p.firstDay]),
+    ).toEqual([
+      ['other', 1, null, 1],
+      ['trek', 12, 1, 2],
+      ['rest', 1, null, 14],
+      ['culture', 3, 2, 15],
+      ['spare', 3, null, 18],
+    ]);
+  });
+
+  it('counts days used, days spare and warned trips', () => {
+    expect(daysUsedLine(plan, 20, 1)).toBe(
+      '17 of 20 days used · 3 days spare · 1 trip with altitude warnings',
+    );
+    expect(daysUsedLine(plan, 7, 0)).toBe('17 of 7 days used');
+    expect(daysUsedLine(plan, undefined, 0)).toBe('17 days');
+  });
+});

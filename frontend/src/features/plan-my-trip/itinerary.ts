@@ -25,10 +25,10 @@ export function canAddActivity(segment: Segment): boolean {
 export function saveProblem(doc: ItineraryDoc): string | null {
   if (doc.segments.length === 0) return 'Add a day before you save.';
   if (doc.totalDays > MAX_TOTAL_DAYS)
-    return `A plan can have up to ${MAX_TOTAL_DAYS} days.`;
+    return `A trip can have up to ${MAX_TOTAL_DAYS} days.`;
   const tooLong = doc.segments.some((s) => s.days > MAX_SEGMENT_DAYS);
   if (tooLong)
-    return `One part of this plan is over ${MAX_SEGMENT_DAYS} days, which is the most I can save.`;
+    return `One part of this trip is over ${MAX_SEGMENT_DAYS} days, which is the most I can save.`;
   const tooMany = doc.segments.some(
     (s) =>
       (s.activities?.length ?? 0) > MAX_ACTIVITIES_PER_SEGMENT ||

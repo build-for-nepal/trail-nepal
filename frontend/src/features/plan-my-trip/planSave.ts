@@ -91,7 +91,7 @@ export function blockNames(doc: ItineraryDoc): string[] {
 
 export function defaultTitle(doc: ItineraryDoc): string {
   const names = blockNames(doc).join(' + ');
-  const title = names || `${doc.totalDays}-day plan`;
+  const title = names || `${doc.totalDays}-day trip`;
   return title.slice(0, MAX_PLAN_TITLE_LENGTH);
 }
 
@@ -114,15 +114,15 @@ export type SaveResult =
   | { ok: false; kind: SaveProblemKind; message: string };
 
 export const MISSING_MESSAGE =
-  'This plan is no longer in your account. Save again to keep it as a new plan.';
+  'This trip is no longer in your account. Save again to keep it as a new trip.';
 
 export const DIVERGED_MESSAGE =
-  'This browser holds edits to this plan that were never saved, and the saved version is different. Keep your edits, or use the saved version? Using the saved version replaces your edits.';
+  'This browser holds edits to this trip that were never saved, and the saved version is different. Keep your edits, or use the saved version? Using the saved version replaces your edits.';
 
-export const LIMIT_MESSAGE = `You already have ${MAX_SAVED_PLANS} saved plans, the most an account can hold. Delete one from Saved Trips, then save this plan.`;
+export const LIMIT_MESSAGE = `You already have ${MAX_SAVED_PLANS} saved trips, the most an account can hold. Delete one from Saved Trips, then save this trip.`;
 
 export const CONFLICT_MESSAGE =
-  'This plan was changed somewhere else. Keep your edits and save over it, or use the saved version? Using the saved version replaces your edits.';
+  'This trip was changed somewhere else. Keep your edits and save over it, or use the saved version? Using the saved version replaces your edits.';
 
 /**
  * Creates the plan, or updates it when `link` is set. Sends the link's
@@ -155,7 +155,7 @@ export async function savePlan(args: {
           ok: false,
           kind: 'invalid',
           message:
-            'I lost the choices this plan came from. Go back and search again.',
+            'I lost the choices this trip came from. Go back and search again.',
         };
       }
       plan = await createTrip({ title, note, preferences: request, doc });
@@ -187,7 +187,7 @@ export async function savePlan(args: {
           ok: false,
           kind: 'invalid',
           message:
-            "I couldn't save this plan because the server didn't accept it. Your edits are still here, so please try again.",
+            "I couldn't save this trip because the server didn't accept it. Your edits are still here, so please try again.",
         };
       }
     }
@@ -195,7 +195,7 @@ export async function savePlan(args: {
       ok: false,
       kind: 'failed',
       message:
-        "I couldn't save this plan. It's still here, so please try again.",
+        "I couldn't save this trip. It's still here, so please try again.",
     };
   }
 }

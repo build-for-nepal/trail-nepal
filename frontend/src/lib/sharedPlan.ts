@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { itineraryDocSchema } from '@/features/plan-my-trip/api';
 import type { ItineraryDoc } from '@/features/plan-my-trip/types';
 import { SHARED_TRIP_PATH } from '@/lib/sharedTrip';
+import { failedShareStatus } from '@/lib/sharedPlanStatus';
 
 /**
  * Share links to a saved plan: `<origin><base path>/shared-trip/?t=<token>`.
@@ -31,12 +32,13 @@ const sharedPlanSchema = z.object({
 
 export type SharedPlanResult =
   | { status: 'ok'; title: string | null; doc: ItineraryDoc }
-  | { status: 'unavailable' | 'preview' };
+  | { status: 'unavailable' | 'error' | 'preview' };
 
 /**
- * GET /api/shared-trips/:token, public: no cookie is sent. Never throws and
- * never logs: a 404, a bad token, a network failure or a body that does not
- * match the schema are all `unavailable`.
+ * GET /api/shared-trips/:token, public: no cookie is sent. Never throws (bar an
+ * abort) and never logs. A 404 or a bad token is `unavailable`; a network
+ * failure, any other answer or a body that does not match the schema is
+ * `error`, which the page offers to try again.
  */
 export async function fetchSharedPlan(
   token: string,
@@ -56,17 +58,17 @@ export async function fetchSharedPlan(
         signal,
       },
     );
-    if (!response.ok) return { status: 'unavailable' };
+    if (!response.ok) return { status: failedShareStatus(response.status) };
     const body: unknown = await response.json();
     const data =
       body && typeof body === 'object' && 'data' in body
         ? (body as { data: unknown }).data
         : body;
     const parsed = sharedPlanSchema.safeParse(data);
-    if (!parsed.success) return { status: 'unavailable' };
+    if (!parsed.success) return { status: 'error' };
     return { status: 'ok', title: parsed.data.title, doc: parsed.data.doc };
   } catch (error) {
     if (signal?.aborted) throw error;
-    return { status: 'unavailable' };
+    return { status: 'error' };
   }
 }

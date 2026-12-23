@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { TRAILS } from '@/static/trek';
 import { dayName } from './DayList';
 import { ElevationChart } from './ElevationChart';
-import { elevationByDay } from './editorModel';
+import { chartPoints } from './editorModel';
 import { entryActivities, type DetailedDayEntry } from './itinerary';
 import { segmentTitle } from './segmentLabels';
 
@@ -32,6 +32,7 @@ export function DayView({
   entry,
   entries,
   totalDays,
+  tripHeader,
   onRemoveActivity,
   onRemoveDayActivity,
   onRemoveNote,
@@ -39,6 +40,8 @@ export function DayView({
   entry: DetailedDayEntry;
   entries: DetailedDayEntry[];
   totalDays: number;
+  /** In a plan with several trips: the trip this day belongs to. */
+  tripHeader?: { days: string; name: string };
   /** A line saved on the segment. */
   onRemoveActivity: (index: number) => void;
   /** A line saved on this one day. */
@@ -62,7 +65,7 @@ export function DayView({
         : `${entry.listedAltitudeMeters.toLocaleString('en-US')} m`,
     ],
   ].filter((fact): fact is [string, string] => !!fact[1]);
-  const points = elevationByDay(entries);
+  const points = chartPoints(entries, segment.id);
   const source = hasData ? 'From trip data' : addedBy(entry);
 
   return (
@@ -81,10 +84,10 @@ export function DayView({
           </>
         )}
         <p className="relative text-caption font-semibold uppercase">
-          Day {entry.day} of {totalDays}
+          {tripHeader?.days ?? `Day ${entry.day} of ${totalDays}`}
         </p>
         <h2 className="relative font-fraunces text-[30px] leading-[1.125] font-semibold">
-          {dayName(entry)}
+          {tripHeader?.name ?? dayName(entry)}
         </h2>
       </div>
 
@@ -101,7 +104,7 @@ export function DayView({
 
       <article className={CARD}>
         <h3 className="font-fraunces text-[19px] leading-[1.3] text-ink">
-          Plan for the day
+          {tripHeader ? `Plan for day ${entry.day}` : 'Plan for the day'}
         </h3>
         <ul className="mt-3 flex flex-col gap-2">
           <li className={ROW}>

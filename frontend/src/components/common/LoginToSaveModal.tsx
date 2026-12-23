@@ -76,7 +76,9 @@ export function LoginToSaveModal({
 
         <Button
           asChild
-          className="mt-6 h-auto w-full max-w-[160px] cursor-pointer rounded-full bg-[#8cc63f] px-4 py-4.5 font-poppins font-semibold text-white shadow-lg transition-transform hover:-translate-y-1 hover:bg-[#7ab034] [a]:hover:bg-[#7ab034] motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+          variant="brand"
+          size="md"
+          className="mt-6 w-full max-w-[160px]"
         >
           <Link
             href="/login/"

@@ -97,6 +97,21 @@ export function elevationByDay(
   return points.length > 1 && points.length === tripDays.length ? points : null;
 }
 
+/**
+ * The chart beside a day: every trip's altitudes when all of them are listed,
+ * else the selected day's trip alone. A hike with no day data then no longer
+ * hides another trip's chart.
+ */
+export function chartPoints(
+  entries: DetailedDayEntry[],
+  segmentId: string,
+): ElevationByDay[] | null {
+  return (
+    elevationByDay(entries) ??
+    elevationByDay(entries.filter((entry) => entry.segment.id === segmentId))
+  );
+}
+
 /** One day the "one day over" notice can take back out. */
 export type RemovableDay = { label: string } & (
   | { type: 'segment'; segmentId: string }

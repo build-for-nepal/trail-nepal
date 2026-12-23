@@ -9,6 +9,7 @@ import {
   Clock3,
   Footprints,
   Heart,
+  Link2,
   Mountain,
   Share2,
   Trash2,
@@ -24,7 +25,7 @@ import { removeLocalTripWithFeedback } from '@/lib/localTrips';
 import type { TripListItem } from '@/lib/trips';
 import { useToastStore } from '@/store/toastStore';
 import { useSavedPlans } from '@/features/plan-my-trip/useSavedPlans';
-import { ShareControls } from '@/features/plan-my-trip/ShareControls';
+import { ShareWindow } from '@/features/plan-my-trip/TripWindows';
 import { SIGN_IN_TO_SHARE_LINE } from '@/features/plan-my-trip/peakuCopy';
 import { LoginToSaveModal } from '@/components/common/LoginToSaveModal';
 import { clearPendingSave, stashPendingSave } from '@/lib/pendingSave';
@@ -181,6 +182,8 @@ function SavedPlanCard({
 }) {
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  // The share window: it warns about notes before any link is made.
+  const [sharing, setSharing] = useState(false);
   const { blockNames, totalDays } = plan.summary;
 
   const handleDelete = async () => {
@@ -224,13 +227,25 @@ function SavedPlanCard({
       </p>
 
       <div className="mt-3">
-        <ShareControls
-          planId={plan.id}
-          initialToken={plan.shareToken}
-          onTokenChange={(token) => onShareChange(plan.id, token)}
-          onAuthOrMissing={(error) => onShareFailure(plan.id, error)}
-        />
+        <Button variant="neutral" size="md" onClick={() => setSharing(true)}>
+          <Link2 /> Share link
+        </Button>
       </div>
+      {sharing && (
+        <ShareWindow
+          planId={plan.id}
+          needsSave={false}
+          blocked={null}
+          createNow={false}
+          onSaveAndShare={() => {}}
+          onTokenChange={(token) => onShareChange(plan.id, token)}
+          onAuthOrMissing={(error) => {
+            setSharing(false);
+            onShareFailure(plan.id, error);
+          }}
+          onClose={() => setSharing(false)}
+        />
+      )}
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
         {confirming ? (

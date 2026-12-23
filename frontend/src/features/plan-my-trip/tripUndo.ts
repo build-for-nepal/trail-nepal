@@ -1,16 +1,18 @@
 import type { ItineraryDoc } from './types';
 
-/** "Trip removed. Undo": what it takes to put the plan back. */
+/** "Trip removed. Undo" and "Trip added. Undo": how to put the plan back. */
 
 export const UNDO_MS = 8000;
 
 export interface TripRemoval {
   /** The whole plan as it was; Undo puts this back. */
   before: ItineraryDoc;
-  /** The plan the removal made. Any later edit makes a different one. */
+  /** The plan the change made. Any later edit makes a different one. */
   after: ItineraryDoc;
-  /** The plan day the trip started on. */
+  /** The day to select after Undo. */
   firstDay: number;
+  /** The change added a trip; otherwise it removed one. */
+  added?: boolean;
 }
 
 /** True until the plan has been edited again. */

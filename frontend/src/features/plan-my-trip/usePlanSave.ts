@@ -163,7 +163,10 @@ export function usePlanSave({
    * while the traveller still has to choose between their edits and the saved
    * version, whoever asks (the button, or a save resumed after sign-in).
    */
-  const save = useCallback(async (): Promise<SaveProblemKind | null> => {
+  const save = useCallback(async (
+    /** A name chosen just now, before the next render has it. */
+    name?: string,
+  ): Promise<SaveProblemKind | null> => {
     const pending = problemRef.current?.kind;
     if (pending === 'diverged' || pending === 'conflict') return pending;
     if (busy.current) return null;
@@ -194,7 +197,7 @@ export function usePlanSave({
     const result = await savePlan({
       doc: sent.doc,
       request: storedRequest,
-      title: sent.title,
+      title: name ?? sent.title,
       note: sent.note,
       link: usableLink(freshLink, signedInAs),
       owner: signedInAs,
@@ -210,7 +213,7 @@ export function usePlanSave({
       const meta: SaveMeta = {
         ...readMeta(storageKey),
         request: storedRequest,
-        title: now.title,
+        title: name ?? now.title,
         note: now.note,
         link: result.link,
       };
@@ -268,7 +271,7 @@ export function usePlanSave({
       showProblem(null);
       return null;
     } catch (error) {
-      return failWith(error, "I couldn't reload this plan. Please try again.");
+      return failWith(error, "I couldn't reload this trip. Please try again.");
     } finally {
       busy.current = false;
       setSaving(false);
@@ -323,6 +326,8 @@ export function usePlanSave({
     saving,
     problem,
     save,
+    /** Clears the last failure, e.g. when a window reports it instead. */
+    dismissProblem: () => showProblem(null),
     reload,
     keepMine,
     failWith,

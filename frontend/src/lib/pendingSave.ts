@@ -53,6 +53,20 @@ export function stashPendingSave(trip: NewTrip | null) {
   write(RETURN_KEY, { returnTo, createdAt: Date.now() });
 }
 
+const SHARE_KEY = 'trails-nepal-pending-share';
+
+/** Sign-in was asked for by "Share link": the editor says what to do next. */
+export function stashShareNotice() {
+  write(SHARE_KEY, { createdAt: Date.now() });
+}
+
+/** True once, if a recent share sign-in is waiting. */
+export function takeShareNotice(): boolean {
+  const stored = read<{ createdAt: number }>(SHARE_KEY);
+  remove(SHARE_KEY);
+  return !!stored && Date.now() - stored.createdAt <= MAX_AGE_MS;
+}
+
 /**
  * Router path (no base path) to return to after login, or null when nothing
  * is pending. Read-only: the Plan My Trip page clears it when it opens.
@@ -85,6 +99,7 @@ export function clearPendingSave() {
   remove(PENDING_KEY);
   remove(RETURN_KEY);
   remove(PLAN_KEY);
+  remove(SHARE_KEY);
 }
 
 /** Keeps the in-progress plan (form and results) across the login detour. */
