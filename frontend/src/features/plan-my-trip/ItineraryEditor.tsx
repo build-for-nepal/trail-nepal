@@ -324,12 +324,16 @@ export function ItineraryEditor({
     .filter(Boolean)
     .join(' · ');
 
-  // The map belongs to the selected day's own trip. Days of a trip without a
-  // route (a culture trip, say) have no map.
-  const mapTrip = trips.find(
-    (item) => item.segment.id === segment.id && hasRoute(item.segment.slug),
-  );
-  const view: View = showPacking ? 'packing' : showMap && mapTrip ? 'map' : 'day';
+  // The Map tab shows when any trip in the plan has a route. On a trip's day the
+  // map is that trip's own, or none if it has no route (a culture trip, say).
+  // A day outside the trips (arrival, travel, rest) shows the next routed trip,
+  // else the last one.
+  const routed = trips.filter((item) => hasRoute(item.segment.slug));
+  const hasMap = routed.length > 0;
+  const mapTrip = isTrip
+    ? routed.find((item) => item.segment.id === segment.id)
+    : (routed.find((item) => item.firstDay > current.day) ?? routed.at(-1));
+  const view: View = showPacking ? 'packing' : showMap && hasMap ? 'map' : 'day';
   const changeView = (next: string) => {
     setShowPacking(next === 'packing');
     setShowMap(next === 'map');
@@ -389,7 +393,7 @@ export function ItineraryEditor({
             <TabsTrigger value="day" className="text-[13px]">
               Day
             </TabsTrigger>
-            {mapTrip && (
+            {hasMap && (
               <TabsTrigger value="map" className="text-[13px]">
                 Map
               </TabsTrigger>
@@ -809,7 +813,12 @@ export function ItineraryEditor({
                 canAdd={canAddDay(doc)}
                 onAdd={addWarningDay}
               />
-              {view === 'map' && mapTrip ? (
+              {view === 'map' && !mapTrip ? (
+                <p className="rounded-panel border border-line-subtle bg-surface p-5 text-body text-ink-muted">
+                  There is no map for this trip. Pick a trek or hike day to see
+                  its map.
+                </p>
+              ) : view === 'map' && mapTrip ? (
                 <div>
                   <RouteMap
                     key={mapTrip.segment.slug}
