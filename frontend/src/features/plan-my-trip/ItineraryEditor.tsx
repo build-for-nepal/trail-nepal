@@ -24,6 +24,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
 import { AddActivityDialog } from './AddActivityDialog';
 import { AddDayPanel, type NewDayKind } from './AddDayPanel';
+import { OUTLINE_BUTTON, SQUARE_BUTTON } from './buttonStyles';
 import { AddTripWindow } from './AddTripList';
 import {
   catalogTrip,
@@ -122,6 +123,7 @@ function WarningBanners({
             <Button
               variant="neutral"
               size="md"
+              className={OUTLINE_BUTTON}
               disabled={!canAdd}
               onClick={() => onAdd(warning.segmentId, warning.type)}
             >
@@ -171,9 +173,10 @@ function NoteForm({
           type="submit"
           variant="neutral"
           size="md"
+          className={OUTLINE_BUTTON}
           disabled={!text.trim()}
         >
-          Keep note
+          Save note
         </Button>
         <Button type="button" variant="quiet" size="md" onClick={onCancel}>
           Cancel
@@ -340,10 +343,15 @@ export function ItineraryEditor({
           Every day was removed. Start again from the original trip.
         </p>
         <div className="mt-4 flex flex-wrap items-center gap-2">
-          <Button variant="neutral" size="md" onClick={reset}>
+          <Button
+            variant="neutral"
+            size="md"
+            className={OUTLINE_BUTTON}
+            onClick={reset}
+          >
             Start again
           </Button>
-          <Button variant="quiet" size="md" onClick={onBack}>
+          <Button variant="quiet" size="md" className="h-12" onClick={onBack}>
             Back to options
           </Button>
           {saveButton}
@@ -446,7 +454,7 @@ export function ItineraryEditor({
           variant="neutral"
           size="icon"
           aria-label="Back to options"
-          className="size-10 rounded-[var(--radius-button)]"
+          className={SQUARE_BUTTON}
           onClick={onBack}
         >
           <ArrowLeft />
@@ -485,7 +493,7 @@ export function ItineraryEditor({
         <Button
           variant="neutral"
           size="md"
-          className="h-12"
+          className={OUTLINE_BUTTON}
           disabled={shareDisabled}
           onClick={handleShare}
         >
@@ -518,7 +526,7 @@ export function ItineraryEditor({
           variant="neutral"
           size="icon"
           aria-label="Minimise sidebar"
-          className="size-10 rounded-[var(--radius-button)]"
+          className={SQUARE_BUTTON}
           onClick={() => setSidebarOpen(false)}
         >
           <PanelLeftClose />
@@ -554,7 +562,7 @@ export function ItineraryEditor({
           <Button
             variant="neutral"
             size="md"
-            className="h-12 w-full"
+            className={cn(OUTLINE_BUTTON, 'w-full')}
             disabled={addingTrip}
             onClick={() => setTripList(true)}
           >
@@ -563,7 +571,7 @@ export function ItineraryEditor({
           <Button
             variant="neutral"
             size="md"
-            className="w-full"
+            className={cn(OUTLINE_BUTTON, 'w-full')}
             disabled={!canAddDay(doc)}
             onClick={() => {
               // Not changeView: the choices are what has to come into view.
@@ -573,7 +581,7 @@ export function ItineraryEditor({
               showOnNarrow(addDayRef);
             }}
           >
-            <CalendarPlus /> Add a day: rest, free or your own
+            <CalendarPlus /> Add a day: rest or free
           </Button>
           <Button
             variant="neutral"
@@ -600,6 +608,7 @@ export function ItineraryEditor({
               <Button
                 variant="neutral"
                 size="md"
+                className={OUTLINE_BUTTON}
                 onClick={() => setKeptDays(doc.totalDays)}
               >
                 Keep {dayCount(doc.totalDays)}
@@ -608,6 +617,7 @@ export function ItineraryEditor({
                 <Button
                   variant="neutral"
                   size="md"
+                  className={OUTLINE_BUTTON}
                   onClick={() => removeExtraDay(extraDay)}
                 >
                   {extraDay.label}
@@ -624,7 +634,7 @@ export function ItineraryEditor({
         variant="neutral"
         size="icon"
         aria-label="Open sidebar"
-        className="size-10 rounded-[var(--radius-button)]"
+        className={SQUARE_BUTTON}
         onClick={() => setSidebarOpen(true)}
       >
         <PanelLeftOpen />
@@ -637,10 +647,10 @@ export function ItineraryEditor({
           aria-current={entry.day === current.day ? 'true' : undefined}
           onClick={() => openDay(entry.day)}
           className={cn(
-            'flex size-[34px] shrink-0 cursor-pointer items-center justify-center rounded-full border-2 text-[13px] font-semibold',
+            'flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full border-2 text-[13px] font-semibold',
             entry.day === current.day
               ? 'border-action bg-action text-action-ink'
-              : 'border-[#376bb6] bg-surface text-ink',
+              : 'border-action bg-surface text-[#333]',
           )}
         >
           {entry.day}
@@ -673,18 +683,25 @@ export function ItineraryEditor({
             <Button
               variant="neutral"
               size="md"
+              className={OUTLINE_BUTTON}
               disabled={!canAddDayActivity(segment, offset)}
               onClick={() => setAdding('activity')}
             >
               <Plus /> Add activity
             </Button>
           )}
-          <Button variant="neutral" size="md" onClick={() => setAdding('note')}>
+          <Button
+            variant="neutral"
+            size="md"
+            className={OUTLINE_BUTTON}
+            onClick={() => setAdding('note')}
+          >
             <StickyNote /> {note ? 'Edit note' : 'Add note'}
           </Button>
           <Button
             variant="neutral"
             size="md"
+            className={OUTLINE_BUTTON}
             disabled={!canAddDay(doc)}
             onClick={() => setAddingDay(true)}
           >
@@ -694,6 +711,7 @@ export function ItineraryEditor({
             <Button
               variant="neutral"
               size="md"
+              className={OUTLINE_BUTTON}
               onClick={() =>
                 hasContent ? setConfirmRemove(removeKey) : removeDay()
               }
@@ -721,11 +739,17 @@ export function ItineraryEditor({
             <Button
               variant="neutral"
               size="md"
+              className={OUTLINE_BUTTON}
               onClick={() => setConfirmRemove(null)}
             >
               Keep it
             </Button>
-            <Button variant="neutral" size="md" onClick={removeDay}>
+            <Button
+              variant="neutral"
+              size="md"
+              className={OUTLINE_BUTTON}
+              onClick={removeDay}
+            >
               Remove it anyway
             </Button>
           </div>
@@ -763,7 +787,7 @@ export function ItineraryEditor({
         <Button
           variant="neutral"
           size="md"
-          className="self-start text-red-700"
+          className={cn(OUTLINE_BUTTON, 'self-start text-red-700')}
           onClick={() => removeTrip(segment.id)}
         >
           <Trash2 /> Remove trip
@@ -787,6 +811,7 @@ export function ItineraryEditor({
               key={direction}
               variant="neutral"
               size="md"
+              className={OUTLINE_BUTTON}
               disabled={!canMove(doc, segment.id, direction)}
               onClick={() => handleMove(segment.id, direction)}
             >
@@ -863,6 +888,7 @@ export function ItineraryEditor({
               <Button
                 variant="neutral"
                 size="md"
+                className={OUTLINE_BUTTON}
                 disabled={plan.saving}
                 onClick={() => void recover(plan.keepMine)}
               >
@@ -871,6 +897,7 @@ export function ItineraryEditor({
               <Button
                 variant="neutral"
                 size="md"
+                className={OUTLINE_BUTTON}
                 disabled={plan.saving}
                 onClick={() => {
                   dropUndo();
@@ -982,7 +1009,12 @@ export function ItineraryEditor({
           <span className="text-body text-ink">
             {undoAdded ? 'Trip added.' : 'Trip removed.'}
           </span>
-          <Button variant="neutral" size="md" onClick={undoRemoveTrip}>
+          <Button
+            variant="neutral"
+            size="md"
+            className={OUTLINE_BUTTON}
+            onClick={undoRemoveTrip}
+          >
             Undo
           </Button>
         </div>

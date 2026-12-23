@@ -301,7 +301,12 @@ export function ShareWindow({
               onFocus={(event) => event.currentTarget.select()}
               className="h-12 min-w-0 flex-1 rounded-xl"
             />
-            <Button variant="brand" size="md" onClick={() => void copy()}>
+            <Button
+              variant="brand"
+              size="md"
+              className="h-12"
+              onClick={() => void copy()}
+            >
               Copy link
             </Button>
           </div>
@@ -374,7 +379,7 @@ export function ShareWindow({
             </Button>
           </>
         )}
-        <Button variant="neutral" size="md" onClick={onClose}>
+        <Button variant="neutral" size="md" className="h-12" onClick={onClose}>
           Done
         </Button>
       </div>

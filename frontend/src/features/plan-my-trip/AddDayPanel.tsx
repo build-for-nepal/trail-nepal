@@ -5,6 +5,7 @@ import { Check } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { OUTLINE_BUTTON } from './buttonStyles';
 
 export type NewDayKind = 'rest' | 'free';
 
@@ -59,7 +60,12 @@ export function AddDayPanel({
         You can remove a day you added.
       </p>
       <div className="flex flex-wrap gap-2.5">
-        <Button variant="neutral" size="md" onClick={() => onAdd(kind)}>
+        <Button
+          variant="neutral"
+          size="md"
+          className={OUTLINE_BUTTON}
+          onClick={() => onAdd(kind)}
+        >
           Add day
         </Button>
         <Button variant="quiet" size="md" onClick={onCancel}>

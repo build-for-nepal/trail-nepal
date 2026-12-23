@@ -4,6 +4,7 @@ import { ArrowDown, ArrowUp, Lock, TriangleAlert } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { SMALL_OUTLINE_BUTTON } from './buttonStyles';
 import type { DetailedDayEntry } from './itinerary';
 import { segmentTitle } from './segmentLabels';
 import type { Segment } from './types';
@@ -17,6 +18,10 @@ export function dayName(entry: DetailedDayEntry): string {
   if (segment.kind !== 'block') return segmentTitle(segment);
   return `${segmentTitle(segment)}, Day ${offset + 1} of ${segment.days}`;
 }
+
+/** The line behind the circles: 15px in from a circle's left edge. */
+const LINE =
+  'pointer-events-none absolute left-[26px] z-[1] w-0.5 bg-action';
 
 /** Only what the data holds: who added the day, time, altitude listed. */
 function subLine(entry: DetailedDayEntry): string {
@@ -35,24 +40,23 @@ function DayRow({
   entry,
   selected,
   warn,
+  first,
   last,
   onSelect,
 }: {
   entry: DetailedDayEntry;
   selected: boolean;
   warn: boolean;
+  first: boolean;
   last: boolean;
   onSelect: () => void;
 }) {
   const sub = subLine(entry);
   return (
     <li className="relative">
-      {!last && (
-        <span
-          aria-hidden
-          className="pointer-events-none absolute top-10 -bottom-2 left-[25px] w-0.5 bg-[#dfe4ec]"
-        />
-      )}
+      {/* Half a row each way, so rows of any height join up. */}
+      {!first && <span aria-hidden className={cn(LINE, 'top-0 h-1/2')} />}
+      {!last && <span aria-hidden className={cn(LINE, 'top-1/2 -bottom-0.5')} />}
       <button
         type="button"
         onClick={onSelect}
@@ -61,15 +65,16 @@ function DayRow({
           'relative flex min-h-[52px] w-full cursor-pointer items-center gap-3 rounded-[var(--radius-button)] border px-2.5 py-2 text-left transition',
           selected
             ? 'border-action bg-tint'
-            : 'border-transparent hover:bg-page',
+            : 'border-transparent hover:bg-[#eef0f4]',
         )}
       >
         <span
           className={cn(
-            'relative flex size-8 shrink-0 items-center justify-center rounded-full border-2 text-[13px] font-semibold',
+            // Above the line, which is above the row's background.
+            'relative z-[2] flex size-8 shrink-0 items-center justify-center rounded-full border-2 text-[13px] font-semibold',
             selected
               ? 'border-action bg-action text-action-ink'
-              : 'border-[#376bb6] bg-surface text-ink',
+              : 'border-action bg-surface text-[#333]',
           )}
         >
           {entry.day}
@@ -85,13 +90,13 @@ function DayRow({
           )}
         </span>
         {entry.segment.kind === 'arrival' && (
-          <Lock aria-hidden className="size-4 shrink-0 text-ink-muted" />
+          <Lock aria-hidden className="size-4 shrink-0 text-[#5f6672]" />
         )}
         {warn && (
           <TriangleAlert
             role="img"
             aria-label="Altitude warning"
-            className="size-4 shrink-0 text-ink"
+            className="size-4 shrink-0 text-warning"
           />
         )}
       </button>
@@ -132,7 +137,11 @@ export function DayList({
       {spans.map(({ segment, firstDay, lastDay }) => (
         <li key={segment.id}>
           {showTripMoves && segment.kind === 'block' && (
-            <div className="px-2.5 pt-2 pb-1">
+            // Set in past the line, which carries on to the next circle.
+            <div className="relative pt-2 pr-2.5 pb-1 pl-[55px]">
+              {firstDay > 1 && (
+                <span aria-hidden className={cn(LINE, 'inset-y-0')} />
+              )}
               <h3 className="font-fraunces text-body font-semibold text-ink">
                 {segmentTitle(segment)}
               </h3>
@@ -147,7 +156,7 @@ export function DayList({
                     key={direction}
                     variant="neutral"
                     size="sm"
-                    className="rounded-[var(--radius-button)]"
+                    className={SMALL_OUTLINE_BUTTON}
                     disabled={!canMoveTrip(segment.id, direction)}
                     onClick={() => onMoveTrip(segment.id, direction)}
                   >
@@ -171,6 +180,7 @@ export function DayList({
                 selected={selectedDay === entry.day}
                 // The warning sits on the trip's last day.
                 warn={warnedIds.has(segment.id) && entry.day === lastDay}
+                first={entry.day === 1}
                 last={entry.day === entries.length}
                 onSelect={() => onSelect(entry.day)}
               />

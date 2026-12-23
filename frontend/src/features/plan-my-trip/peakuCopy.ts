@@ -173,7 +173,9 @@ export const SIGN_IN_TO_SHARE_LINE = 'Sign in to share this trip.';
 /** Share link (step 23b). */
 export const SHARE_WARNING_LINE =
   'Anyone with the link can see this trip, including your notes.';
-export const SHARE_PEAKU_LINE = `${SHARE_WARNING_LINE} It always shows your latest saved trip.`;
+/** Under the link: the window's title already says who can see it. */
+export const SHARE_PEAKU_LINE =
+  'It shows your latest saved trip, including your notes.';
 export const SHARE_FAILED_LINE =
   "I couldn't reach Trails Nepal, so nothing was changed. Please try again.";
 export const SHARE_SAVE_FIRST_LINE =

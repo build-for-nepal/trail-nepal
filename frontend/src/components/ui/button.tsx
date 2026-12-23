@@ -26,7 +26,7 @@ const buttonVariants = cva(
           'rounded-[var(--radius-button)] border-0 bg-action text-sm font-semibold text-action-ink shadow-none ring-0 hover:bg-action-hover',
         // neutral = secondary: white, outlined.
         neutral:
-          'border-line bg-surface text-ink hover:bg-page aria-expanded:bg-page',
+          'border-line bg-surface text-ink hover:bg-[#eef0f4] aria-expanded:bg-[#eef0f4]',
         // quiet = ghost: no border, muted until hovered.
         quiet:
           'text-ink-muted hover:bg-page hover:text-ink aria-expanded:bg-page aria-expanded:text-ink',
