@@ -12,8 +12,9 @@ const COLOURS: Record<StripPart['type'], string> = {
   culture: 'bg-[#b47f00] text-white',
   trip: 'bg-[#376bb6] text-white',
   rest: 'bg-[#8b95a7]',
+  // Days that belong to no trip are light grey and need no legend.
   other: 'bg-line',
-  spare: 'border border-dashed border-[#b8bfcc] bg-surface',
+  spare: 'bg-line',
 };
 
 const LEGEND: [StripPart['type'], string][] = [
@@ -21,7 +22,6 @@ const LEGEND: [StripPart['type'], string][] = [
   ['hike', 'Hike'],
   ['culture', 'Culture'],
   ['rest', 'Rest'],
-  ['other', 'Other'],
 ];
 
 /** "Your N days" (boards P15 and P18): one box per part of the plan. */

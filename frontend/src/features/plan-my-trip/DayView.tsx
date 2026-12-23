@@ -1,21 +1,36 @@
 'use client';
 
+import { useState } from 'react';
 import Image from 'next/image';
-import { X } from 'lucide-react';
+import { Clock, MapPin, Mountain, StickyNote, X } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { TRAILS } from '@/static/trek';
+import { AddActivityDialog } from './AddActivityDialog';
+import { MAX_DAY_NOTE_LENGTH } from './constants';
 import { dayName } from './DayList';
+import { DayRow } from './DayRow';
 import { ElevationChart } from './ElevationChart';
 import { chartPoints } from './editorModel';
 import { entryActivities, type DetailedDayEntry } from './itinerary';
 import { segmentTitle } from './segmentLabels';
+import { catalogTrip } from './tripAdd';
 
 const TRAILS_BY_ID = new Map(TRAILS.map((trail) => [trail.id, trail]));
 
 const CARD = 'rounded-panel border border-line-subtle bg-surface p-5';
-const ROW =
-  'flex items-start justify-between gap-3 rounded-control border border-line-subtle px-3.5 py-3';
+
+/** Where a trip day's text comes from, by the trip's type. */
+const SOURCES = {
+  trek: 'From trip data',
+  hike: 'From route data',
+  culture: 'From tour data',
+};
+
+/** A line or note being edited. */
+type Editing =
+  | { type: 'note'; text: string }
+  | { type: 'activity'; where: 'segment' | 'entry'; index: number; text: string };
 
 /** Who added a day that is not part of a trip. */
 function addedBy(entry: DetailedDayEntry): string | null {
@@ -36,6 +51,8 @@ export function DayView({
   onRemoveActivity,
   onRemoveDayActivity,
   onRemoveNote,
+  onEditActivity,
+  onEditNote,
 }: {
   entry: DetailedDayEntry;
   entries: DetailedDayEntry[];
@@ -47,7 +64,14 @@ export function DayView({
   /** A line saved on this one day. */
   onRemoveDayActivity: (index: number) => void;
   onRemoveNote: () => void;
+  onEditActivity: (
+    where: 'segment' | 'entry',
+    index: number,
+    text: string,
+  ) => void;
+  onEditNote: (text: string) => void;
 }) {
+  const [editing, setEditing] = useState<Editing | null>(null);
   const { segment, offset } = entry;
   const trail =
     segment.kind === 'block' && segment.slug
@@ -66,7 +90,49 @@ export function DayView({
     ],
   ].filter((fact): fact is [string, string] => !!fact[1]);
   const points = chartPoints(entries, segment.id);
-  const source = hasData ? 'From trip data' : addedBy(entry);
+  const type =
+    segment.kind === 'block' && !entry.addedRest
+      ? catalogTrip(segment.slug)?.type
+      : undefined;
+  // A hike has no day-by-day data: its day comes from the route itself.
+  const source =
+    type && (hasData || type === 'hike') ? SOURCES[type] : addedBy(entry);
+  const routeDay =
+    (type === 'trek' || type === 'hike') && entry.kind !== 'rest';
+  const remove = (name: string, onClick: () => void) => (
+    <Button
+      variant="quiet"
+      size="icon-sm"
+      className="rounded-[var(--radius-button)]"
+      aria-label={name}
+      onClick={onClick}
+    >
+      <X />
+    </Button>
+  );
+  const activityRow = (
+    where: 'segment' | 'entry',
+    line: string,
+    index: number,
+    onRemove: () => void,
+  ) => (
+    <DayRow
+      key={`${where}-${line}-${index}`}
+      icon={Clock}
+      title={line}
+      subtitle={
+        where === 'segment' && segment.days > 1
+          ? `On every day of ${segmentTitle(segment)}`
+          : 'Activity'
+      }
+      label="Added by you"
+      onEdit={() =>
+        setEditing({ type: 'activity', where, index, text: line })
+      }
+    >
+      {remove(`Remove ${line}`, onRemove)}
+    </DayRow>
+  );
 
   return (
     <div className="flex min-w-0 flex-col gap-3.5">
@@ -107,84 +173,67 @@ export function DayView({
           {tripHeader ? `Plan for day ${entry.day}` : 'Plan for the day'}
         </h3>
         <ul className="mt-3 flex flex-col gap-2">
-          <li className={ROW}>
-            <div className="min-w-0">
-              <p className="text-[13px] font-semibold text-ink">
-                {dayName(entry)}
-              </p>
-              {entry.description && (
-                <p className="mt-1 text-caption whitespace-pre-line text-ink-muted">
-                  {entry.description}
-                </p>
-              )}
-            </div>
-            {source && (
-              <span className="shrink-0 text-caption text-ink-muted">
-                {source}
-              </span>
-            )}
-          </li>
-          {(segment.activities ?? []).map((line, index) => (
-            <li key={`${line}-${index}`} className={ROW}>
-              <span className="min-w-0 text-[13px] break-words text-ink">
-                {line}
-                <span className="block text-caption text-ink-muted">
-                  Added by you
-                  {segment.days > 1 &&
-                    ` · on every day of ${segmentTitle(segment)}`}
-                </span>
-              </span>
-              <Button
-                variant="quiet"
-                size="icon-sm"
-                className="rounded-[var(--radius-button)]"
-                aria-label={`Remove ${line}`}
-                onClick={() => onRemoveActivity(index)}
-              >
-                <X />
-              </Button>
-            </li>
-          ))}
-          {entryActivities(segment, offset).map((line, index) => (
-            <li key={`day-${line}-${index}`} className={ROW}>
-              <span className="min-w-0 text-[13px] break-words text-ink">
-                {line}
-                <span className="block text-caption text-ink-muted">
-                  Added by you
-                </span>
-              </span>
-              <Button
-                variant="quiet"
-                size="icon-sm"
-                className="rounded-[var(--radius-button)]"
-                aria-label={`Remove ${line}`}
-                onClick={() => onRemoveDayActivity(index)}
-              >
-                <X />
-              </Button>
-            </li>
-          ))}
+          <DayRow
+            icon={routeDay ? Mountain : MapPin}
+            title={dayName(entry)}
+            subtitle={entry.description?.replace(/\s+/g, ' ')}
+            oneLine
+            label={source}
+          />
+          {(segment.activities ?? []).map((line, index) =>
+            activityRow('segment', line, index, () => onRemoveActivity(index)),
+          )}
+          {entryActivities(segment, offset).map((line, index) =>
+            activityRow('entry', line, index, () => onRemoveDayActivity(index)),
+          )}
           {note && (
-            <li className={ROW}>
-              <span className="min-w-0 text-[13px] break-words text-ink">
-                Note: {note}
-                <span className="block text-caption text-ink-muted">
-                  Added by you
-                </span>
-              </span>
-              <Button
-                variant="quiet"
-                size="icon-sm"
-                className="rounded-[var(--radius-button)]"
-                aria-label="Remove note"
-                onClick={onRemoveNote}
-              >
-                <X />
-              </Button>
-            </li>
+            <DayRow
+              icon={StickyNote}
+              title="Note"
+              subtitle={note}
+              label="Added by you"
+              onEdit={() => setEditing({ type: 'note', text: note })}
+              editName="note"
+            >
+              {remove('Remove note', onRemoveNote)}
+            </DayRow>
           )}
         </ul>
+        {entry.description && (
+          <div className="mt-4">
+            <h4 className="text-[14px] font-semibold text-ink">
+              About this day
+            </h4>
+            <p className="mt-1 text-[13px] whitespace-pre-line text-ink-muted">
+              {entry.description}
+            </p>
+          </div>
+        )}
       </article>
+
+      {editing && (
+        <AddActivityDialog
+          title={editing.type === 'note' ? 'Edit note' : 'Edit activity'}
+          initial={editing.text}
+          submitLabel={editing.type === 'note' ? 'Save note' : 'Save change'}
+          multiline={editing.type === 'note'}
+          description={
+            editing.type === 'note'
+              ? 'This note stays with this day of your trip.'
+              : undefined
+          }
+          label={editing.type === 'note' ? 'Note' : 'What will you do?'}
+          maxLength={
+            editing.type === 'note' ? MAX_DAY_NOTE_LENGTH : undefined
+          }
+          onClose={() => setEditing(null)}
+          onSubmit={(text) => {
+            if (editing.type === 'note') onEditNote(text);
+            else onEditActivity(editing.where, editing.index, text);
+            setEditing(null);
+          }}
+        />
+      )}
 
       {points && <ElevationChart points={points} selectedDay={entry.day} />}
     </div>

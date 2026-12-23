@@ -484,6 +484,36 @@ export function removeEntryActivity(
   );
 }
 
+/**
+ * Rewrites one activity line where it is: on the segment, or on the day's own
+ * entry. An empty or over-long line changes nothing.
+ */
+export function editActivity(
+  doc: ItineraryDoc,
+  segmentId: string,
+  offset: number,
+  where: 'segment' | 'entry',
+  lineIndex: number,
+  text: string,
+): ItineraryDoc {
+  const line = text.trim();
+  if (!line || line.length > MAX_ACTIVITY_LENGTH) return doc;
+  const swap = (lines: string[]) =>
+    lines.map((old, i) => (i === lineIndex ? line : old));
+  return updateSegment(doc, segmentId, (segment) => {
+    if (where === 'segment') {
+      return { ...segment, activities: swap(segment.activities ?? []) };
+    }
+    return activitySlot(segment, offset) === 'entry'
+      ? withEntryActivities(
+          segment,
+          offset,
+          swap(entryActivities(segment, offset)),
+        )
+      : segment;
+  });
+}
+
 /** Set the note for one day of a segment; an empty note clears it. */
 export function setNote(
   doc: ItineraryDoc,

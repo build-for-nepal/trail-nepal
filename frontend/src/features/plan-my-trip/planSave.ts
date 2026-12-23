@@ -1,6 +1,6 @@
 import { ApiError } from '@/lib/api/client';
 import { createTrip, updateTrip, type TripDetail } from '@/lib/trips';
-import { TRAILS } from '@/static/trek';
+import { blockNames, defaultTitle } from './tripName';
 import {
   MAX_PLAN_NOTE_LENGTH,
   MAX_PLAN_TITLE_LENGTH,
@@ -20,8 +20,6 @@ import {
  * a draft to the plan it was saved as, so a reload (or a trip to the login
  * page) keeps updating the same plan instead of making a second one.
  */
-
-const TRAILS_BY_ID = new Map(TRAILS.map((trail) => [trail.id, trail]));
 
 /** What the server last held for this draft, kept exactly as it was sent. */
 export interface SaveLink {
@@ -78,22 +76,7 @@ export function linkFor(
   };
 }
 
-/** Trip names in the plan, in order: the default plan name. */
-export function blockNames(doc: ItineraryDoc): string[] {
-  return doc.segments.flatMap((segment) => {
-    if (segment.kind !== 'block') return [];
-    const name =
-      (segment.slug && TRAILS_BY_ID.get(segment.slug)?.title) ||
-      segment.snapshot?.name;
-    return name ? [name] : [];
-  });
-}
-
-export function defaultTitle(doc: ItineraryDoc): string {
-  const names = blockNames(doc).join(' + ');
-  const title = names || `${doc.totalDays}-day trip`;
-  return title.slice(0, MAX_PLAN_TITLE_LENGTH);
-}
+export { blockNames, defaultTitle };
 
 /** Title as it will be sent: never empty, never over the limit. */
 export function titleToSend(title: string, doc: ItineraryDoc): string {

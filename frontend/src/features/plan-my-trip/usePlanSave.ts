@@ -20,6 +20,7 @@ import {
   type SaveProblemKind,
 } from './planSave';
 import type { RecommendationRequest } from './preferences';
+import { ownName, tripName } from './tripName';
 import type { ItineraryDoc } from './types';
 
 export interface SaveProblem {
@@ -78,9 +79,16 @@ export function usePlanSave({
   const [initial] = useState<SaveMeta>(
     () => carriedMeta ?? readMeta(storageKey),
   );
-  const [title, setTitleState] = useState(
-    () => initial.title ?? defaultTitle(doc),
+  // The traveller's own name; null means the name follows the trips. A stored
+  // name may also be a suggestion kept by an earlier save.
+  const [own, setOwn] = useState<string | null>(() =>
+    ownName(
+      initial.title,
+      doc,
+      ...(initial.link ? [JSON.parse(initial.link.savedDoc)] : []),
+    ),
   );
+  const title = own ?? defaultTitle(doc);
   const [note, setNoteState] = useState(
     () => initial.note ?? request?.note ?? '',
   );
@@ -103,9 +111,9 @@ export function usePlanSave({
   const link = usableLink(storedLink, owner);
 
   // Latest values for callbacks that outlive a render.
-  const latest = useRef({ doc, title, note, link });
+  const latest = useRef({ doc, own, title, note, link });
   useEffect(() => {
-    latest.current = { doc, title, note, link };
+    latest.current = { doc, own, title, note, link };
   });
   const busy = useRef(false);
 
@@ -113,9 +121,23 @@ export function usePlanSave({
     writeMeta(storageKey, { ...readMeta(storageKey), ...patch });
   };
 
-  const setTitle = (value: string) => {
-    setTitleState(value);
-    remember({ title: value });
+  const keepName = (value: string | null) => {
+    setOwn(value);
+    remember({ title: value ?? undefined });
+  };
+
+  /** Typing in the name field; it may be empty for a moment. */
+  const setTitle = (value: string) => keepName(value);
+
+  /** Leaving the field: an empty or suggested name follows the trips again. */
+  const settleTitle = () => keepName(ownName(own ?? undefined, doc));
+
+  /** The name window's answer. Returns the name to save with. */
+  const nameTrip = (input: string) => {
+    const chosen = ownName(input, doc);
+    const next = chosen === null ? null : tripName(chosen, '');
+    keepName(next);
+    return next ?? defaultTitle(doc);
   };
 
   const setNote = (value: string) => {
@@ -213,7 +235,10 @@ export function usePlanSave({
       const meta: SaveMeta = {
         ...readMeta(storageKey),
         request: storedRequest,
-        title: name ?? now.title,
+        // Only the traveller's own name is kept; a suggested one follows.
+        title:
+          (name === undefined ? now.own : ownName(name, sent.doc)) ??
+          undefined,
         note: now.note,
         link: result.link,
       };
@@ -226,7 +251,8 @@ export function usePlanSave({
       }
       writeMeta(storageKey, meta);
       setLink(result.link);
-      if (!now.title.trim()) setTitleState(result.plan.title ?? '');
+      // An emptied name field shows the suggested name again.
+      if (now.own !== null && !now.own.trim()) setOwn(null);
       return null;
     }
 
@@ -258,14 +284,15 @@ export function usePlanSave({
         title: nextTitle,
         note: nextNote,
       });
+      const nextOwn = ownName(nextTitle, plan.doc);
       writeMeta(storageKey, {
         ...readMeta(storageKey),
-        title: nextTitle,
+        title: nextOwn ?? undefined,
         note: nextNote,
         link: next,
       });
       adoptDoc(plan.doc);
-      setTitleState(nextTitle);
+      setOwn(nextOwn);
       setNoteState(nextNote);
       setLink(next);
       showProblem(null);
@@ -318,7 +345,11 @@ export function usePlanSave({
 
   return {
     title,
+    /** The traveller's own name, or '' while the name follows the trips. */
+    ownTitle: own?.trim() ?? '',
     setTitle,
+    settleTitle,
+    nameTrip,
     note,
     setNote,
     link,

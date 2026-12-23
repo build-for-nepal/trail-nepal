@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState, type RefObject } from 'react';
 import {
   ArrowDown,
   ArrowLeft,
@@ -14,6 +14,7 @@ import {
   Trash2,
   TriangleAlert,
   Link2,
+  Sparkles,
 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -66,6 +67,7 @@ import { canAddRestDay } from './restDays';
 import { hasRoute, RouteMap } from './RouteMap';
 import { HUB_NAMES, segmentTitle } from './segmentLabels';
 import { defaultTitle } from './planSave';
+import { fullTitle } from './tripName';
 import {
   NameTripWindow,
   SaveFailedWindow,
@@ -235,6 +237,7 @@ export function ItineraryEditor({
     submitNote,
     removeActivityAt,
     removeDayActivityAt,
+    editActivityAt,
     clearNote,
     handleRemoveAddedRest,
     removeExtraDay,
@@ -270,10 +273,27 @@ export function ItineraryEditor({
     setAddingDay(false);
   };
 
+  // On narrow screens the sidebar sits above the content it controls, so a
+  // tap there has to bring the content into view or it seems to do nothing.
+  const mainRef = useRef<HTMLDivElement>(null);
+  const addDayRef = useRef<HTMLDivElement>(null);
+  const showOnNarrow = (target: RefObject<HTMLDivElement | null>) => {
+    if (window.matchMedia('(min-width: 1024px)').matches) return;
+    requestAnimationFrame(() =>
+      target.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+    );
+  };
+  const showMain = () => showOnNarrow(mainRef);
+  const openDay = (day: number) => {
+    selectDay(day);
+    showMain();
+  };
+
   const saveButton = (
     <Button
       variant="brand"
       size="md"
+      className="h-12"
       disabled={saveDisabled}
       aria-describedby="plan-save-status"
       onClick={() => void handleSave()}
@@ -341,8 +361,8 @@ export function ItineraryEditor({
   const isTrip = segment.kind === 'block';
   const trips = spans.filter((item) => item.segment.kind === 'block');
   const several = tripCount(doc) > 1;
-  const tripNames = trips.map((item) => segmentTitle(item.segment));
-  const heading = (!several && tripNames[0]) || plan.title || 'Your trip';
+  // The trips in the plan now, or the traveller's own name.
+  const heading = plan.ownTitle || fullTitle(doc);
   const request = options.request;
   const asked = request?.days;
   const meta = [
@@ -385,6 +405,7 @@ export function ItineraryEditor({
   const changeView = (next: string) => {
     setShowPacking(next === 'packing');
     setShowMap(next === 'map');
+    showMain();
   };
 
   const altitudeWarnings = warnings.filter((w) => w.type === 'rest');
@@ -420,7 +441,7 @@ export function ItineraryEditor({
 
   const header = (
     <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line-subtle bg-surface px-4 py-3 lg:px-6">
-      <div className="flex items-center gap-3.5">
+      <div className="flex min-w-0 items-center gap-3.5">
         <Button
           variant="neutral"
           size="icon"
@@ -430,8 +451,13 @@ export function ItineraryEditor({
         >
           <ArrowLeft />
         </Button>
-        <div>
-          <h1 className="font-fraunces text-h2 text-ink">{heading}</h1>
+        <div className="min-w-0">
+          <h1
+            title={heading}
+            className="line-clamp-2 font-fraunces text-h2 break-words text-ink"
+          >
+            {heading}
+          </h1>
           <p className="text-caption text-ink-muted">{meta}</p>
         </div>
       </div>
@@ -456,6 +482,15 @@ export function ItineraryEditor({
           {!persisted && ' · Draft not kept on this browser'}
         </p>
         {saveButton}
+        <Button
+          variant="neutral"
+          size="md"
+          className="h-12"
+          disabled={shareDisabled}
+          onClick={handleShare}
+        >
+          <Link2 /> Share
+        </Button>
       </div>
     </header>
   );
@@ -509,7 +544,7 @@ export function ItineraryEditor({
             selectedDay={current.day}
             warnedIds={warnedIds}
             showTripMoves={several}
-            onSelect={selectDay}
+            onSelect={openDay}
             canMoveTrip={(id, direction) => canMove(doc, id, direction)}
             blockedByTravel={(id, direction) =>
               blockedByTransfer(doc, id, direction)
@@ -519,7 +554,7 @@ export function ItineraryEditor({
           <Button
             variant="neutral"
             size="md"
-            className="w-full"
+            className="h-12 w-full"
             disabled={addingTrip}
             onClick={() => setTripList(true)}
           >
@@ -531,22 +566,25 @@ export function ItineraryEditor({
             className="w-full"
             disabled={!canAddDay(doc)}
             onClick={() => {
-              changeView('day');
+              // Not changeView: the choices are what has to come into view.
+              setShowPacking(false);
+              setShowMap(false);
               setAddingDay(true);
+              showOnNarrow(addDayRef);
             }}
           >
-            <CalendarPlus /> Add a day after day {addAfter}
+            <CalendarPlus /> Add a day: rest, free or your own
           </Button>
           <Button
-            variant="quiet"
+            variant="neutral"
             size="md"
-            className="w-full"
+            className="h-12 w-full border-action bg-tint text-tint-ink hover:bg-tint hover:text-tint-ink"
             onClick={() => {
               setSuggesting(true);
               setSidebarTab('peaku');
             }}
           >
-            Ask Peaku to suggest a trip
+            <Sparkles aria-hidden /> Ask Peaku to suggest a trip
           </Button>
           <p className="text-center text-caption text-ink-muted">
             {daysUsedLine(doc, asked, warnedIds.size)}
@@ -597,7 +635,7 @@ export function ItineraryEditor({
           type="button"
           aria-label={`Day ${entry.day}: ${dayName(entry)}`}
           aria-current={entry.day === current.day ? 'true' : undefined}
-          onClick={() => selectDay(entry.day)}
+          onClick={() => openDay(entry.day)}
           className={cn(
             'flex size-[34px] shrink-0 cursor-pointer items-center justify-center rounded-full border-2 text-[13px] font-semibold',
             entry.day === current.day
@@ -695,12 +733,14 @@ export function ItineraryEditor({
       )}
 
       {addingDay && canAddDay(doc) && (
-        <AddDayPanel
-          restAfter={addAfter}
-          freeAfter={span.lastDay}
-          onAdd={addDay}
-          onCancel={() => setAddingDay(false)}
-        />
+        <div ref={addDayRef} className="scroll-mt-[70px]">
+          <AddDayPanel
+            restAfter={addAfter}
+            freeAfter={span.lastDay}
+            onAdd={addDay}
+            onCancel={() => setAddingDay(false)}
+          />
+        </div>
       )}
       {!canAddDay(doc) && (
         <p className="text-caption text-ink-muted">
@@ -756,20 +796,6 @@ export function ItineraryEditor({
         </div>
       ) : null}
 
-      <section
-        aria-label="Share this trip"
-        className="border-t border-line-subtle pt-3"
-      >
-        <Button
-          variant="neutral"
-          size="md"
-          disabled={shareDisabled}
-          onClick={handleShare}
-        >
-          <Link2 /> Share link
-        </Button>
-      </section>
-
       <label className="block text-caption text-ink-muted">
         Trip name
         <Input
@@ -779,6 +805,7 @@ export function ItineraryEditor({
             dropUndo();
             plan.setTitle(event.target.value);
           }}
+          onBlur={plan.settleTitle}
           className="mt-1"
         />
       </label>
@@ -871,8 +898,9 @@ export function ItineraryEditor({
         </div>
 
         <div
+          ref={mainRef}
           className={cn(
-            'flex min-w-0 flex-col gap-3.5 bg-page px-4 py-5 lg:px-7',
+            'flex min-w-0 scroll-mt-[70px] flex-col gap-3.5 bg-page px-4 py-5 lg:px-7',
             view !== 'day' && 'xl:col-span-2',
           )}
         >
@@ -924,6 +952,8 @@ export function ItineraryEditor({
                   onRemoveActivity={removeActivityAt}
                   onRemoveDayActivity={removeDayActivityAt}
                   onRemoveNote={clearNote}
+                  onEditActivity={editActivityAt}
+                  onEditNote={submitNote}
                 />
               )}
             </>

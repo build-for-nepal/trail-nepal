@@ -24,6 +24,7 @@ import {
   segmentSpans,
   setNote,
   removeEntryActivity,
+  editActivity,
 } from './itinerary';
 import { removeTripAndRest, type RemovableDay } from './editorModel';
 import { canUndo, startUndoTimer, type TripRemoval } from './tripUndo';
@@ -39,13 +40,11 @@ import {
 import {
   DIVERGED_MESSAGE,
   MISSING_MESSAGE,
-  defaultTitle,
   type SaveMeta,
   type SaveProblemKind,
 } from './planSave';
 import { fetchTrekDays } from './api';
 import { addTrip } from './tripAdd';
-import { tripName } from './tripName';
 import { usePlanSave, type PlanMove } from './usePlanSave';
 import { useTrekDays } from './useTrekDays';
 import { planWarnings } from './warnings';
@@ -213,9 +212,7 @@ export function usePlanEditor({
   };
 
   const submitName = (input: string) => {
-    const name = tripName(input, defaultTitle(doc));
-    plan.setTitle(name);
-    void finishSave(name);
+    void finishSave(plan.nameTrip(input));
   };
 
   // Back from a sign-in that Share asked for: nothing was shared, so say what
@@ -438,6 +435,24 @@ export function usePlanEditor({
     );
   };
 
+  const editActivityAt = (
+    where: 'segment' | 'entry',
+    index: number,
+    text: string,
+  ) => {
+    if (!current) return;
+    change((value) =>
+      editActivity(
+        value,
+        current.segment.id,
+        current.offset,
+        where,
+        index,
+        text,
+      ),
+    );
+  };
+
   const clearNote = () => {
     if (!current) return;
     change((value) => setNote(value, current.segment.id, current.offset, ''));
@@ -530,6 +545,7 @@ export function usePlanEditor({
     submitNote,
     removeActivityAt,
     removeDayActivityAt,
+    editActivityAt,
     clearNote,
     handleRemoveAddedRest,
     removeExtraDay,
