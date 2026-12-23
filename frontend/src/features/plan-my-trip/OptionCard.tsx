@@ -390,7 +390,7 @@ export function CultureCard({
               key={trip.id}
               className="flex flex-wrap items-center gap-3 border-t border-line-subtle py-2.5 font-poppins text-sm"
             >
-              <span className="flex size-[30px] shrink-0 items-center justify-center rounded-full border-2 border-[#376bb6] font-semibold text-ink">
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-full border-2 border-action bg-surface text-[13px] font-semibold text-[#333]">
                 {index + 1}
               </span>
               <strong className="text-ink">

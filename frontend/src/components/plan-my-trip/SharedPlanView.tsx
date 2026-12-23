@@ -151,7 +151,7 @@ function PlanBody({ doc }: { doc: ItineraryDoc }) {
                 key={day}
                 className="flex gap-3.5 border-t border-line-subtle py-3"
               >
-                <span className="flex size-[30px] flex-none items-center justify-center rounded-full border-2 border-[#376bb6] text-[13px] font-semibold text-ink">
+                <span className="flex size-8 flex-none items-center justify-center rounded-full border-2 border-action bg-surface text-[13px] font-semibold text-[#333]">
                   <span className="sr-only">Day </span>
                   {day}
                 </span>

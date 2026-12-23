@@ -372,7 +372,7 @@ export function ShareWindow({
             >
               Stop sharing
             </Button>
-            <Button asChild variant="neutral" size="md">
+            <Button asChild variant="neutral" size="md" className="h-12">
               <a href={share.url} target="_blank" rel="noopener noreferrer">
                 Preview shared view
               </a>
