@@ -7,9 +7,13 @@ import { cn } from '@/lib/utils';
 import { SMALL_OUTLINE_BUTTON } from './buttonStyles';
 import type { DetailedDayEntry } from './itinerary';
 import { segmentTitle } from './segmentLabels';
-import type { Segment } from './types';
-
-type Span = { segment: Segment; firstDay: number; lastDay: number };
+import {
+  dayRangeText,
+  openTripId,
+  sidebarItems,
+  type Span,
+  type SpareCard,
+} from './tripCards';
 
 /** The day's name in the list and on the day itself. */
 export function dayName(entry: DetailedDayEntry): string {
@@ -20,8 +24,7 @@ export function dayName(entry: DetailedDayEntry): string {
 }
 
 /** The line behind the circles: 15px in from a circle's left edge. */
-const LINE =
-  'pointer-events-none absolute left-[26px] z-[1] w-0.5 bg-action';
+const LINE = 'pointer-events-none absolute left-[26px] z-[1] w-0.5 bg-action';
 
 /** Only what the data holds: who added the day, time, altitude listed. */
 function subLine(entry: DetailedDayEntry): string {
@@ -56,7 +59,9 @@ function DayRow({
     <li className="relative">
       {/* Half a row each way, so rows of any height join up. */}
       {!first && <span aria-hidden className={cn(LINE, 'top-0 h-1/2')} />}
-      {!last && <span aria-hidden className={cn(LINE, 'top-1/2 -bottom-0.5')} />}
+      {!last && (
+        <span aria-hidden className={cn(LINE, 'top-1/2 -bottom-0.5')} />
+      )}
       <button
         type="button"
         onClick={onSelect}
@@ -105,8 +110,8 @@ function DayRow({
 }
 
 /**
- * One row per day. A plan with several trips also gets a heading per trip, with
- * the buttons that move that whole trip. Presentation only.
+ * One row per day. A plan with several trips gets a card per trip instead, with
+ * only the selected trip's days open. Presentation only.
  */
 export function DayList({
   spans,
@@ -115,6 +120,8 @@ export function DayList({
   warnedIds,
   showTripMoves,
   onSelect,
+  onOpenTrip,
+  spare,
   canMoveTrip,
   blockedByTravel,
   onMoveTrip,
@@ -127,67 +134,119 @@ export function DayList({
   /** Only a plan with several trips can reorder them. */
   showTripMoves: boolean;
   onSelect: (day: number) => void;
+  /** Selects a closed card's first day, without leaving the list. */
+  onOpenTrip: (day: number) => void;
+  /** The dashed card after the last trip. */
+  spare: SpareCard | null;
   canMoveTrip: (segmentId: string, direction: -1 | 1) => boolean;
   /** True when a move is refused only because a travel day is in the way. */
   blockedByTravel: (segmentId: string, direction: -1 | 1) => boolean;
   onMoveTrip: (segmentId: string, direction: -1 | 1) => void;
 }) {
+  /** Day rows joined by the line, from the first circle to the last. */
+  const rows = (group: Span[]) => {
+    const from = group[0]!.firstDay;
+    const to = group.at(-1)!.lastDay;
+    return group.flatMap(({ segment, firstDay, lastDay }) =>
+      entries.slice(firstDay - 1, lastDay).map((entry) => (
+        <DayRow
+          key={entry.day}
+          entry={entry}
+          selected={selectedDay === entry.day}
+          // The warning sits on the trip's last day.
+          warn={warnedIds.has(segment.id) && entry.day === lastDay}
+          first={entry.day === from}
+          last={entry.day === to}
+          onSelect={() => onSelect(entry.day)}
+        />
+      )),
+    );
+  };
+
+  if (!showTripMoves) {
+    return <ol className="flex flex-col gap-0.5">{rows(spans)}</ol>;
+  }
+
+  const items = sidebarItems(spans);
+  const openId = openTripId(items, selectedDay);
   return (
-    <ol className="flex flex-col gap-0.5">
-      {spans.map(({ segment, firstDay, lastDay }) => (
-        <li key={segment.id}>
-          {showTripMoves && segment.kind === 'block' && (
-            // Set in past the line, which carries on to the next circle.
-            <div className="relative pt-2 pr-2.5 pb-1 pl-[55px]">
-              {firstDay > 1 && (
-                <span aria-hidden className={cn(LINE, 'inset-y-0')} />
+    <div className="flex flex-col gap-2">
+      {items.map((item) => {
+        if (item.type === 'row') {
+          return <ol key={item.span.segment.id}>{rows([item.span])}</ol>;
+        }
+        const { segment, firstDay, lastDay } = item.trip;
+        const open = segment.id === openId;
+        const name = segmentTitle(segment);
+        const range = dayRangeText(firstDay, lastDay);
+        return (
+          <div
+            key={segment.id}
+            className={cn(
+              'rounded-[12px] border',
+              open ? 'border-action bg-tint' : 'border-[#d1d5db] bg-surface',
+            )}
+          >
+            <button
+              type="button"
+              aria-label={`${name}, ${range}`}
+              aria-expanded={open}
+              onClick={open ? undefined : () => onOpenTrip(firstDay)}
+              className={cn(
+                'block w-full rounded-[12px] p-3 text-left',
+                !open && 'cursor-pointer hover:bg-[#eef0f4]',
               )}
-              <h3 className="font-fraunces text-body font-semibold text-ink">
-                {segmentTitle(segment)}
-              </h3>
-              <div className="mt-1 flex flex-wrap gap-2">
-                {(
-                  [
-                    [-1, 'Move earlier', ArrowUp],
-                    [1, 'Move later', ArrowDown],
-                  ] as const
-                ).map(([direction, label, Icon]) => (
-                  <Button
-                    key={direction}
-                    variant="neutral"
-                    size="sm"
-                    className={SMALL_OUTLINE_BUTTON}
-                    disabled={!canMoveTrip(segment.id, direction)}
-                    onClick={() => onMoveTrip(segment.id, direction)}
-                  >
-                    <Icon aria-hidden /> {label}
-                  </Button>
-                ))}
+            >
+              <span className="block font-fraunces text-[14px] font-semibold break-words text-[#1a1a1a]">
+                {name}
+              </span>
+              <span className="block text-[12px] text-[#5f6672]">{range}</span>
+            </button>
+            {open && (
+              <div className="px-3 pb-3">
+                <ol className="flex flex-col gap-0.5">{rows(item.spans)}</ol>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {(
+                    [
+                      [-1, 'Move earlier', ArrowUp],
+                      [1, 'Move later', ArrowDown],
+                    ] as const
+                  ).map(([direction, label, Icon]) => (
+                    <Button
+                      key={direction}
+                      variant="neutral"
+                      size="sm"
+                      className={SMALL_OUTLINE_BUTTON}
+                      disabled={!canMoveTrip(segment.id, direction)}
+                      onClick={() => onMoveTrip(segment.id, direction)}
+                    >
+                      <Icon aria-hidden /> {label}
+                    </Button>
+                  ))}
+                </div>
+                {(blockedByTravel(segment.id, -1) ||
+                  blockedByTravel(segment.id, 1)) && (
+                  <p className="mt-1 text-caption text-ink-muted">
+                    Travel days link trips, so this trip can&apos;t swap past
+                    one.
+                  </p>
+                )}
               </div>
-              {(blockedByTravel(segment.id, -1) ||
-                blockedByTravel(segment.id, 1)) && (
-                <p className="mt-1 text-caption text-ink-muted">
-                  Travel days link trips, so this trip can&apos;t swap past one.
-                </p>
-              )}
-            </div>
+            )}
+          </div>
+        );
+      })}
+      {spare && (
+        <div className="rounded-[12px] border border-dashed border-[#b8bfcc] bg-[#fafbfc] p-3">
+          <p className="text-[14px] font-semibold text-[#5f6672]">
+            {spare.title}
+          </p>
+          <p className="text-[12px] text-[#5f6672]">{spare.subtitle}</p>
+          {spare.note && (
+            <p className="mt-1 text-[12px] text-[#5f6672]">{spare.note}</p>
           )}
-          <ol className="flex flex-col gap-0.5">
-            {entries.slice(firstDay - 1, lastDay).map((entry) => (
-              <DayRow
-                key={entry.day}
-                entry={entry}
-                selected={selectedDay === entry.day}
-                // The warning sits on the trip's last day.
-                warn={warnedIds.has(segment.id) && entry.day === lastDay}
-                first={entry.day === 1}
-                last={entry.day === entries.length}
-                onSelect={() => onSelect(entry.day)}
-              />
-            ))}
-          </ol>
-        </li>
-      ))}
-    </ol>
+        </div>
+      )}
+    </div>
   );
 }

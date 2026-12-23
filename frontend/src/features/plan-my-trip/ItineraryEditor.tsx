@@ -34,6 +34,7 @@ import {
   TYPE_LABELS,
 } from './tripAdd';
 import { TripStrip } from './TripStrip';
+import { spareCard } from './tripCards';
 import {
   MAX_ACTIVITIES_PER_SEGMENT,
   MAX_DAY_NOTE_LENGTH,
@@ -553,6 +554,8 @@ export function ItineraryEditor({
             warnedIds={warnedIds}
             showTripMoves={several}
             onSelect={openDay}
+            onOpenTrip={selectDay}
+            spare={spareCard(doc, asked)}
             canMoveTrip={(id, direction) => canMove(doc, id, direction)}
             blockedByTravel={(id, direction) =>
               blockedByTransfer(doc, id, direction)
