@@ -1,0 +1,3407 @@
+[
+    {
+        "id": 1,
+        "original_number": 1,
+        "category": "Everest Base Camp (EBC)",
+        "category_type": "trek",
+        "question": "Which famous, highest mountain in the world is this trek all about?",
+        "options": {
+            "A": "Mount Fuji",
+            "B": "Mount Everest",
+            "C": "Mount Kilimanjaro",
+            "D": "K2"
+        },
+        "correct_answer": "B",
+        "explanation": "Mount Everest is the tallest peak on Earth, standing at 8,848 meters (29,031 feet) high!"
+    },
+    {
+        "id": 2,
+        "original_number": 2,
+        "category": "Everest Base Camp (EBC)",
+        "category_type": "trek",
+        "question": "What color is the Dudh Koshi River that flows along the trail?",
+        "options": {
+            "A": "Bright Pink",
+            "B": "Milky White / Turquoise",
+            "C": "Coal Black",
+            "D": "Neon Green"
+        },
+        "correct_answer": "B",
+        "explanation": "Its name literally means \"Milk River\" because the rushing mountain ice water looks like white foam."
+    },
+    {
+        "id": 3,
+        "original_number": 3,
+        "category": "Everest Base Camp (EBC)",
+        "category_type": "trek",
+        "question": "What is the name of the famous rock viewpoint near Base Camp where people go to see Everest up close?",
+        "options": {
+            "A": "Sunset Hill",
+            "B": "Kala Patthar",
+            "C": "Big Rock",
+            "D": "Cloud Peak"
+        },
+        "correct_answer": "B",
+        "explanation": "Even though it's called Kala Patthar (\"Black Rock\"), it gives you the best close-up postcard photo of Everest!"
+    },
+    {
+        "id": 4,
+        "original_number": 4,
+        "category": "Everest Base Camp (EBC)",
+        "category_type": "trek",
+        "question": "Where do trekkers sleep and eat every night during the trek?",
+        "options": {
+            "A": "High-rise hotels",
+            "B": "Caves",
+            "C": "Cozy mountain teahouses (lodges)",
+            "D": "Tents on the grass"
+        },
+        "correct_answer": "C",
+        "explanation": "Teahouses are small, family-run wooden lodges where you get hot soup, warm tea, and a cozy bed."
+    },
+    {
+        "id": 5,
+        "original_number": 5,
+        "category": "Everest Base Camp (EBC)",
+        "category_type": "trek",
+        "question": "How do most people start their trek to Everest Base Camp?",
+        "options": {
+            "A": "By taking a bullet train",
+            "B": "Flying into Lukla’s tiny mountain airport",
+            "C": "Riding a big cruise ship",
+            "D": "Taking a city bus"
+        },
+        "correct_answer": "B",
+        "explanation": "Lukla has one of the shortest, most exciting airstrips in the world built right on the side of a cliff!"
+    },
+    {
+        "id": 6,
+        "original_number": 6,
+        "category": "Everest Base Camp (EBC)",
+        "category_type": "trek",
+        "question": "How is food and heavy gear carried up the mountain where there are no roads?",
+        "options": {
+            "A": "On golf carts",
+            "B": "By friendly hairy yaks and porters",
+            "C": "In pickup trucks",
+            "D": "By drones"
+        },
+        "correct_answer": "B",
+        "explanation": "Yaks are giant woolly mountain cows built to handle the cold and carry supplies uphill."
+    },
+    {
+        "id": 7,
+        "original_number": 7,
+        "category": "Everest Base Camp (EBC)",
+        "category_type": "trek",
+        "question": "What is Namche Bazaar famous for being?",
+        "options": {
+            "A": "A big theme park",
+            "B": "A colorful mountain town full of bakeries, cafes, and shops",
+            "C": "An underwater city",
+            "D": "A quiet desert spot"
+        },
+        "correct_answer": "B",
+        "explanation": "It's built in the shape of a bowl and is the highest shopping hub on the trail!"
+    },
+    {
+        "id": 8,
+        "original_number": 8,
+        "category": "Everest Base Camp (EBC)",
+        "category_type": "trek",
+        "question": "How long does it usually take to hike to Everest Base Camp and back?",
+        "options": {
+            "A": "2 hours",
+            "B": "Around 12 to 14 days",
+            "C": "6 months",
+            "D": "3 years"
+        },
+        "correct_answer": "B",
+        "explanation": "The trip is broken down into small, daily walks so your body gets used to the thin mountain air. 🎒 Packing"
+    },
+    {
+        "id": 9,
+        "original_number": 9,
+        "category": "Everest Base Camp (EBC)",
+        "category_type": "trek",
+        "question": "Why do you need a super warm down jacket for this trek?",
+        "options": {
+            "A": "Because it gets very cold and freezing at night",
+            "B": "To look like a giant marshmallow",
+            "C": "To keep off bug bites",
+            "D": "To swim in cold rivers"
+        },
+        "correct_answer": "A",
+        "explanation": "Up high, temperatures drop way below zero as soon as the sun goes down!"
+    },
+    {
+        "id": 10,
+        "original_number": 10,
+        "category": "Everest Base Camp (EBC)",
+        "category_type": "trek",
+        "question": "What is the best footwear for this trip?",
+        "options": {
+            "A": "Flip-flops",
+            "B": "High heels",
+            "C": "Comfy, broken-in hiking boots",
+            "D": "Rain boots"
+        },
+        "correct_answer": "C",
+        "explanation": "Good boots hold your ankles steady on rocky dirt paths so you don't slip."
+    },
+    {
+        "id": 11,
+        "original_number": 11,
+        "category": "Everest Base Camp (EBC)",
+        "category_type": "trek",
+        "question": "Why should you always wear sunglasses on snowy trail days?",
+        "options": {
+            "A": "To look like a movie star",
+            "B": "Bright sunlight bouncing off white snow can hurt your eyes",
+            "C": "To hide when you are tired",
+            "D": "So you can see in the dark"
+        },
+        "correct_answer": "B",
+        "explanation": "Mountain snow acts like a giant mirror reflecting strong sunlight right at your eyes."
+    },
+    {
+        "id": 12,
+        "original_number": 12,
+        "category": "Everest Base Camp (EBC)",
+        "category_type": "trek",
+        "question": "Why do hikers bring wooden or aluminum trekking poles?",
+        "options": {
+            "A": "To scare away birds",
+            "B": "To take weight off their knees while walking downhill",
+            "C": "To measure trail length",
+            "D": "To catch fish"
+        },
+        "correct_answer": "B",
+        "explanation": "Using two poles feels like having four legs on steep trails! 🚨 Safety"
+    },
+    {
+        "id": 13,
+        "original_number": 13,
+        "category": "Everest Base Camp (EBC)",
+        "category_type": "trek",
+        "question": "What is the golden rule when hiking up high mountains?",
+        "options": {
+            "A": "Run as fast as you can",
+            "B": "Walk slowly, drink lots of water, and rest",
+            "C": "Skip meals to stay light",
+            "D": "Never stop walking"
+        },
+        "correct_answer": "B",
+        "explanation": "Going \"Slowly, Slowly\" (or Bistari in Nepali) gives your lungs time to adjust to less oxygen."
+    },
+    {
+        "id": 14,
+        "original_number": 14,
+        "category": "Everest Base Camp (EBC)",
+        "category_type": "trek",
+        "question": "What should you do when you meet a yak carrying heavy bags on a narrow trail?",
+        "options": {
+            "A": "Try to give it a big hug",
+            "B": "Step to the safe hillside (wall side) of the trail and wait",
+            "C": "Stand next to the cliff edge",
+            "D": "Blow a whistle at it"
+        },
+        "correct_answer": "B",
+        "explanation": "Yaks are friendly, but their side bags are wide and could accidentally push you if you stand on the cliff side!"
+    },
+    {
+        "id": 15,
+        "original_number": 15,
+        "category": "Everest Base Camp (EBC)",
+        "category_type": "trek",
+        "question": "Why should you drink purified or boiled water on the trail?",
+        "options": {
+            "A": "Cold water turns into ice in your tummy",
+            "B": "To keep your stomach happy and healthy",
+            "C": "Unboiled water makes you sleep forever",
+            "D": "Streams are made of soda"
+        },
+        "correct_answer": "B",
+        "explanation": "Purification drops or clean boiled water protect you from getting an upset stomach while away from home."
+    },
+    {
+        "id": 16,
+        "original_number": 16,
+        "category": "Everest Base Camp (EBC)",
+        "category_type": "trek",
+        "question": "Why do hikers wear a clip-on headlamp early in the morning?",
+        "options": {
+            "A": "To see wild monsters",
+            "B": "To see the path clearly before sunrise",
+            "C": "So airplanes can spot them",
+            "D": "To keep their ears warm"
+        },
+        "correct_answer": "B",
+        "explanation": "Starting a walk before dawn lets you reach the best mountain viewpoints just as the morning sun turns the peaks golden! 🎨 Area & Culture"
+    },
+    {
+        "id": 17,
+        "original_number": 17,
+        "category": "Everest Base Camp (EBC)",
+        "category_type": "trek",
+        "question": "Which local mountain people are world-famous for being incredible climbers and guides?",
+        "options": {
+            "A": "Cowboys",
+            "B": "Sherpa people",
+            "C": "Sailors",
+            "D": "Vikings"
+        },
+        "correct_answer": "B",
+        "explanation": "Sherpas have lived in these high mountains for generations and are known for their strength and warm kindness."
+    },
+    {
+        "id": 18,
+        "original_number": 18,
+        "category": "Everest Base Camp (EBC)",
+        "category_type": "trek",
+        "question": "What friendly local words do people use to say \"Hello!\" in Nepal?",
+        "options": {
+            "A": "Aloha",
+            "B": "Namaste",
+            "C": "Ciao",
+            "D": "Hola"
+        },
+        "correct_answer": "B",
+        "explanation": "Namaste is said with hands pressed together near your heart and means \"I greet the good spirit in you.\""
+    },
+    {
+        "id": 19,
+        "original_number": 19,
+        "category": "Everest Base Camp (EBC)",
+        "category_type": "trek",
+        "question": "What are the colorful flags you see fluttering everywhere on bridges and hills?",
+        "options": {
+            "A": "Team flags",
+            "B": "Buddhist Prayer Flags",
+            "C": "Beach towels",
+            "D": "Party decorations"
+        },
+        "correct_answer": "B",
+        "explanation": "People believe the wind carries the good wishes and peace printed on the flags to everyone around the world."
+    },
+    {
+        "id": 20,
+        "original_number": 20,
+        "category": "Everest Base Camp (EBC)",
+        "category_type": "trek",
+        "question": "Which side should you walk on when passing sacred prayer walls on the trail?",
+        "options": {
+            "A": "Pass on the left side (walk clockwise)",
+            "B": "Walk on the right side only",
+            "C": "Jump over them",
+            "D": "Crawl past them"
+        },
+        "correct_answer": "A",
+        "explanation": "Walking clockwise past holy monuments is a traditional way of showing respect in local culture."
+    },
+    {
+        "id": 21,
+        "original_number": 1,
+        "category": "Annapurna Base Camp (ABC)",
+        "category_type": "trek",
+        "question": "Which famous mountain peak looks like a giant fish tail?",
+        "options": {
+            "A": "Mount Everest",
+            "B": "Machapuchare (Fishtail Mountain)",
+            "C": "Mount Fuji",
+            "D": "Matterhorn"
+        },
+        "correct_answer": "B",
+        "explanation": "Machapuchare is a holy mountain in Nepal, so climbing all the way to its sharp top is strictly forbidden!"
+    },
+    {
+        "id": 22,
+        "original_number": 2,
+        "category": "Annapurna Base Camp (ABC)",
+        "category_type": "trek",
+        "question": "Which big, beautiful lake city is the gateway to the Annapurna region?",
+        "options": {
+            "A": "Kathmandu",
+            "B": "Pokhara",
+            "C": "London",
+            "D": "New York"
+        },
+        "correct_answer": "B",
+        "explanation": "Pokhara is famous for its peaceful lake where you can go boating while looking at snowy mountain reflections."
+    },
+    {
+        "id": 23,
+        "original_number": 3,
+        "category": "Annapurna Base Camp (ABC)",
+        "category_type": "trek",
+        "question": "What natural treat awaits hikers at the stop called Jhinu Danda?",
+        "options": {
+            "A": "Free ice cream",
+            "B": "Warm, soothing natural hot spring pools by the river",
+            "C": "A huge theme park",
+            "D": "A chocolate fountain"
+        },
+        "correct_answer": "B",
+        "explanation": "The hot springs sit right next to a rushing cold river, making it the best place to relax tired legs!"
+    },
+    {
+        "id": 24,
+        "original_number": 4,
+        "category": "Annapurna Base Camp (ABC)",
+        "category_type": "trek",
+        "question": "What shape is the mountain area surrounding Annapurna Base Camp?",
+        "options": {
+            "A": "A square box",
+            "B": "A giant giant bowl (amphitheater) surrounded by snowy peaks",
+            "C": "A long flat beach",
+            "D": "A round circle of trees"
+        },
+        "correct_answer": "B",
+        "explanation": "Standing inside ABC feels like being in the middle of a giant bowl made entirely of huge, white mountains!"
+    },
+    {
+        "id": 25,
+        "original_number": 5,
+        "category": "Annapurna Base Camp (ABC)",
+        "category_type": "trek",
+        "question": "What is the ABC trail most famous for having lots of?",
+        "options": {
+            "A": "Escalators",
+            "B": "Stone steps built into the hillsides",
+            "C": "Wooden slides",
+            "D": "Sandy tracks"
+        },
+        "correct_answer": "B",
+        "explanation": "Locals built thousands of neat stone staircases to connect hill villages long before roads existed!"
+    },
+    {
+        "id": 26,
+        "original_number": 6,
+        "category": "Annapurna Base Camp (ABC)",
+        "category_type": "trek",
+        "question": "What do you walk past during the lower, green parts of the trail?",
+        "options": {
+            "A": "Cactus plants",
+            "B": "Pretty green rice fields and bamboo forests",
+            "C": "Pineapples",
+            "D": "Ocean beaches"
+        },
+        "correct_answer": "B",
+        "explanation": "The trail starts in warm, lush green valleys full of birds and waterfalls before reaching the snow."
+    },
+    {
+        "id": 27,
+        "original_number": 7,
+        "category": "Annapurna Base Camp (ABC)",
+        "category_type": "trek",
+        "question": "What is the name of the base camp stop you pass right before arriving at ABC?",
+        "options": {
+            "A": "Everest Stop",
+            "B": "Machapuchare Base Camp (MBC)",
+            "C": "Lake Rest",
+            "D": "City Gate"
+        },
+        "correct_answer": "B",
+        "explanation": "MBC sits at 3,700 meters and is the last cozy teahouse stop before the final push to ABC."
+    },
+    {
+        "id": 28,
+        "original_number": 8,
+        "category": "Annapurna Base Camp (ABC)",
+        "category_type": "trek",
+        "question": "Is Annapurna Base Camp higher or lower than Everest Base Camp?",
+        "options": {
+            "A": "Higher",
+            "B": "Lower (ABC is at 4,130m while EBC is at 5,364m)",
+            "C": "Exactly the same",
+            "D": "At sea level"
+        },
+        "correct_answer": "B",
+        "explanation": "Because it is lower down, ABC is often considered a bit easier on your breathing than EBC! 🎒 Packing"
+    },
+    {
+        "id": 29,
+        "original_number": 9,
+        "category": "Annapurna Base Camp (ABC)",
+        "category_type": "trek",
+        "question": "Why is a light rain jacket useful on the Annapurna trek?",
+        "options": {
+            "A": "Afternoon rain showers can happen in the green valleys",
+            "B": "To keep you warm while sleeping",
+            "C": "To slide down snow hills",
+            "D": "To carry your lunch"
+        },
+        "correct_answer": "A",
+        "explanation": "The valley collects rain, keeping the forests super green and full of pretty flowers."
+    },
+    {
+        "id": 30,
+        "original_number": 10,
+        "category": "Annapurna Base Camp (ABC)",
+        "category_type": "trek",
+        "question": "What is a great item to pack for drying off after tea house showers?",
+        "options": {
+            "A": "A big heavy bath towel",
+            "B": "A lightweight, fast-drying towel",
+            "C": "Paper napkins",
+            "D": "A wool sweater"
+        },
+        "correct_answer": "B",
+        "explanation": "Fast-drying towels fold up small and dry super fast in mountain air."
+    },
+    {
+        "id": 31,
+        "original_number": 11,
+        "category": "Annapurna Base Camp (ABC)",
+        "category_type": "trek",
+        "question": "Why pack a reusable water bottle instead of buying plastic bottles?",
+        "options": {
+            "A": "Plastic bottles melt in the sun",
+            "B": "To keep the plastic trash off the pretty mountain paths",
+            "C": "Plastic bottles are too light",
+            "D": "It's illegal to carry plastic"
+        },
+        "correct_answer": "B",
+        "explanation": "Refilling your own bottle at clean water stations keeps the trails clean and green!"
+    },
+    {
+        "id": 32,
+        "original_number": 12,
+        "category": "Annapurna Base Camp (ABC)",
+        "category_type": "trek",
+        "question": "What shoe item helps keep your feet cozy inside teahouses after a long walk?",
+        "options": {
+            "A": "Heavy snow boots",
+            "B": "Comfy slip-on shoes or sandals",
+            "C": "Ice skates",
+            "D": "Rollerblades"
+        },
+        "correct_answer": "B",
+        "explanation": "Taking off your hiking boots lets your feet rest, air out, and stay happy! 🚨 Safety"
+    },
+    {
+        "id": 33,
+        "original_number": 13,
+        "category": "Annapurna Base Camp (ABC)",
+        "category_type": "trek",
+        "question": "What should you do if you get a mild headache while walking up higher?",
+        "options": {
+            "A": "Hike twice as fast",
+            "B": "Slow down, drink water, tell your guide, and take a rest",
+            "C": "Ignore it completely",
+            "D": "Stop eating food"
+        },
+        "correct_answer": "B",
+        "explanation": "A headache is your body’s friendly way of saying, \"Hey, let's take a quick breather!\""
+    },
+    {
+        "id": 34,
+        "original_number": 14,
+        "category": "Annapurna Base Camp (ABC)",
+        "category_type": "trek",
+        "question": "Why is it important to stick to the main paths?",
+        "options": {
+            "A": "Secret paths have monsters",
+            "B": "Mountain slopes can be steep and loose off the main path",
+            "C": "Main paths are made of carpet",
+            "D": "To avoid paying fees"
+        },
+        "correct_answer": "B",
+        "explanation": "Local villagers built and maintain the safest, sturdiest paths over hundreds of years."
+    },
+    {
+        "id": 35,
+        "original_number": 15,
+        "category": "Annapurna Base Camp (ABC)",
+        "category_type": "trek",
+        "question": "Why do hikers start walking super early to reach Annapurna Base Camp?",
+        "options": {
+            "A": "The camp closes at noon",
+            "B": "Morning skies are clear and give the best mountain views before clouds roll in",
+            "C": "To beat the city traffic",
+            "D": "To sleep on the snow"
+        },
+        "correct_answer": "B",
+        "explanation": "Early morning light turns white snow peaks into brilliant pink and gold!"
+    },
+    {
+        "id": 36,
+        "original_number": 16,
+        "category": "Annapurna Base Camp (ABC)",
+        "category_type": "trek",
+        "question": "What is the best way to keep your energy up while walking?",
+        "options": {
+            "A": "Eating only candy bars",
+            "B": "Eating warm, fresh meals like rice, veggies, and soup",
+            "C": "Drinking plain soda",
+            "D": "Eating nothing until night"
+        },
+        "correct_answer": "B",
+        "explanation": "A hot plate of local rice and soup ( Dal Bhat ) gives you long-lasting mountain energy! 🎨 Area & Culture"
+    },
+    {
+        "id": 37,
+        "original_number": 17,
+        "category": "Annapurna Base Camp (ABC)",
+        "category_type": "trek",
+        "question": "Which local hill people live in the traditional stone villages along the ABC trail?",
+        "options": {
+            "A": "Gurung and Magar communities",
+            "B": "Beach fishermen",
+            "C": "City traders",
+            "D": "Desert nomads"
+        },
+        "correct_answer": "A",
+        "explanation": "Gurung people are famous for their rich traditions, cozy village hospitality, and beautiful stone houses."
+    },
+    {
+        "id": 38,
+        "original_number": 18,
+        "category": "Annapurna Base Camp (ABC)",
+        "category_type": "trek",
+        "question": "What famous Gurung village on the trail has a museum showcasing local culture?",
+        "options": {
+            "A": "Lukla",
+            "B": "Ghandruk",
+            "C": "Namche",
+            "D": "Pokhara"
+        },
+        "correct_answer": "B",
+        "explanation": "Ghandruk is perched on a hilltop and offers views of Annapurna South right from village stone courtyards!"
+    },
+    {
+        "id": 39,
+        "original_number": 19,
+        "category": "Annapurna Base Camp (ABC)",
+        "category_type": "trek",
+        "question": "What is the name of the popular, refillable Nepali meal made of rice and lentil soup?",
+        "options": {
+            "A": "Pizza",
+            "B": "Dal Bhat",
+            "C": "Spaghetti",
+            "D": "Hamburger"
+        },
+        "correct_answer": "B",
+        "explanation": "There's a fun local saying: \"Dal Bhat Power, 24 Hour!\" because teahouses offer free refills until you're full!"
+    },
+    {
+        "id": 40,
+        "original_number": 20,
+        "category": "Annapurna Base Camp (ABC)",
+        "category_type": "trek",
+        "question": "What colorful plants bloom across the hillsides during spring (March–April)?",
+        "options": {
+            "A": "Tulips",
+            "B": "Bright red Rhododendron flowers (Nepal's national flower)",
+            "C": "Sunflowers",
+            "D": "Roses"
+        },
+        "correct_answer": "B",
+        "explanation": "Whole mountain hillsides turn into bright red, pink, and white blooming forests in spring!"
+    },
+    {
+        "id": 41,
+        "original_number": 1,
+        "category": "Langtang Valley",
+        "category_type": "trek",
+        "question": "What is Langtang Valley’s famous nickname?",
+        "options": {
+            "A": "Valley of Sunflowers",
+            "B": "Valley of Glaciers",
+            "C": "Valley of Sand",
+            "D": "Valley of Cities"
+        },
+        "correct_answer": "B",
+        "explanation": "The valley gets its nickname from giant frozen rivers of ice hanging off surrounding peaks."
+    },
+    {
+        "id": 42,
+        "original_number": 2,
+        "category": "Langtang Valley",
+        "category_type": "trek",
+        "question": "Which major city is Langtang Valley very close to?",
+        "options": {
+            "A": "Kathmandu (the capital city)",
+            "B": "Tokyo",
+            "C": "Sydney",
+            "D": "Paris"
+        },
+        "correct_answer": "A",
+        "explanation": "Because it is close to Kathmandu, you can reach the start of the trail with a single day's drive!"
+    },
+    {
+        "id": 43,
+        "original_number": 3,
+        "category": "Langtang Valley",
+        "category_type": "trek",
+        "question": "What is the highest mountain looking over the valley?",
+        "options": {
+            "A": "Mount Fuji",
+            "B": "Langtang Lirung",
+            "C": "Kilimanjaro",
+            "D": "Everest"
+        },
+        "correct_answer": "B",
+        "explanation": "Langtang Lirung towers high over the valley like a giant white wall."
+    },
+    {
+        "id": 44,
+        "original_number": 4,
+        "category": "Langtang Valley",
+        "category_type": "trek",
+        "question": "What high viewpoint village sits near the top end of the valley?",
+        "options": {
+            "A": "Pokhara",
+            "B": "Kyanjin Gompa",
+            "C": "Lukla",
+            "D": "Namche"
+        },
+        "correct_answer": "B",
+        "explanation": "Kyanjin Gompa is a peaceful village surrounded by snowy peaks, yak pastures, and a small monastery."
+    },
+    {
+        "id": 45,
+        "original_number": 5,
+        "category": "Langtang Valley",
+        "category_type": "trek",
+        "question": "Where does the Langtang Valley trek begin?",
+        "options": {
+            "A": "On a boat",
+            "B": "In a mountain town called Syabrubesi",
+            "C": "At a beach",
+            "D": "On an airplane runway"
+        },
+        "correct_answer": "B",
+        "explanation": "You reach Syabrubesi after a scenic drive winding past rivers and mountain hills from Kathmandu."
+    },
+    {
+        "id": 46,
+        "original_number": 6,
+        "category": "Langtang Valley",
+        "category_type": "trek",
+        "question": "What special tasty treat can you buy in the village of Kyanjin Gompa?",
+        "options": {
+            "A": "Fresh sea fish",
+            "B": "Yummy Yak Cheese from a local factory",
+            "C": "Pineapple pie",
+            "D": "Ice pops"
+        },
+        "correct_answer": "B",
+        "explanation": "A Swiss helper showed locals how to make yak cheese decades ago, and it's fresh and delicious!"
+    },
+    {
+        "id": 47,
+        "original_number": 7,
+        "category": "Langtang Valley",
+        "category_type": "trek",
+        "question": "How do you cross the rushing mountain rivers in Langtang?",
+        "options": {
+            "A": "In small canoes",
+            "B": "By walking across long hanging suspension bridges",
+            "C": "By jumping on rocks",
+            "D": "Cable cars"
+        },
+        "correct_answer": "B",
+        "explanation": "High hanging bridges are draped in colorful flags and sway gently as you cross high above the water!"
+    },
+    {
+        "id": 48,
+        "original_number": 8,
+        "category": "Langtang Valley",
+        "category_type": "trek",
+        "question": "Why do many people choose the Langtang trek?",
+        "options": {
+            "A": "It is inside a mall",
+            "B": "It is quiet, peaceful, less crowded, and takes under 10 days",
+            "C": "It is completely flat",
+            "D": "You ride a train the whole way"
+        },
+        "correct_answer": "B",
+        "explanation": "Langtang gives you a real Himalayan experience without the big crowds seen on other main routes. 🎒 Packing"
+    },
+    {
+        "id": 49,
+        "original_number": 9,
+        "category": "Langtang Valley",
+        "category_type": "trek",
+        "question": "Why is a warm knit hat or beanie good to bring?",
+        "options": {
+            "A": "It keeps your ears cozy during chilly morning walks",
+            "B": "To hold your hair back in photos",
+            "C": "To carry snacks inside",
+            "D": "To wear under water"
+        },
+        "correct_answer": "A",
+        "explanation": "You lose a lot of body heat from your head, so a warm hat keeps you cozy!"
+    },
+    {
+        "id": 50,
+        "original_number": 10,
+        "category": "Langtang Valley",
+        "category_type": "trek",
+        "question": "Why should you bring a small tube of lip balm?",
+        "options": {
+            "A": "To make your lips shine",
+            "B": "Cold mountain wind can dry out your lips",
+            "C": "To use as glue",
+            "D": "It smells good"
+        },
+        "correct_answer": "B",
+        "explanation": "Lip balm with sun protection stops your lips from getting chapped in cool wind."
+    },
+    {
+        "id": 51,
+        "original_number": 11,
+        "category": "Langtang Valley",
+        "category_type": "trek",
+        "question": "Why carry a small pack of wet wipes or tissues?",
+        "options": {
+            "A": "To clean your shoes",
+            "B": "Great for quick cleanups on the trail",
+            "C": "To make paper airplanes",
+            "D": "To throw in the wind"
+        },
+        "correct_answer": "B",
+        "explanation": "Tissues are handy to keep in your pocket for quick hand washing before lunch!"
+    },
+    {
+        "id": 52,
+        "original_number": 12,
+        "category": "Langtang Valley",
+        "category_type": "trek",
+        "question": "Why bring a neck tube or scarf (Buff)?",
+        "options": {
+            "A": "To tie your backpack",
+            "B": "To keep dust out of your nose and warmth around your neck",
+            "C": "To use as a towel",
+            "D": "To wave at planes"
+        },
+        "correct_answer": "B",
+        "explanation": "A soft neck scarf protects against chilly winds and trail dust. 🚨 Safety"
+    },
+    {
+        "id": 53,
+        "original_number": 13,
+        "category": "Langtang Valley",
+        "category_type": "trek",
+        "question": "Why should you always carry local Nepali money (cash) on the trek?",
+        "options": {
+            "A": "To trade with birds",
+            "B": "Remote teahouses do not have credit card machines",
+            "C": "Cards break in cold air",
+            "D": "Cash is lighter than cards"
+        },
+        "correct_answer": "B",
+        "explanation": "There are no card readers high in the mountains, so paper money is king!"
+    },
+    {
+        "id": 54,
+        "original_number": 14,
+        "category": "Langtang Valley",
+        "category_type": "trek",
+        "question": "What should you do if the mountain path gets cloudy or foggy?",
+        "options": {
+            "A": "Run ahead blindly",
+            "B": "Stay together with your friends or guide and walk carefully",
+            "C": "Hide in the bushes",
+            "D": "Shout as loud as you can"
+        },
+        "correct_answer": "B",
+        "explanation": "Walking together ensures no one strays off the main path in heavy fog."
+    },
+    {
+        "id": 55,
+        "original_number": 15,
+        "category": "Langtang Valley",
+        "category_type": "trek",
+        "question": "Why should you drink lots of liquids every day?",
+        "options": {
+            "A": "To fill up your bag",
+            "B": "Drinking water helps prevent tiredness and keeps you feeling great",
+            "C": "Water makes your boots softer",
+            "D": "To make yourself heavy"
+        },
+        "correct_answer": "B",
+        "explanation": "Your body works harder in crisp mountain air, so staying hydrated keeps your energy high!"
+    },
+    {
+        "id": 56,
+        "original_number": 16,
+        "category": "Langtang Valley",
+        "category_type": "trek",
+        "question": "Why is dressing in layers better than wearing one huge heavy coat?",
+        "options": {
+            "A": "It looks cooler",
+            "B": "You can peel off a layer when warm from walking and put it back on when resting",
+            "C": "Heavy coats are forbidden",
+            "D": "Layers make you walk faster"
+        },
+        "correct_answer": "B",
+        "explanation": "Taking off a jacket when you sweat stops you from catching a cold later when you stop to rest. 🎨 Area & Culture"
+    },
+    {
+        "id": 57,
+        "original_number": 17,
+        "category": "Langtang Valley",
+        "category_type": "trek",
+        "question": "Which local community with heritage close to Tibet lives in Langtang?",
+        "options": {
+            "A": "Tamang people",
+            "B": "Desert villagers",
+            "C": "Island people",
+            "D": "Forest farmers"
+        },
+        "correct_answer": "A",
+        "explanation": "The Tamang people have unique language, traditions, and hand-built stone houses."
+    },
+    {
+        "id": 58,
+        "original_number": 18,
+        "category": "Langtang Valley",
+        "category_type": "trek",
+        "question": "What long stone structures with carved writing do you pass outside villages?",
+        "options": {
+            "A": "Fences",
+            "B": "Mani Walls (prayer stone walls)",
+            "C": "City gates",
+            "D": "Toy blocks"
+        },
+        "correct_answer": "B",
+        "explanation": "Mani walls are made of hundreds of flat stones carved with peaceful Buddhist wishes."
+    },
+    {
+        "id": 59,
+        "original_number": 19,
+        "category": "Langtang Valley",
+        "category_type": "trek",
+        "question": "What do local villagers use yaks for in daily life?",
+        "options": {
+            "A": "As pets in living rooms",
+            "B": "For milk, cheese, woolly coats, and carrying items",
+            "C": "To race each other",
+            "D": "To guard houses"
+        },
+        "correct_answer": "B",
+        "explanation": "Yaks are super important to mountain life, providing milk for butter and wool for warm clothes!"
+    },
+    {
+        "id": 60,
+        "original_number": 20,
+        "category": "Langtang Valley",
+        "category_type": "trek",
+        "question": "What spinning objects do locals turn while walking past temples?",
+        "options": {
+            "A": "Pinwheels",
+            "B": "Prayer wheels",
+            "C": "Bicycle wheels",
+            "D": "Steering wheels"
+        },
+        "correct_answer": "B",
+        "explanation": "Spinning a prayer wheel clockwise sends out good wishes for peace and happiness into the air."
+    },
+    {
+        "id": 61,
+        "original_number": 1,
+        "category": "Manaslu Circuit",
+        "category_type": "trek",
+        "question": "What elevation ranking does Mount Manaslu hold in the world?",
+        "options": {
+            "A": "1st",
+            "B": "5th",
+            "C": "8th highest mountain in the world",
+            "D": "100th"
+        },
+        "correct_answer": "C",
+        "explanation": "Mount Manaslu is massive, standing at 8,163 meters (26,781 feet) tall!"
+    },
+    {
+        "id": 62,
+        "original_number": 2,
+        "category": "Manaslu Circuit",
+        "category_type": "trek",
+        "question": "What is the name of the high mountain pass you cross on this trek?",
+        "options": {
+            "A": "Larkya La Pass",
+            "B": "Tiger Pass",
+            "C": "Grand Canyon",
+            "D": "Snow Gap"
+        },
+        "correct_answer": "A",
+        "explanation": "At 5,106 meters high, crossing Larkya La Pass feels like walking on top of the world!"
+    },
+    {
+        "id": 63,
+        "original_number": 3,
+        "category": "Manaslu Circuit",
+        "category_type": "trek",
+        "question": "What scenic river valley do you follow during the early part of the trek?",
+        "options": {
+            "A": "Budhi Gandaki River Valley",
+            "B": "Nile River",
+            "C": "Amazon River",
+            "D": "Mississippi River"
+        },
+        "correct_answer": "A",
+        "explanation": "The trail goes through deep river canyons with roaring waterfalls on both sides!"
+    },
+    {
+        "id": 64,
+        "original_number": 4,
+        "category": "Manaslu Circuit",
+        "category_type": "trek",
+        "question": "What does the mountain name \"Manaslu\" mean?",
+        "options": {
+            "A": "Mountain of Ice",
+            "B": "Mountain of the Spirit (or Mind)",
+            "C": "Mountain of Gold",
+            "D": "Big Blue Mountain"
+        },
+        "correct_answer": "B",
+        "explanation": "It comes from the ancient word Manasa , meaning \"soul\" or \"spirit.\""
+    },
+    {
+        "id": 65,
+        "original_number": 5,
+        "category": "Manaslu Circuit",
+        "category_type": "trek",
+        "question": "Can a traveler do the Manaslu trek completely alone without a guide?",
+        "options": {
+            "A": "Yes, anyone can",
+            "B": "No, local rules require a registered guide for safety and protection",
+            "C": "Only on weekends",
+            "D": "Yes, if you bring a dog"
+        },
+        "correct_answer": "B",
+        "explanation": "Manaslu is a special protected area, so walking with a guide protects both nature and hikers!"
+    },
+    {
+        "id": 66,
+        "original_number": 6,
+        "category": "Manaslu Circuit",
+        "category_type": "trek",
+        "question": "Why do hikers love the Manaslu Circuit?",
+        "options": {
+            "A": "It has fast food restaurants",
+            "B": "It feels wild, natural, authentic, and peaceful",
+            "C": "It is a paved road",
+            "D": "You stay in giant hotels"
+        },
+        "correct_answer": "B",
+        "explanation": "It offers a real wilderness experience where you get to see mountain life unchanged by big cities."
+    },
+    {
+        "id": 67,
+        "original_number": 7,
+        "category": "Manaslu Circuit",
+        "category_type": "trek",
+        "question": "What is Samagaon?",
+        "options": {
+            "A": "A big shopping mall",
+            "B": "A high mountain village where trekkers stay to rest and adjust",
+            "C": "An airport",
+            "D": "A lake"
+        },
+        "correct_answer": "B",
+        "explanation": "Samagaon sits right under the giant snowy face of Mount Manaslu!"
+    },
+    {
+        "id": 68,
+        "original_number": 8,
+        "category": "Manaslu Circuit",
+        "category_type": "trek",
+        "question": "What pretty glacial lake can you visit on a short walk from Samagaon?",
+        "options": {
+            "A": "Birendra Lake",
+            "B": "Green Lake",
+            "C": "Ocean Bay",
+            "D": "Blue Lagoon"
+        },
+        "correct_answer": "A",
+        "explanation": "Birendra Lake gets its turquoise color from melting glacier ice up on the mountain. 🎒 Packing"
+    },
+    {
+        "id": 69,
+        "original_number": 9,
+        "category": "Manaslu Circuit",
+        "category_type": "trek",
+        "question": "Why pack a pair of warm gloves for the high mountain pass?",
+        "options": {
+            "A": "High mountain passes get cold and windy in the early morning",
+            "B": "To keep your hands clean from dirt",
+            "C": "To hold hot soup bowls",
+            "D": "To wear while sleeping"
+        },
+        "correct_answer": "A",
+        "explanation": "Keeping your fingers warm makes holding your trekking poles easy and cozy!"
+    },
+    {
+        "id": 70,
+        "original_number": 10,
+        "category": "Manaslu Circuit",
+        "category_type": "trek",
+        "question": "Why pack a small bottle of sunscreen?",
+        "options": {
+            "A": "To make your skin smell nice",
+            "B": "High altitude sun is strong, even on cool days",
+            "C": "To keep bugs away",
+            "D": "To clean your hands"
+        },
+        "correct_answer": "B",
+        "explanation": "Up high, the thin air lets more sunshine through, so protecting skin is key!"
+    },
+    {
+        "id": 71,
+        "original_number": 11,
+        "category": "Manaslu Circuit",
+        "category_type": "trek",
+        "question": "Why bring a portable battery bank (power bank)?",
+        "options": {
+            "A": "To make your bag heavier",
+            "B": "To charge your phone or camera when resting",
+            "C": "To light up your room",
+            "D": "To power a tiny fan"
+        },
+        "correct_answer": "B",
+        "explanation": "Cold weather drains phone batteries faster, so a power bank gives them an extra charge!"
+    },
+    {
+        "id": 72,
+        "original_number": 12,
+        "category": "Manaslu Circuit",
+        "category_type": "trek",
+        "question": "Why are warm wool socks great for hiking?",
+        "options": {
+            "A": "They look bright and silly",
+            "B": "Wool stays warm and stops your feet from getting blisters",
+            "C": "Wool socks are waterproof",
+            "D": "To wear over your boots"
+        },
+        "correct_answer": "B",
+        "explanation": "Good socks cushion your toes so walking all day feels soft and easy. 🚨 Safety"
+    },
+    {
+        "id": 73,
+        "original_number": 13,
+        "category": "Manaslu Circuit",
+        "category_type": "trek",
+        "question": "Why do hikers spend an extra day resting in Samagaon?",
+        "options": {
+            "A": "To watch TV",
+            "B": "To let their lungs get used to high air before climbing higher",
+            "C": "Because the trail closes",
+            "D": "To wait for a train"
+        },
+        "correct_answer": "B",
+        "explanation": "Resting lets your body naturally adjust so you feel strong and energetic!"
+    },
+    {
+        "id": 74,
+        "original_number": 14,
+        "category": "Manaslu Circuit",
+        "category_type": "trek",
+        "question": "What should you do if your guide says weather is bad on the pass?",
+        "options": {
+            "A": "Argue and run ahead",
+            "B": "Listen to your guide and wait until conditions are safe",
+            "C": "Leave your group",
+            "D": "Go swimming"
+        },
+        "correct_answer": "B",
+        "explanation": "Guides know mountain weather well and always choose the safest time to cross!"
+    },
+    {
+        "id": 75,
+        "original_number": 15,
+        "category": "Manaslu Circuit",
+        "category_type": "trek",
+        "question": "How much water should you drink on a trekking day?",
+        "options": {
+            "A": "One small sip",
+            "B": "Plenty of water throughout the day",
+            "C": "Only soda",
+            "D": "20 gallons"
+        },
+        "correct_answer": "B",
+        "explanation": "Walking makes you thirsty, and drinking water keeps your body happy and working smoothly!"
+    },
+    {
+        "id": 76,
+        "original_number": 16,
+        "category": "Manaslu Circuit",
+        "category_type": "trek",
+        "question": "Why should you be careful taking photos near river cliffs?",
+        "options": {
+            "A": "Photos don't work near rivers",
+            "B": "To keep your balance on solid ground while snapping pictures",
+            "C": "Birds might take your phone",
+            "D": "Photography costs money"
+        },
+        "correct_answer": "B",
+        "explanation": "Standing on steady ground ensures you get great photos safely every time! 🎨 Area & Culture"
+    },
+    {
+        "id": 77,
+        "original_number": 17,
+        "category": "Manaslu Circuit",
+        "category_type": "trek",
+        "question": "What culture influences the language, clothing, and food in high Manaslu?",
+        "options": {
+            "A": "Tibetan Buddhist culture",
+            "B": "Beach life",
+            "C": "Jungle traditions",
+            "D": "City lifestyles"
+        },
+        "correct_answer": "A",
+        "explanation": "Villages high up have ancient monasteries, prayer flags, and cultural ties to neighboring Tibet."
+    },
+    {
+        "id": 78,
+        "original_number": 18,
+        "category": "Manaslu Circuit",
+        "category_type": "trek",
+        "question": "What rule about animals exists in the sacred Tsum Valley area near Manaslu?",
+        "options": {
+            "A": "All animals wear clothes",
+            "B": "Animals are protected and harming them is not allowed",
+            "C": "Only dogs are allowed",
+            "D": "Animals must stay indoors"
+        },
+        "correct_answer": "B",
+        "explanation": "Locals practice kindness to all living things, making the valley peaceful for farm animals and wildlife!"
+    },
+    {
+        "id": 79,
+        "original_number": 19,
+        "category": "Manaslu Circuit",
+        "category_type": "trek",
+        "question": "What is a \"Gompa\"?",
+        "options": {
+            "A": "A local market",
+            "B": "A peaceful Buddhist monastery or place of reflection",
+            "C": "A type of hat",
+            "D": "A mountain snack"
+        },
+        "correct_answer": "B",
+        "explanation": "Gompas are quiet spaces filled with colorful wall paintings, butter lamps, and statues."
+    },
+    {
+        "id": 80,
+        "original_number": 20,
+        "category": "Manaslu Circuit",
+        "category_type": "trek",
+        "question": "What hot drink do mountain teahouses serve to welcome guests?",
+        "options": {
+            "A": "Cold lemonade",
+            "B": "Warm Lemon Ginger Honey tea or hot tea",
+            "C": "Soda pops",
+            "D": "Ice water"
+        },
+        "correct_answer": "B",
+        "explanation": "A warm cup of ginger tea after a good day's walk warms you up instantly!"
+    },
+    {
+        "id": 81,
+        "original_number": 1,
+        "category": "Tilicho Lake Trail",
+        "category_type": "trek",
+        "question": "Which Himalayan region is home to Tilicho Lake?",
+        "options": {
+            "A": "Annapurna Region",
+            "B": "Everest Region",
+            "C": "The Land of Flying Penguins",
+            "D": "Dolpo Region"
+        },
+        "correct_answer": "A",
+        "explanation": "Tilicho Lake lies in the beautiful Annapurna Region, surrounded by dramatic Himalayan mountains."
+    },
+    {
+        "id": 82,
+        "original_number": 2,
+        "category": "Tilicho Lake Trail",
+        "category_type": "trek",
+        "question": "What is the main attraction of the Tilicho Lake Trek?",
+        "options": {
+            "A": "A giant chocolate fountain",
+            "B": "Tilicho Lake",
+            "C": "A tropical beach",
+            "D": "A shopping mall in the clouds"
+        },
+        "correct_answer": "B",
+        "explanation": "Tilicho Lake is a spectacular high-altitude lake surrounded by rugged mountain landscapes."
+    },
+    {
+        "id": 83,
+        "original_number": 3,
+        "category": "Tilicho Lake Trail",
+        "category_type": "trek",
+        "question": "Which valley does the trek follow before heading toward Tilicho?",
+        "options": {
+            "A": "Dudh Koshi Valley",
+            "B": "Marsyangdi Valley",
+            "C": "A valley full of dinosaurs",
+            "D": "Kathmandu Valley"
+        },
+        "correct_answer": "B",
+        "explanation": "The Marsyangdi Valley takes trekkers through beautiful mountain settlements before the route branches toward Tilicho."
+    },
+    {
+        "id": 84,
+        "original_number": 4,
+        "category": "Tilicho Lake Trail",
+        "category_type": "trek",
+        "question": "What type of landscape becomes more common as you climb higher?",
+        "options": {
+            "A": "Tropical beaches",
+            "B": "Busy city streets",
+            "C": "Dry alpine terrain",
+            "D": "Never-ending potato farms"
+        },
+        "correct_answer": "C",
+        "explanation": "The upper Manang and Tilicho areas have dry, open landscapes with fewer trees and dramatic mountain views."
+    },
+    {
+        "id": 85,
+        "original_number": 5,
+        "category": "Tilicho Lake Trail",
+        "category_type": "trek",
+        "question": "Which village is the main place for acclimatization before heading higher?",
+        "options": {
+            "A": "Pokhara",
+            "B": "Manang",
+            "C": "Lukla",
+            "D": "A village made entirely of chocolate"
+        },
+        "correct_answer": "B",
+        "explanation": "Manang is an important resting point where trekkers allow their bodies to adjust to the higher altitude."
+    },
+    {
+        "id": 86,
+        "original_number": 6,
+        "category": "Tilicho Lake Trail",
+        "category_type": "trek",
+        "question": "Why do trekkers spend an extra day in Manang?",
+        "options": {
+            "A": "To help their bodies adjust to altitude",
+            "B": "To wait for a helicopter taxi",
+            "C": "To learn how to fly like an eagle",
+            "D": "To avoid eating breakfast"
+        },
+        "correct_answer": "A",
+        "explanation": "Acclimatization helps reduce the risk of altitude sickness before climbing above 4,000 meters."
+    },
+    {
+        "id": 87,
+        "original_number": 7,
+        "category": "Tilicho Lake Trail",
+        "category_type": "trek",
+        "question": "Which settlement comes before the Tilicho side valley?",
+        "options": {
+            "A": "Ghandruk",
+            "B": "Khangsar",
+            "C": "Namche Bazaar",
+            "D": "The Secret Yak Kingdom"
+        },
+        "correct_answer": "B",
+        "explanation": "From Manang, trekkers head toward Khangsar before continuing to Shree Kharka and Tilicho Base Camp."
+    },
+    {
+        "id": 88,
+        "original_number": 8,
+        "category": "Tilicho Lake Trail",
+        "category_type": "trek",
+        "question": "Where do trekkers usually spend the night before heading to Tilicho Lake?",
+        "options": {
+            "A": "Tilicho Base Camp",
+            "B": "Pokhara Airport",
+            "C": "A floating hotel",
+            "D": "Kathmandu Durbar Square"
+        },
+        "correct_answer": "A",
+        "explanation": "Tilicho Base Camp is the final overnight stop before the demanding early-morning hike to the lake."
+    },
+    {
+        "id": 89,
+        "original_number": 9,
+        "category": "Tilicho Lake Trail",
+        "category_type": "trek",
+        "question": "What makes the final approach to Tilicho Lake challenging?",
+        "options": {
+            "A": "Too many traffic lights",
+            "B": "Rocky and exposed terrain",
+            "C": "Giant waves",
+            "D": "Hundreds of shopping stairs"
+        },
+        "correct_answer": "B",
+        "explanation": "The upper trail has steep and exposed sections, so careful walking and good weather awareness are important."
+    },
+    {
+        "id": 90,
+        "original_number": 10,
+        "category": "Tilicho Lake Trail",
+        "category_type": "trek",
+        "question": "What type of route is the standard Tilicho Lake Trek?",
+        "options": {
+            "A": "A road trip",
+            "B": "A full circuit",
+            "C": "An out-and-back route",
+            "D": "A one-way rocket journey"
+        },
+        "correct_answer": "C",
+        "explanation": "After visiting the lake, trekkers retrace much of their route through Shree Kharka and Manang."
+    },
+    {
+        "id": 91,
+        "original_number": 11,
+        "category": "Tilicho Lake Trail",
+        "category_type": "trek",
+        "question": "Does the standard Tilicho Lake itinerary cross Thorong La Pass?",
+        "options": {
+            "A": "Yes, every single time",
+            "B": "No",
+            "C": "Only by helicopter",
+            "D": "Only if the yaks agree"
+        },
+        "correct_answer": "B",
+        "explanation": "The standalone Tilicho itinerary does not cross Thorong La. The pass belongs to certain Annapurna Circuit itineraries."
+    },
+    {
+        "id": 92,
+        "original_number": 12,
+        "category": "Tilicho Lake Trail",
+        "category_type": "trek",
+        "question": "Where do trekkers usually sleep along the Tilicho route?",
+        "options": {
+            "A": "Luxury cruise ships",
+            "B": "Treehouses in the jungle",
+            "C": "Tea houses and mountain lodges",
+            "D": "Shopping mall sofas"
+        },
+        "correct_answer": "C",
+        "explanation": "Tea houses and lodges provide basic accommodation and meals throughout much of the trekking route. 🎒 Nature & Seasons"
+    },
+    {
+        "id": 93,
+        "original_number": 13,
+        "category": "Tilicho Lake Trail",
+        "category_type": "trek",
+        "question": "Which mountains become more visible around Upper Pisang?",
+        "options": {
+            "A": "Annapurna II and Pisang Peak",
+            "B": "Everest and Kilimanjaro",
+            "C": "Mount Fuji and K2",
+            "D": "The Chocolate Mountains"
+        },
+        "correct_answer": "A",
+        "explanation": "Upper Pisang offers beautiful views of Annapurna II and the nearby Pisang Peak."
+    },
+    {
+        "id": 94,
+        "original_number": 14,
+        "category": "Tilicho Lake Trail",
+        "category_type": "trek",
+        "question": "What happens to vegetation as you move into upper Manang?",
+        "options": {
+            "A": "Trees turn into palm trees",
+            "B": "It becomes denser and tropical",
+            "C": "It becomes sparser and drier",
+            "D": "Everything turns into a giant garden"
+        },
+        "correct_answer": "C",
+        "explanation": "Higher elevations have harsher conditions, resulting in fewer trees and more open alpine landscapes."
+    },
+    {
+        "id": 95,
+        "original_number": 15,
+        "category": "Tilicho Lake Trail",
+        "category_type": "trek",
+        "question": "Why is an early morning start recommended for the Tilicho Lake hike?",
+        "options": {
+            "A": "To reach the lake before breakfast disappears",
+            "B": "To handle the demanding high-altitude route in better conditions",
+            "C": "To catch a city bus",
+            "D": "To watch the mountains go to sleep"
+        },
+        "correct_answer": "B",
+        "explanation": "The lake hike involves steep and exposed terrain, making an early start and careful pacing useful."
+    },
+    {
+        "id": 96,
+        "original_number": 16,
+        "category": "Tilicho Lake Trail",
+        "category_type": "trek",
+        "question": "Which season is recommended for trekking to Tilicho Lake?",
+        "options": {
+            "A": "March–May",
+            "B": "Monsoon only",
+            "C": "January only",
+            "D": "The season of endless snowfall"
+        },
+        "correct_answer": "A",
+        "explanation": "Spring offers generally favourable trekking conditions, although snow may remain on higher sections early in the season."
+    },
+    {
+        "id": 97,
+        "original_number": 17,
+        "category": "Tilicho Lake Trail",
+        "category_type": "trek",
+        "question": "Which period is also popular for clear mountain views?",
+        "options": {
+            "A": "June–August",
+            "B": "September–November",
+            "C": "July only",
+            "D": "December–February only"
+        },
+        "correct_answer": "B",
+        "explanation": "Autumn follows the monsoon and generally brings clearer skies and excellent mountain visibility. 🚨 Safety"
+    },
+    {
+        "id": 98,
+        "original_number": 18,
+        "category": "Tilicho Lake Trail",
+        "category_type": "trek",
+        "question": "What can winter bring to the upper Tilicho route?",
+        "options": {
+            "A": "Tropical sunshine and coconuts",
+            "B": "Sandstorms",
+            "C": "Snow and ice",
+            "D": "Swimming pools"
+        },
+        "correct_answer": "C",
+        "explanation": "Winter temperatures can become extremely cold, with snow and icy conditions making the higher trail more challenging."
+    },
+    {
+        "id": 99,
+        "original_number": 19,
+        "category": "Tilicho Lake Trail",
+        "category_type": "trek",
+        "question": "Why should trekkers walk slowly at higher elevations?",
+        "options": {
+            "A": "To help their bodies adjust to altitude",
+            "B": "Because the mountains are watching",
+            "C": "To make the trek last forever",
+            "D": "Because walking fast attracts penguins"
+        },
+        "correct_answer": "A",
+        "explanation": "Above 4,000 meters, there is less available oxygen. Gradual ascent and proper acclimatization are important for safety."
+    },
+    {
+        "id": 100,
+        "original_number": 20,
+        "category": "Tilicho Lake Trail",
+        "category_type": "trek",
+        "question": "Which description best captures the Tilicho Lake experience?",
+        "options": {
+            "A": "A tropical beach adventure",
+            "B": "A city shopping tour",
+            "C": "A desert safari",
+            "D": "A high-altitude lake journey through dry Himalayan terrain"
+        },
+        "correct_answer": "D",
+        "explanation": "The trek combines the Marsyangdi Valley, traditional mountain settlements, rugged alpine trails and the spectacular Tilicho Lake."
+    },
+    {
+        "id": 101,
+        "original_number": 1,
+        "category": "Mardi Himal Trail",
+        "category_type": "trek",
+        "question": "Which region is the Mardi Himal Trek located in?",
+        "options": {
+            "A": "Everest Region",
+            "B": "Annapurna Region",
+            "C": "Dolpo Region",
+            "D": "The Kingdom of Lost Socks"
+        },
+        "correct_answer": "B",
+        "explanation": "Mardi Himal is part of the Annapurna Region and is famous for its quieter trails and beautiful mountain scenery."
+    },
+    {
+        "id": 102,
+        "original_number": 2,
+        "category": "Mardi Himal Trail",
+        "category_type": "trek",
+        "question": "What type of trail is Mardi Himal especially famous for?",
+        "options": {
+            "A": "Desert walking",
+            "B": "Underwater trekking",
+            "C": "Ridge walking",
+            "D": "Walking through shopping malls"
+        },
+        "correct_answer": "C",
+        "explanation": "The trek follows a beautiful mountain ridge with incredible views of surrounding valleys and Himalayan peaks."
+    },
+    {
+        "id": 103,
+        "original_number": 3,
+        "category": "Mardi Himal Trail",
+        "category_type": "trek",
+        "question": "Which famous mountain is especially visible along the Mardi Himal route?",
+        "options": {
+            "A": "Mount Fuji",
+            "B": "Machhapuchhre (Fishtail)",
+            "C": "Mount Kilimanjaro",
+            "D": "Mount Everest only"
+        },
+        "correct_answer": "B",
+        "explanation": "Machhapuchhre is also called Fishtail because of its distinctive double-peaked summit."
+    },
+    {
+        "id": 104,
+        "original_number": 4,
+        "category": "Mardi Himal Trail",
+        "category_type": "trek",
+        "question": "What kind of landscape do trekkers encounter at lower elevations?",
+        "options": {
+            "A": "Dense forests",
+            "B": "Sandy beaches",
+            "C": "Desert dunes",
+            "D": "Busy highways"
+        },
+        "correct_answer": "A",
+        "explanation": "The lower trail passes through beautiful oak, maple and rhododendron forests."
+    },
+    {
+        "id": 105,
+        "original_number": 5,
+        "category": "Mardi Himal Trail",
+        "category_type": "trek",
+        "question": "Which colourful flower is especially common along the forest trail?",
+        "options": {
+            "A": "Lotus",
+            "B": "Cactus flower",
+            "C": "Rhododendron",
+            "D": "Sunflower"
+        },
+        "correct_answer": "C",
+        "explanation": "Rhododendrons are Nepal's national flower, and their colourful blooms make the spring trekking season especially beautiful."
+    },
+    {
+        "id": 106,
+        "original_number": 6,
+        "category": "Mardi Himal Trail",
+        "category_type": "trek",
+        "question": "What happens to the landscape as you climb above Low Camp?",
+        "options": {
+            "A": "You enter a shopping district",
+            "B": "The forest gives way to open ridges",
+            "C": "You reach a tropical beach",
+            "D": "You suddenly arrive in Kathmandu"
+        },
+        "correct_answer": "B",
+        "explanation": "Above Low Camp, the trail moves beyond the tree line and opens into beautiful sub-alpine ridge landscapes."
+    },
+    {
+        "id": 107,
+        "original_number": 7,
+        "category": "Mardi Himal Trail",
+        "category_type": "trek",
+        "question": "Which place is famous for its views above the clouds?",
+        "options": {
+            "A": "Badal Danda",
+            "B": "Jomsom Airport",
+            "C": "Ghandruk Market",
+            "D": "The Yak Shopping Centre"
+        },
+        "correct_answer": "A",
+        "explanation": "Badal Danda means \"Cloud Hill\" and offers wonderful views of clouds filling the valleys below."
+    },
+    {
+        "id": 108,
+        "original_number": 8,
+        "category": "Mardi Himal Trail",
+        "category_type": "trek",
+        "question": "What can you see from the higher Mardi Himal ridges?",
+        "options": {
+            "A": "Ocean waves and beaches",
+            "B": "Desert camels",
+            "C": "Mountain peaks and deep valleys",
+            "D": "City skyscrapers"
+        },
+        "correct_answer": "C",
+        "explanation": "The upper ridge offers sweeping views toward Machhapuchhre, Annapurna South and surrounding Himalayan landscapes."
+    },
+    {
+        "id": 109,
+        "original_number": 9,
+        "category": "Mardi Himal Trail",
+        "category_type": "trek",
+        "question": "What is High Camp mainly used for?",
+        "options": {
+            "A": "Starting a road trip",
+            "B": "Preparing for the final ascent",
+            "C": "Building sandcastles",
+            "D": "Catching a train"
+        },
+        "correct_answer": "B",
+        "explanation": "High Camp is an important overnight stop before the early-morning hike toward the upper viewpoint and Base Camp."
+    },
+    {
+        "id": 110,
+        "original_number": 10,
+        "category": "Mardi Himal Trail",
+        "category_type": "trek",
+        "question": "What is the main high-altitude destination of this trek?",
+        "options": {
+            "A": "Everest Base Camp",
+            "B": "Annapurna Base Camp",
+            "C": "Mardi Himal Base Camp",
+            "D": "The World's Highest Bakery"
+        },
+        "correct_answer": "C",
+        "explanation": "Mardi Himal Base Camp is the highest destination in this itinerary and sits along the dramatic upper ridge."
+    },
+    {
+        "id": 111,
+        "original_number": 11,
+        "category": "Mardi Himal Trail",
+        "category_type": "trek",
+        "question": "What makes the final approach toward Mardi Himal Base Camp more challenging?",
+        "options": {
+            "A": "Too many traffic lights",
+            "B": "Higher altitude and exposed terrain",
+            "C": "Sand dunes and camels",
+            "D": "Too many shopping bags"
+        },
+        "correct_answer": "B",
+        "explanation": "The trail becomes rockier and more exposed as you climb, making weather awareness and careful walking important."
+    },
+    {
+        "id": 112,
+        "original_number": 12,
+        "category": "Mardi Himal Trail",
+        "category_type": "trek",
+        "question": "Which city is commonly used as the starting point for this trek?",
+        "options": {
+            "A": "Pokhara",
+            "B": "Kathmandu only",
+            "C": "Biratnagar",
+            "D": "The City of Yaks"
+        },
+        "correct_answer": "A",
+        "explanation": "Trekkers usually travel from Pokhara toward Kande before beginning their walk into the mountains."
+    },
+    {
+        "id": 113,
+        "original_number": 13,
+        "category": "Mardi Himal Trail",
+        "category_type": "trek",
+        "question": "Where do trekkers usually stay during the Mardi Himal Trek?",
+        "options": {
+            "A": "Cruise ships",
+            "B": "Luxury resorts only",
+            "C": "Tea houses and mountain lodges",
+            "D": "Under giant mushrooms"
+        },
+        "correct_answer": "C",
+        "explanation": "Tea houses and mountain lodges provide places to sleep and eat along the route."
+    },
+    {
+        "id": 114,
+        "original_number": 14,
+        "category": "Mardi Himal Trail",
+        "category_type": "trek",
+        "question": "What shape is the Mardi Himal trekking route described as?",
+        "options": {
+            "A": "A perfect circle",
+            "B": "A teardrop-shaped ridge route",
+            "C": "A giant square",
+            "D": "A zigzag lightning bolt"
+        },
+        "correct_answer": "B",
+        "explanation": "The route follows a teardrop-shaped ridge journey before descending through a different lower section."
+    },
+    {
+        "id": 115,
+        "original_number": 15,
+        "category": "Mardi Himal Trail",
+        "category_type": "trek",
+        "question": "Which village do trekkers reach near the end of the trek?",
+        "options": {
+            "A": "Sidhing",
+            "B": "Namche Bazaar",
+            "C": "Samagaon",
+            "D": "Penguin Village"
+        },
+        "correct_answer": "A",
+        "explanation": "After descending through the forest from the ridge, trekkers reach Sidhing and return toward Pokhara by road. 🎒 Nature & Seasons"
+    },
+    {
+        "id": 116,
+        "original_number": 16,
+        "category": "Mardi Himal Trail",
+        "category_type": "trek",
+        "question": "Which season makes the lower Mardi Himal forests especially colourful?",
+        "options": {
+            "A": "Mid-winter",
+            "B": "Monsoon only",
+            "C": "Spring",
+            "D": "The season of rainbow snow"
+        },
+        "correct_answer": "C",
+        "explanation": "March to May is known for blooming rhododendrons, adding beautiful colours to the forest trail."
+    },
+    {
+        "id": 117,
+        "original_number": 17,
+        "category": "Mardi Himal Trail",
+        "category_type": "trek",
+        "question": "What can monsoon season bring to the Mardi Himal trail?",
+        "options": {
+            "A": "Guaranteed sunshine",
+            "B": "Slippery trails and cloud cover",
+            "C": "Desert heat",
+            "D": "Ice cream falling from the sky"
+        },
+        "correct_answer": "B",
+        "explanation": "Monsoon can bring heavy rain, slippery paths, leeches and clouds that hide mountain views."
+    },
+    {
+        "id": 118,
+        "original_number": 18,
+        "category": "Mardi Himal Trail",
+        "category_type": "trek",
+        "question": "Which period is recommended for clearer mountain visibility?",
+        "options": {
+            "A": "June–August",
+            "B": "July only",
+            "C": "September–November",
+            "D": "January only"
+        },
+        "correct_answer": "C",
+        "explanation": "Autumn generally brings more stable weather and clearer skies, making it a popular time for mountain views. 🚨 Safety"
+    },
+    {
+        "id": 119,
+        "original_number": 19,
+        "category": "Mardi Himal Trail",
+        "category_type": "trek",
+        "question": "Why should trekkers maintain a steady pace near Mardi Himal Base Camp?",
+        "options": {
+            "A": "To help their bodies adjust to altitude",
+            "B": "Because running attracts mountain dragons",
+            "C": "To avoid city traffic",
+            "D": "Because the mountains have a speed limit sign"
+        },
+        "correct_answer": "A",
+        "explanation": "The trek reaches above 4,000 meters, where altitude illness can occur. Gradual ascent and proper acclimatization are important."
+    },
+    {
+        "id": 120,
+        "original_number": 20,
+        "category": "Mardi Himal Trail",
+        "category_type": "trek",
+        "question": "Which description best captures the Mardi Himal experience?",
+        "options": {
+            "A": "A tropical beach holiday",
+            "B": "A city sightseeing tour",
+            "C": "A desert expedition",
+            "D": "Forests, open ridges and close Himalayan views"
+        },
+        "correct_answer": "D",
+        "explanation": "Mardi Himal combines peaceful forest trails, dramatic ridge walks and close-up views of the beautiful Annapurna mountains."
+    },
+    {
+        "id": 121,
+        "original_number": 1,
+        "category": "Gokyo Valley Trail",
+        "category_type": "trek",
+        "question": "What is the Gokyo Valley especially famous for?",
+        "options": {
+            "A": "Tropical beaches",
+            "B": "High-altitude glacial lakes",
+            "C": "Desert sand dunes",
+            "D": "Giant shopping malls"
+        },
+        "correct_answer": "B",
+        "explanation": "Gokyo Valley is famous for its beautiful glacial lakes surrounded by spectacular Himalayan mountains."
+    },
+    {
+        "id": 122,
+        "original_number": 2,
+        "category": "Gokyo Valley Trail",
+        "category_type": "trek",
+        "question": "Which Himalayan region is the Gokyo Valley Trek located in?",
+        "options": {
+            "A": "Annapurna Region",
+            "B": "Dolpo Region",
+            "C": "Khumbu Region",
+            "D": "The Kingdom of Snow Monsters"
+        },
+        "correct_answer": "C",
+        "explanation": "Gokyo lies in the Khumbu Region, the same broader Himalayan region as Mount Everest."
+    },
+    {
+        "id": 123,
+        "original_number": 3,
+        "category": "Gokyo Valley Trail",
+        "category_type": "trek",
+        "question": "What colour are the Gokyo Lakes especially known for?",
+        "options": {
+            "A": "Bright red",
+            "B": "Turquoise",
+            "C": "Neon pink",
+            "D": "Chocolate brown"
+        },
+        "correct_answer": "B",
+        "explanation": "The striking turquoise colour of the Gokyo Lakes makes them some of the most beautiful sights in the Khumbu."
+    },
+    {
+        "id": 124,
+        "original_number": 4,
+        "category": "Gokyo Valley Trail",
+        "category_type": "trek",
+        "question": "What is Gokyo Ri?",
+        "options": {
+            "A": "A high mountain viewpoint",
+            "B": "A shopping centre",
+            "C": "A river crossing",
+            "D": "A mountain airport for yaks"
+        },
+        "correct_answer": "A",
+        "explanation": "Gokyo Ri is a popular viewpoint that offers panoramic views of lakes, glaciers and surrounding Himalayan peaks."
+    },
+    {
+        "id": 125,
+        "original_number": 5,
+        "category": "Gokyo Valley Trail",
+        "category_type": "trek",
+        "question": "What can trekkers see from Gokyo Ri on a clear day?",
+        "options": {
+            "A": "Ocean beaches",
+            "B": "Kathmandu traffic",
+            "C": "Himalayan peaks, lakes and glaciers",
+            "D": "Desert camels having a picnic"
+        },
+        "correct_answer": "C",
+        "explanation": "Gokyo Ri overlooks the beautiful Gokyo Lakes and the enormous Ngozumpa Glacier."
+    },
+    {
+        "id": 126,
+        "original_number": 6,
+        "category": "Gokyo Valley Trail",
+        "category_type": "trek",
+        "question": "Which famous mountain can be seen from Gokyo Ri?",
+        "options": {
+            "A": "Mount Fuji",
+            "B": "Mount Everest",
+            "C": "Kilimanjaro",
+            "D": "Mount Elbrus"
+        },
+        "correct_answer": "B",
+        "explanation": "On clear days, Gokyo Ri offers views toward Everest, Lhotse, Makalu and Cho Oyu."
+    },
+    {
+        "id": 127,
+        "original_number": 7,
+        "category": "Gokyo Valley Trail",
+        "category_type": "trek",
+        "question": "Which glacier is a major feature of the Gokyo route?",
+        "options": {
+            "A": "Ngozumpa Glacier",
+            "B": "A chocolate ice glacier",
+            "C": "Gangotri Glacier",
+            "D": "Baltoro Glacier"
+        },
+        "correct_answer": "A",
+        "explanation": "Ngozumpa Glacier is a huge Himalayan glacier that forms an important part of the Gokyo Valley landscape."
+    },
+    {
+        "id": 128,
+        "original_number": 8,
+        "category": "Gokyo Valley Trail",
+        "category_type": "trek",
+        "question": "What type of landscape do trekkers enter as they climb higher?",
+        "options": {
+            "A": "Tropical coastline",
+            "B": "Busy city roads",
+            "C": "Alpine and glacial terrain",
+            "D": "Desert farmland"
+        },
+        "correct_answer": "C",
+        "explanation": "As the route climbs higher, forests become less common and the landscape opens into rocky alpine and glacial terrain."
+    },
+    {
+        "id": 129,
+        "original_number": 9,
+        "category": "Gokyo Valley Trail",
+        "category_type": "trek",
+        "question": "Where does the walking portion of the Gokyo Trek begin?",
+        "options": {
+            "A": "Pokhara",
+            "B": "Lukla",
+            "C": "Jomsom",
+            "D": "A secret underground airport"
+        },
+        "correct_answer": "B",
+        "explanation": "Trekkers usually fly into Lukla before beginning their journey through the Khumbu mountains."
+    },
+    {
+        "id": 130,
+        "original_number": 10,
+        "category": "Gokyo Valley Trail",
+        "category_type": "trek",
+        "question": "Which famous mountain town does the Gokyo route pass through?",
+        "options": {
+            "A": "Manang",
+            "B": "Ghandruk",
+            "C": "Namche Bazaar",
+            "D": "Ringmo"
+        },
+        "correct_answer": "C",
+        "explanation": "Namche Bazaar is an important mountain town with shops, bakeries, cafes and beautiful Himalayan surroundings."
+    },
+    {
+        "id": 131,
+        "original_number": 11,
+        "category": "Gokyo Valley Trail",
+        "category_type": "trek",
+        "question": "Why do trekkers spend an extra day in Namche Bazaar?",
+        "options": {
+            "A": "To help their bodies adjust to altitude",
+            "B": "To wait for a cruise ship",
+            "C": "To go shopping for 48 hours straight",
+            "D": "To avoid eating mountain food"
+        },
+        "correct_answer": "A",
+        "explanation": "Acclimatization in Namche helps prepare trekkers for the higher elevations of the Gokyo Valley."
+    },
+    {
+        "id": 132,
+        "original_number": 12,
+        "category": "Gokyo Valley Trail",
+        "category_type": "trek",
+        "question": "Which river is followed through the lower Khumbu region?",
+        "options": {
+            "A": "Kali Gandaki",
+            "B": "Modi Khola",
+            "C": "Dudh Koshi",
+            "D": "The River of Chocolate Milk"
+        },
+        "correct_answer": "C",
+        "explanation": "Dudh Koshi means \"Milk River\" in Nepali. The river flows through the lower Khumbu Valley."
+    },
+    {
+        "id": 133,
+        "original_number": 13,
+        "category": "Gokyo Valley Trail",
+        "category_type": "trek",
+        "question": "What is Dudh Pokhari?",
+        "options": {
+            "A": "A mountain pass",
+            "B": "One of the main Gokyo Lakes",
+            "C": "A village airport",
+            "D": "A mountain swimming pool"
+        },
+        "correct_answer": "B",
+        "explanation": "Gokyo Village sits beside Dudh Pokhari, which is the third and largest of the main Gokyo Lakes."
+    },
+    {
+        "id": 134,
+        "original_number": 14,
+        "category": "Gokyo Valley Trail",
+        "category_type": "trek",
+        "question": "Where do trekkers usually stay along the Gokyo route?",
+        "options": {
+            "A": "Cruise cabins",
+            "B": "Luxury resorts only",
+            "C": "Tea houses and lodges",
+            "D": "Giant snow caves"
+        },
+        "correct_answer": "C",
+        "explanation": "Tea houses and lodges provide accommodation along the established Gokyo trekking route. 🎨 Nature & Culture"
+    },
+    {
+        "id": 135,
+        "original_number": 15,
+        "category": "Gokyo Valley Trail",
+        "category_type": "trek",
+        "question": "Which protected area does the Gokyo route pass through?",
+        "options": {
+            "A": "Chitwan National Park",
+            "B": "Sagarmatha National Park",
+            "C": "Bardia National Park",
+            "D": "A park full of dancing llamas"
+        },
+        "correct_answer": "B",
+        "explanation": "Sagarmatha National Park protects the spectacular mountain environment of the Khumbu region and is home to Mount Everest."
+    },
+    {
+        "id": 136,
+        "original_number": 16,
+        "category": "Gokyo Valley Trail",
+        "category_type": "trek",
+        "question": "Do the Gokyo Lakes have religious and cultural significance?",
+        "options": {
+            "A": "Yes, for Hindu and Buddhist communities",
+            "B": "No, they are only for swimming",
+            "C": "Only for mountain climbers",
+            "D": "Only for fish competitions"
+        },
+        "correct_answer": "A",
+        "explanation": "The Gokyo Lakes are considered sacred by both Hindu and Buddhist communities. 🌤 Seasons & Safety"
+    },
+    {
+        "id": 137,
+        "original_number": 17,
+        "category": "Gokyo Valley Trail",
+        "category_type": "trek",
+        "question": "Which season is recommended for the Gokyo Trek?",
+        "options": {
+            "A": "July only",
+            "B": "January only",
+            "C": "March–May",
+            "D": "The season of endless sunshine"
+        },
+        "correct_answer": "C",
+        "explanation": "Spring is one of the recommended trekking periods, with generally favourable conditions for exploring the Gokyo Valley."
+    },
+    {
+        "id": 138,
+        "original_number": 18,
+        "category": "Gokyo Valley Trail",
+        "category_type": "trek",
+        "question": "Which period is also popular for good mountain visibility?",
+        "options": {
+            "A": "June–August",
+            "B": "September–November",
+            "C": "July only",
+            "D": "December–February only"
+        },
+        "correct_answer": "B",
+        "explanation": "Autumn generally brings drier conditions and clearer mountain views after the monsoon."
+    },
+    {
+        "id": 139,
+        "original_number": 19,
+        "category": "Gokyo Valley Trail",
+        "category_type": "trek",
+        "question": "Why should trekkers walk steadily at higher elevations?",
+        "options": {
+            "A": "To help their bodies adjust to altitude",
+            "B": "Because running is illegal in the mountains",
+            "C": "To avoid mountain traffic jams",
+            "D": "Because the yaks are judging their walking speed"
+        },
+        "correct_answer": "A",
+        "explanation": "The trek reaches above 5,000 meters, where altitude sickness can become serious. Gradual acclimatization is essential."
+    },
+    {
+        "id": 140,
+        "original_number": 20,
+        "category": "Gokyo Valley Trail",
+        "category_type": "trek",
+        "question": "What best describes the Gokyo Valley experience?",
+        "options": {
+            "A": "A tropical beach holiday",
+            "B": "A city sightseeing tour",
+            "C": "A desert expedition",
+            "D": "Turquoise lakes, glaciers and Himalayan viewpoints"
+        },
+        "correct_answer": "D",
+        "explanation": "The Gokyo experience combines beautiful glacial lakes, Ngozumpa Glacier, high alpine landscapes and panoramic mountain views."
+    },
+    {
+        "id": 141,
+        "original_number": 1,
+        "category": "Ghorepani Poon Hill Trail",
+        "category_type": "trek",
+        "question": "What is Poon Hill most famous for?",
+        "options": {
+            "A": "Desert adventures",
+            "B": "Sunrise mountain views",
+            "C": "City nightlife",
+            "D": "A giant mountain disco"
+        },
+        "correct_answer": "B",
+        "explanation": "Poon Hill is famous for its beautiful sunrise views over the Dhaulagiri and Annapurna mountain ranges."
+    },
+    {
+        "id": 142,
+        "original_number": 2,
+        "category": "Ghorepani Poon Hill Trail",
+        "category_type": "trek",
+        "question": "Which region is the Ghorepani–Poon Hill Trek located in?",
+        "options": {
+            "A": "Everest Region",
+            "B": "Dolpo Region",
+            "C": "Annapurna Region",
+            "D": "The Kingdom of Sleeping Yaks"
+        },
+        "correct_answer": "C",
+        "explanation": "This trek explores the lower Annapurna region, passing through traditional villages, forests and beautiful mountain viewpoints."
+    },
+    {
+        "id": 143,
+        "original_number": 3,
+        "category": "Ghorepani Poon Hill Trail",
+        "category_type": "trek",
+        "question": "What type of landscape is commonly found along the trail?",
+        "options": {
+            "A": "Terraced hillsides and forests",
+            "B": "Beaches and palm trees",
+            "C": "Desert sand dunes",
+            "D": "Skyscrapers and shopping malls"
+        },
+        "correct_answer": "A",
+        "explanation": "The trail passes through terraced farmland, traditional villages, oak forests and colourful rhododendron woodland."
+    },
+    {
+        "id": 144,
+        "original_number": 4,
+        "category": "Ghorepani Poon Hill Trail",
+        "category_type": "trek",
+        "question": "Which city is commonly used as the starting point for this trek?",
+        "options": {
+            "A": "Lukla",
+            "B": "Pokhara",
+            "C": "Jomsom",
+            "D": "The City of Mountain Penguins"
+        },
+        "correct_answer": "B",
+        "explanation": "Trekkers usually travel from Pokhara toward the trailhead near Nayapul and Birethanti."
+    },
+    {
+        "id": 145,
+        "original_number": 5,
+        "category": "Ghorepani Poon Hill Trail",
+        "category_type": "trek",
+        "question": "Which flower makes the forests especially colourful during spring?",
+        "options": {
+            "A": "Cactus",
+            "B": "Lotus",
+            "C": "Rhododendron",
+            "D": "Giant plastic flowers"
+        },
+        "correct_answer": "C",
+        "explanation": "Rhododendron flowers bloom in different colours during spring, making the forest sections especially beautiful."
+    },
+    {
+        "id": 146,
+        "original_number": 6,
+        "category": "Ghorepani Poon Hill Trail",
+        "category_type": "trek",
+        "question": "Which village is famous for its long stone staircase?",
+        "options": {
+            "A": "Ulleri",
+            "B": "Namche Bazaar",
+            "C": "Samdo",
+            "D": "Staircase Kingdom"
+        },
+        "correct_answer": "A",
+        "explanation": "The climb toward Ulleri includes a long series of stone steps. It is one of the most memorable uphill sections of the trek!"
+    },
+    {
+        "id": 147,
+        "original_number": 7,
+        "category": "Ghorepani Poon Hill Trail",
+        "category_type": "trek",
+        "question": "Which type of forest do trekkers pass through on the way to Ghorepani?",
+        "options": {
+            "A": "Mangrove forest",
+            "B": "Oak and rhododendron forest",
+            "C": "Palm tree forest",
+            "D": "A forest of giant broccoli"
+        },
+        "correct_answer": "B",
+        "explanation": "The trail passes through beautiful oak, magnolia and rhododendron woodland as it climbs toward Ghorepani."
+    },
+    {
+        "id": 148,
+        "original_number": 8,
+        "category": "Ghorepani Poon Hill Trail",
+        "category_type": "trek",
+        "question": "What kind of place is Ghorepani?",
+        "options": {
+            "A": "An international airport",
+            "B": "A beach town",
+            "C": "A mountain village",
+            "D": "A secret underwater city"
+        },
+        "correct_answer": "C",
+        "explanation": "Ghorepani is a mountain village located along the ridge, surrounded by beautiful forest landscapes."
+    },
+    {
+        "id": 149,
+        "original_number": 9,
+        "category": "Ghorepani Poon Hill Trail",
+        "category_type": "trek",
+        "question": "When do trekkers usually hike to Poon Hill?",
+        "options": {
+            "A": "Early morning",
+            "B": "Midnight after dinner",
+            "C": "Late afternoon only",
+            "D": "Whenever their alarm clock feels happy"
+        },
+        "correct_answer": "A",
+        "explanation": "Trekkers usually start before dawn so they can reach the viewpoint in time to watch the sunrise over the Himalayas."
+    },
+    {
+        "id": 150,
+        "original_number": 10,
+        "category": "Ghorepani Poon Hill Trail",
+        "category_type": "trek",
+        "question": "Which famous mountain is visible from Poon Hill?",
+        "options": {
+            "A": "Mount Fuji",
+            "B": "Kilimanjaro",
+            "C": "Dhaulagiri",
+            "D": "Mount Everest only"
+        },
+        "correct_answer": "C",
+        "explanation": "Poon Hill offers views of Dhaulagiri, Annapurna I, Annapurna South, Machhapuchhre and several other Himalayan peaks."
+    },
+    {
+        "id": 151,
+        "original_number": 11,
+        "category": "Ghorepani Poon Hill Trail",
+        "category_type": "trek",
+        "question": "What type of route is the Ghorepani–Poon Hill Trek?",
+        "options": {
+            "A": "Road-only route",
+            "B": "Full circuit",
+            "C": "One-way walking route",
+            "D": "An endless walking loop"
+        },
+        "correct_answer": "B",
+        "explanation": "The trek follows a circuit through different villages and forest trails before returning toward Pokhara."
+    },
+    {
+        "id": 152,
+        "original_number": 12,
+        "category": "Ghorepani Poon Hill Trail",
+        "category_type": "trek",
+        "question": "Which traditional village is visited later in the trek?",
+        "options": {
+            "A": "Gorakshep",
+            "B": "Samagaon",
+            "C": "Kyanjin Gompa",
+            "D": "Ghandruk"
+        },
+        "correct_answer": "D",
+        "explanation": "Ghandruk is a beautiful traditional Gurung village known for its stone-paved lanes and mountain scenery. 🎨 Area & Culture"
+    },
+    {
+        "id": 153,
+        "original_number": 13,
+        "category": "Ghorepani Poon Hill Trail",
+        "category_type": "trek",
+        "question": "Which cultural community is especially associated with Ghandruk?",
+        "options": {
+            "A": "Gurung community",
+            "B": "Viking community",
+            "C": "Egyptian community",
+            "D": "The Mountain Cookie Association"
+        },
+        "correct_answer": "A",
+        "explanation": "Ghandruk is well known for its Gurung cultural heritage, traditional houses and beautiful village surroundings."
+    },
+    {
+        "id": 154,
+        "original_number": 14,
+        "category": "Ghorepani Poon Hill Trail",
+        "category_type": "trek",
+        "question": "Where do trekkers commonly stay during this journey?",
+        "options": {
+            "A": "Cruise ships",
+            "B": "Tea houses and lodges",
+            "C": "Luxury resorts only",
+            "D": "Treehouses in the ocean"
+        },
+        "correct_answer": "B",
+        "explanation": "Tea houses and lodges are the standard accommodation along the Ghorepani–Poon Hill route."
+    },
+    {
+        "id": 155,
+        "original_number": 15,
+        "category": "Ghorepani Poon Hill Trail",
+        "category_type": "trek",
+        "question": "Why is the Poon Hill Trek popular with many visitors?",
+        "options": {
+            "A": "It has no uphill walking",
+            "B": "It can be completed entirely by car",
+            "C": "It combines mountain views, villages and forests",
+            "D": "It has a shopping mall at every turn"
+        },
+        "correct_answer": "C",
+        "explanation": "The trek offers a little bit of everything: traditional villages, beautiful forests, terraced hillsides and spectacular Himalayan viewpoints. 🌸 Seasons & Weather"
+    },
+    {
+        "id": 156,
+        "original_number": 16,
+        "category": "Ghorepani Poon Hill Trail",
+        "category_type": "trek",
+        "question": "Which season is especially beautiful because of blooming rhododendrons?",
+        "options": {
+            "A": "Monsoon",
+            "B": "Mid-winter",
+            "C": "Late summer only",
+            "D": "Spring"
+        },
+        "correct_answer": "D",
+        "explanation": "March to May is a colourful time to visit because rhododendron forests burst into bloom."
+    },
+    {
+        "id": 157,
+        "original_number": 17,
+        "category": "Ghorepani Poon Hill Trail",
+        "category_type": "trek",
+        "question": "What can monsoon season bring to the trail?",
+        "options": {
+            "A": "Heavy rain and wetter trails",
+            "B": "Guaranteed clear skies",
+            "C": "Desert heat",
+            "D": "Flying umbrellas and dancing clouds"
+        },
+        "correct_answer": "A",
+        "explanation": "June to August can bring heavy rainfall, leeches and reduced mountain visibility."
+    },
+    {
+        "id": 158,
+        "original_number": 18,
+        "category": "Ghorepani Poon Hill Trail",
+        "category_type": "trek",
+        "question": "Which period is popular for clearer mountain views?",
+        "options": {
+            "A": "June–August",
+            "B": "September–November",
+            "C": "July only",
+            "D": "January only"
+        },
+        "correct_answer": "B",
+        "explanation": "Autumn generally brings clearer skies, stable weather and excellent visibility of the Himalayan peaks. 🚨 Safety"
+    },
+    {
+        "id": 159,
+        "original_number": 19,
+        "category": "Ghorepani Poon Hill Trail",
+        "category_type": "trek",
+        "question": "Why should trekkers maintain a steady pace on this route?",
+        "options": {
+            "A": "Because running attracts mountain monsters",
+            "B": "To avoid traffic lights",
+            "C": "Because there are sustained climbs and long stone stairways",
+            "D": "To make the mountains wait for them"
+        },
+        "correct_answer": "C",
+        "explanation": "Long staircases and uphill sections can be tiring, so regular breaks, hydration and steady pacing help make the journey more comfortable."
+    },
+    {
+        "id": 160,
+        "original_number": 20,
+        "category": "Ghorepani Poon Hill Trail",
+        "category_type": "trek",
+        "question": "What best describes the Ghorepani–Poon Hill experience?",
+        "options": {
+            "A": "A technical climbing expedition",
+            "B": "A desert safari",
+            "C": "A city heritage walk",
+            "D": "A short mountain journey combining nature, culture and viewpoints"
+        },
+        "correct_answer": "D",
+        "explanation": "The trek combines Magar and Gurung villages, rhododendron forests and the famous Poon Hill sunrise viewpoint."
+    },
+    {
+        "id": 161,
+        "original_number": 1,
+        "category": "Shey Phoksundo Trail",
+        "category_type": "trek",
+        "question": "What is Shey Phoksundo especially famous for?",
+        "options": {
+            "A": "A giant desert",
+            "B": "A tropical beach",
+            "C": "A beautiful turquoise alpine lake",
+            "D": "A floating shopping mall"
+        },
+        "correct_answer": "C",
+        "explanation": "Phoksundo Lake is famous for its striking deep-blue to turquoise water surrounded by dramatic Himalayan mountains."
+    },
+    {
+        "id": 162,
+        "original_number": 2,
+        "category": "Shey Phoksundo Trail",
+        "category_type": "trek",
+        "question": "Which region is the Shey Phoksundo Trek located in?",
+        "options": {
+            "A": "Annapurna Region",
+            "B": "Dolpo Region",
+            "C": "Everest Region",
+            "D": "The Kingdom of Snow Dragons"
+        },
+        "correct_answer": "B",
+        "explanation": "Shey Phoksundo lies in the remote Dolpo Region of western Nepal."
+    },
+    {
+        "id": 163,
+        "original_number": 3,
+        "category": "Shey Phoksundo Trail",
+        "category_type": "trek",
+        "question": "What kind of adventure is the Shey Phoksundo Trek?",
+        "options": {
+            "A": "A city sightseeing tour",
+            "B": "A tropical beach holiday",
+            "C": "A mountain shopping trip",
+            "D": "A remote mountain and lake trek"
+        },
+        "correct_answer": "D",
+        "explanation": "The journey passes through remote valleys, forests, dramatic gorges and traditional mountain settlements."
+    },
+    {
+        "id": 164,
+        "original_number": 4,
+        "category": "Shey Phoksundo Trail",
+        "category_type": "trek",
+        "question": "Which protected area does the trail enter?",
+        "options": {
+            "A": "Shey-Phoksundo National Park",
+            "B": "Chitwan National Park",
+            "C": "Sagarmatha National Park",
+            "D": "The National Park of Giant Yaks"
+        },
+        "correct_answer": "A",
+        "explanation": "Shey-Phoksundo National Park protects the beautiful landscapes, wildlife and cultural heritage of the Dolpo region."
+    },
+    {
+        "id": 165,
+        "original_number": 5,
+        "category": "Shey Phoksundo Trail",
+        "category_type": "trek",
+        "question": "Which valley does much of the trek follow?",
+        "options": {
+            "A": "Dudh Koshi Valley",
+            "B": "Marsyangdi Valley",
+            "C": "Suligad Valley",
+            "D": "The Valley of Lost Trekking Boots"
+        },
+        "correct_answer": "C",
+        "explanation": "The route follows Suligad Valley through forests, river crossings and impressive mountain gorges."
+    },
+    {
+        "id": 166,
+        "original_number": 6,
+        "category": "Shey Phoksundo Trail",
+        "category_type": "trek",
+        "question": "What kind of scenery can trekkers expect along the route?",
+        "options": {
+            "A": "Beaches and palm trees",
+            "B": "Forests, gorges and alpine landscapes",
+            "C": "Desert dunes",
+            "D": "City highways and skyscrapers"
+        },
+        "correct_answer": "B",
+        "explanation": "The trek combines forested valleys, dramatic gorges, traditional settlements and rugged mountain landscapes."
+    },
+    {
+        "id": 167,
+        "original_number": 7,
+        "category": "Shey Phoksundo Trail",
+        "category_type": "trek",
+        "question": "Which village is located beside Phoksundo Lake?",
+        "options": {
+            "A": "Namche Bazaar",
+            "B": "Ghandruk",
+            "C": "Samagaon",
+            "D": "Ringmo"
+        },
+        "correct_answer": "D",
+        "explanation": "Ringmo is a traditional village beside Phoksundo Lake and is one of the cultural highlights of the trek."
+    },
+    {
+        "id": 168,
+        "original_number": 8,
+        "category": "Shey Phoksundo Trail",
+        "category_type": "trek",
+        "question": "Which cultural tradition is especially associated with the Phoksundo area?",
+        "options": {
+            "A": "Bon tradition",
+            "B": "Roman tradition",
+            "C": "Viking tradition",
+            "D": "The Ancient Yak Dancing Tradition"
+        },
+        "correct_answer": "A",
+        "explanation": "The Ringmo and Phoksundo area is strongly associated with Bon cultural heritage and religious traditions."
+    },
+    {
+        "id": 169,
+        "original_number": 9,
+        "category": "Shey Phoksundo Trail",
+        "category_type": "trek",
+        "question": "Which monastery can trekkers visit near Phoksundo Lake?",
+        "options": {
+            "A": "Tengboche Monastery",
+            "B": "Kopan Monastery",
+            "C": "Thashung Gompa",
+            "D": "The Monastery of Sleeping Penguins"
+        },
+        "correct_answer": "C",
+        "explanation": "Thashung Gompa is a historic monastery near Phoksundo Lake associated with the Bon tradition."
+    },
+    {
+        "id": 170,
+        "original_number": 10,
+        "category": "Shey Phoksundo Trail",
+        "category_type": "trek",
+        "question": "What makes the landscape around Phoksundo Lake look so dramatic?",
+        "options": {
+            "A": "Flat farmland",
+            "B": "Steep cliffs and mountain slopes",
+            "C": "Sand dunes",
+            "D": "Ocean waves"
+        },
+        "correct_answer": "B",
+        "explanation": "The lake sits beneath steep cliffs and towering mountain slopes, creating a spectacular natural setting."
+    },
+    {
+        "id": 171,
+        "original_number": 11,
+        "category": "Shey Phoksundo Trail",
+        "category_type": "trek",
+        "question": "Which waterfall can trekkers see along the approach to Phoksundo Lake?",
+        "options": {
+            "A": "A waterfall made of chocolate",
+            "B": "A desert waterfall",
+            "C": "A waterfall inside a shopping mall",
+            "D": "Suligad Waterfall"
+        },
+        "correct_answer": "D",
+        "explanation": "Suligad Waterfall is one of the natural highlights along the route as trekkers climb toward the Phoksundo Valley."
+    },
+    {
+        "id": 172,
+        "original_number": 12,
+        "category": "Shey Phoksundo Trail",
+        "category_type": "trek",
+        "question": "Which types of forests can be found along parts of the lower route?",
+        "options": {
+            "A": "Pine, cedar and bamboo forests",
+            "B": "Mangrove forests",
+            "C": "Palm tree forests",
+            "D": "Cactus forests"
+        },
+        "correct_answer": "A",
+        "explanation": "The lower trail passes through different types of mountain vegetation, including pine, cedar and bamboo."
+    },
+    {
+        "id": 173,
+        "original_number": 13,
+        "category": "Shey Phoksundo Trail",
+        "category_type": "trek",
+        "question": "How do trekkers reach the Dolpo area on this itinerary?",
+        "options": {
+            "A": "By cruise ship",
+            "B": "By train",
+            "C": "By mountain flight",
+            "D": "By flying carpet"
+        },
+        "correct_answer": "C",
+        "explanation": "The journey includes flights from Kathmandu to Nepalgunj and then onward to Juphal in Dolpo."
+    },
+    {
+        "id": 174,
+        "original_number": 14,
+        "category": "Shey Phoksundo Trail",
+        "category_type": "trek",
+        "question": "What type of route is the Shey Phoksundo Trek?",
+        "options": {
+            "A": "Full circuit",
+            "B": "Out-and-back route",
+            "C": "Road-only route",
+            "D": "One-way rocket journey"
+        },
+        "correct_answer": "B",
+        "explanation": "After reaching Ringmo and Phoksundo Lake, trekkers retrace much of the same valley toward Juphal."
+    },
+    {
+        "id": 175,
+        "original_number": 15,
+        "category": "Shey Phoksundo Trail",
+        "category_type": "trek",
+        "question": "What types of accommodation can trekkers use along this remote route?",
+        "options": {
+            "A": "Luxury cruise cabins",
+            "B": "City hotels only",
+            "C": "Treehouses in the ocean",
+            "D": "Tea houses, homestays and tents"
+        },
+        "correct_answer": "D",
+        "explanation": "Because Dolpo is a remote trekking destination, accommodation can include local homestays, tea houses and camping options. 🌸 Seasons & Weather"
+    },
+    {
+        "id": 176,
+        "original_number": 16,
+        "category": "Shey Phoksundo Trail",
+        "category_type": "trek",
+        "question": "Which period is recommended for visiting Shey Phoksundo?",
+        "options": {
+            "A": "May–June",
+            "B": "January only",
+            "C": "December only",
+            "D": "February only"
+        },
+        "correct_answer": "A",
+        "explanation": "May and June offer pleasant trekking temperatures, wildflowers and beautiful lake views."
+    },
+    {
+        "id": 177,
+        "original_number": 17,
+        "category": "Shey Phoksundo Trail",
+        "category_type": "trek",
+        "question": "Which other period is recommended for clear skies and stable weather?",
+        "options": {
+            "A": "July only",
+            "B": "January–February",
+            "C": "September–October",
+            "D": "December only"
+        },
+        "correct_answer": "C",
+        "explanation": "September and October generally offer clearer mountain skies, colourful vegetation and more stable weather."
+    },
+    {
+        "id": 178,
+        "original_number": 18,
+        "category": "Shey Phoksundo Trail",
+        "category_type": "trek",
+        "question": "Why can trekking in Dolpo sometimes be possible during the monsoon?",
+        "options": {
+            "A": "It never rains anywhere in Nepal",
+            "B": "Dolpo lies partly in a rain-shadow area",
+            "C": "The mountains have giant umbrellas",
+            "D": "The lake magically stops rainfall"
+        },
+        "correct_answer": "B",
+        "explanation": "Parts of Dolpo receive less rainfall because of the surrounding mountains. However, flights can still be affected by monsoon weather. 🚨 Safety"
+    },
+    {
+        "id": 179,
+        "original_number": 19,
+        "category": "Shey Phoksundo Trail",
+        "category_type": "trek",
+        "question": "What is one possible travel challenge when visiting Shey Phoksundo?",
+        "options": {
+            "A": "Too many highways",
+            "B": "Too many shopping malls",
+            "C": "There are no remote sections",
+            "D": "Mountain flights can be delayed by weather"
+        },
+        "correct_answer": "D",
+        "explanation": "Flights to and from Juphal depend heavily on weather conditions, so keeping extra buffer days in your itinerary is a smart idea."
+    },
+    {
+        "id": 180,
+        "original_number": 20,
+        "category": "Shey Phoksundo Trail",
+        "category_type": "trek",
+        "question": "Which description best captures the Shey Phoksundo experience?",
+        "options": {
+            "A": "A remote wilderness adventure with turquoise lake scenery and distinctive culture",
+            "B": "A city sightseeing tour",
+            "C": "A tropical beach escape",
+            "D": "A short shopping trip"
+        },
+        "correct_answer": "A",
+        "explanation": "Shey Phoksundo combines the stunning Phoksundo Lake, forested valleys, dramatic mountain landscapes and the distinctive Bon cultural heritage of Lower Dolpo."
+    },
+    {
+        "id": 181,
+        "original_number": 1,
+        "category": "Trekking & Safety",
+        "category_type": "topic",
+        "question": "What is the primary purpose of taking an \"acclimatization day\" during a high-altitude trek?",
+        "options": {
+            "A": "To binge-watch local TV shows in your teahouse",
+            "B": "To allow your body to adjust to lower oxygen levels",
+            "C": "To convince your legs to stop holding a grudge against you",
+            "D": "To wait until someone invents a mountain escalator"
+        },
+        "correct_answer": "B",
+        "explanation": "Acclimatization days allow your body to produce more red blood cells and adapt to lower air pressure, preventing Acute Mountain Sickness (AMS)."
+    },
+    {
+        "id": 182,
+        "original_number": 2,
+        "category": "Trekking & Safety",
+        "category_type": "topic",
+        "question": "If you encounter a mule or yak train on a narrow trail, what is the safest action?",
+        "options": {
+            "A": "Try to challenge the lead yak to a staring contest",
+            "B": "Attempt to leapfrog over them one by one",
+            "C": "Step to the uphill (mountain) side of the trail and wait",
+            "D": "Stand on the cliff edge and wave like a parade host"
+        },
+        "correct_answer": "C",
+        "explanation": "Always step to the uphill side! If a pack animal gets spooked or bumps you on the downhill side, you could fall off the cliff edge."
+    },
+    {
+        "id": 183,
+        "original_number": 3,
+        "category": "Trekking & Safety",
+        "category_type": "topic",
+        "question": "What is the golden rule regarding altitude?",
+        "options": {
+            "A": "Climb high, sleep low",
+            "B": "Run uphill fast, cry downhill slow",
+            "C": "Sleep as high as possible so you can touch clouds",
+            "D": "Only walk when the moon is visible"
+        },
+        "correct_answer": "A",
+        "explanation": "\"Climb high, sleep low\" means you can hike to a higher elevation during the day for acclimatization, but you should return to a lower altitude to sleep."
+    },
+    {
+        "id": 184,
+        "original_number": 4,
+        "category": "Trekking & Safety",
+        "category_type": "topic",
+        "question": "What should you do immediately if you suspect someone has severe Acute Mountain Sickness (AMS)?",
+        "options": {
+            "A": "Tell them a funny joke to make them forget about it",
+            "B": "Offer them hot spicy noodles and hope for the best",
+            "C": "Descend to a lower altitude immediately",
+            "D": "Wrap them in a sleeping bag and roll them like a burrito"
+        },
+        "correct_answer": "C",
+        "explanation": "Descending is the only guaranteed cure for severe AMS—waiting or sleeping can be fatal if the condition worsens into HAPE or HACE"
+    },
+    {
+        "id": 185,
+        "original_number": 5,
+        "category": "Trekking & Safety",
+        "category_type": "topic",
+        "question": "Why are trekking poles highly recommended for steep descents?",
+        "options": {
+            "A": "To look like an elite Olympic skier lost in Nepal",
+            "B": "To reduce the impact on your knees",
+            "C": "To roast oversized marshmallows over campfires",
+            "D": "To challenge passing goats to friendly jousting duels"
+        },
+        "correct_answer": "B",
+        "explanation": "Trekking poles can reduce compressive forces on your knees by up to 25%, significantly reducing fatigue and injury risk on long downhill sections."
+    },
+    {
+        "id": 186,
+        "original_number": 6,
+        "category": "Trekking & Safety",
+        "category_type": "topic",
+        "question": "What is the \"TIMS\" card required for in Nepal?",
+        "options": {
+            "A": "Unlimited free refills of yak butter tea",
+            "B": "Tracking trekkers for safety and search-and-rescue",
+            "C": "VIP access to mountain disco parties",
+            "D": "A passport stamp for wild mountain goats"
+        },
+        "correct_answer": "B",
+        "explanation": "The Trekkers' Information Management System (TIMS) card helps authorities keep track of trekkers' whereabouts in case of emergencies or natural disasters."
+    },
+    {
+        "id": 187,
+        "original_number": 7,
+        "category": "Trekking & Safety",
+        "category_type": "topic",
+        "question": "What is a common symptom of mild altitude sickness?",
+        "options": {
+            "A": "Sudden desire to dance the salsa",
+            "B": "Headache and nausea",
+            "C": "Spontaneous ability to speak YETI language",
+            "D": "Extreme urge to eat ice cubes"
+        },
+        "correct_answer": "B",
+        "explanation": "Mild AMS typically presents as a headache, nausea, dizziness, and fatigue. If these symptoms worsen, it's a clear sign to descend!"
+    },
+    {
+        "id": 188,
+        "original_number": 8,
+        "category": "Trekking & Safety",
+        "category_type": "topic",
+        "question": "Why should you avoid drinking untreated water on the trail?",
+        "options": {
+            "A": "Unfiltered water makes your hair turn purple",
+            "B": "It may contain bacteria causing Giardia or cholera",
+            "C": "Stream water is reserved strictly for wild ducks",
+            "D": "Cold water turns your stomach into solid ice"
+        },
+        "correct_answer": "B",
+        "explanation": "Untreated water can harbor bacteria, viruses, and parasites. Always use purification tablets, a filter, or boil your water!"
+    },
+    {
+        "id": 189,
+        "original_number": 9,
+        "category": "Trekking & Safety",
+        "category_type": "topic",
+        "question": "What should you do if you get separated from your trekking group?",
+        "options": {
+            "A": "Panic, start sprinting, and challenge the mountains to a race",
+            "B": "Build a giant snow castle and live there forever",
+            "C": "Stay put and blow a whistle",
+            "D": "Start yodeling as loudly as possible"
+        },
+        "correct_answer": "C",
+        "explanation": "Staying put makes it far easier for search parties to locate you, and a safety whistle carries much further than a human voice."
+    },
+    {
+        "id": 190,
+        "original_number": 10,
+        "category": "Trekking & Safety",
+        "category_type": "topic",
+        "question": "What is the main role of a trekking \"porter\" in Nepal?",
+        "options": {
+            "A": "To carry heavy loads and gear for trekkers",
+            "B": "To carry trekkers piggyback-style up the hills",
+            "C": "To perform live musical solos every evening",
+            "D": "To keep wild monkeys away with a flyswatter"
+        },
+        "correct_answer": "A",
+        "explanation": "Porters carry heavy luggage so trekkers can hike comfortably; it is crucial to keep your porter's load under legal limits (usually 20–25kg)."
+    },
+    {
+        "id": 191,
+        "original_number": 11,
+        "category": "Trekking & Safety",
+        "category_type": "topic",
+        "question": "What should you do if caught in a thunderstorm above the tree line?",
+        "options": {
+            "A": "Hold your metal trekking poles high like lightning rods",
+            "B": "Crouch down low on your backpack",
+            "C": "Challenge the storm clouds to an arm-wrestling match",
+            "D": "Run in circles hoping the rain gets dizzy"
+        },
+        "correct_answer": "B",
+        "explanation": "Above the treeline, you are the tallest object—crouching low on your insulated backpack minimizes ground contact and lightning strike risk."
+    },
+    {
+        "id": 192,
+        "original_number": 12,
+        "category": "Trekking & Safety",
+        "category_type": "topic",
+        "question": "Why is it important to wear sunglasses with high UV protection on a glacier or snow pass?",
+        "options": {
+            "A": "To look like a Hollywood movie star on vacation",
+            "B": "To prevent snow blindness",
+            "C": "So wild eagles can't make eye contact with you",
+            "D": "To hide the fact that you are taking a quick nap while walking"
+        },
+        "correct_answer": "B",
+        "explanation": "Snow reflects up to 80% of UV rays! Without proper glacier glasses, you can burn your cornea, causing temporary but painful \"snow blindness.\" 🎨"
+    },
+    {
+        "id": 193,
+        "original_number": 13,
+        "category": "Culture & Etiquette",
+        "category_type": "topic",
+        "question": "What does the traditional Nepali greeting \"Namaste\" literally mean?",
+        "options": {
+            "A": "\"Please give me more snacks right now\"",
+            "B": "\"I bow to the divine in you\"",
+            "C": "\"Beware of the mountain yak behind you\"",
+            "D": "\"Nice shoes, where did you buy them?\""
+        },
+        "correct_answer": "B",
+        "explanation": "Namaste is a sign of deep respect; pressing your palms together at your chest symbolizes acknowledging the divine spark in the other person."
+    },
+    {
+        "id": 194,
+        "original_number": 14,
+        "category": "Culture & Etiquette",
+        "category_type": "topic",
+        "question": "Which direction should you walk around a Buddhist Stupa (like Boudhanath)?",
+        "options": {
+            "A": "Clockwise",
+            "B": "Counter-clockwise while moonwalking",
+            "C": "Zig-zagging back and forth",
+            "D": "You must do three backflips first"
+        },
+        "correct_answer": "A",
+        "explanation": "Buddhist tradition dictates walking clockwise around stupas and mani walls, keeping the sacred structure on your right side."
+    },
+    {
+        "id": 195,
+        "original_number": 15,
+        "category": "Culture & Etiquette",
+        "category_type": "topic",
+        "question": "What should you remove before entering a Hindu temple or a Nepali home?",
+        "options": {
+            "A": "Your socks and shirt",
+            "B": "Your hiking backpack and watch",
+            "C": "Your shoes (and often leather items)",
+            "D": "Your glasses so you can't see anything"
+        },
+        "correct_answer": "C",
+        "explanation": "Shoes are considered impure in Nepali tradition. In many Hindu temples, leather items like belts and bags must also be removed."
+    },
+    {
+        "id": 196,
+        "original_number": 16,
+        "category": "Culture & Etiquette",
+        "category_type": "topic",
+        "question": "Why is it considered disrespectful to touch someone's head in Nepal?",
+        "options": {
+            "A": "You might mess up their expensive hair gel",
+            "B": "The head is considered the most sacred part of the body",
+            "C": "You might accidentally activate their secret reboot button",
+            "D": "It summons a sudden rainstorm"
+        },
+        "correct_answer": "B",
+        "explanation": "In Hindu and Buddhist cultures, the head is the highest and purest part of the body, while the feet are considered the lowest and impure."
+    },
+    {
+        "id": 197,
+        "original_number": 17,
+        "category": "Culture & Etiquette",
+        "category_type": "topic",
+        "question": "What are the five colors of Tibetan prayer flags (Lungta) meant to represent?",
+        "options": {
+            "A": "The five power ranger colors",
+            "B": "The five elements (Water, Earth, Fire, Wind, Space)",
+            "C": "Five different flavors of fruit candy",
+            "D": "The top five highest peaks in the world"
+        },
+        "correct_answer": "B",
+        "explanation": "The five colors are Blue (Space), White (Air), Red (Fire), Green (Water), and Yellow (Earth)."
+    },
+    {
+        "id": 198,
+        "original_number": 18,
+        "category": "Culture & Etiquette",
+        "category_type": "topic",
+        "question": "Which hand should you use to eat, pass money, or hand something to a Nepali person?",
+        "options": {
+            "A": "Your left foot",
+            "B": "Right hand",
+            "C": "Left hand while keeping your eyes closed",
+            "D": "Use a pair of wooden chopsticks only"
+        },
+        "correct_answer": "B",
+        "explanation": "The right hand is used for eating and handing items, while the left hand is traditionally reserved for personal hygiene and deemed impolite for passing objects."
+    },
+    {
+        "id": 199,
+        "original_number": 19,
+        "category": "Culture & Etiquette",
+        "category_type": "topic",
+        "question": "What is a \"Tika\"?",
+        "options": {
+            "A": "A tiny mountain bird that steals your lunch",
+            "B": "A colored powder or yogurt mixture applied to the forehead",
+            "C": "A special kick used in Nepali martial arts",
+            "D": "A very spicy soup that makes you cry"
+        },
+        "correct_answer": "B",
+        "explanation": "Tika is a mixture of vermilion powder, yogurt, and rice applied to the forehead as a blessing during major festivals like Dashain."
+    },
+    {
+        "id": 200,
+        "original_number": 20,
+        "category": "Culture & Etiquette",
+        "category_type": "topic",
+        "question": "What is the name of the living goddess worshipped in Kathmandu?",
+        "options": {
+            "A": "Kumari",
+            "B": "Wonder Woman",
+            "C": "Queen Elsa",
+            "D": "Mountain Mother"
+        },
+        "correct_answer": "A",
+        "explanation": "The Kumari is a young girl chosen from the Newar Buddhist community believed to be the physical incarnation of the goddess Taleju."
+    },
+    {
+        "id": 201,
+        "original_number": 21,
+        "category": "Culture & Etiquette",
+        "category_type": "topic",
+        "question": "During which festival do Nepalis fly kites, put on Tika, and swing on giant bamboo swings?",
+        "options": {
+            "A": "The Great Himalayan Pillow Fight",
+            "B": "Dashain",
+            "C": "International Yak Racing Day",
+            "D": "The Winter Pajama Carnival"
+        },
+        "correct_answer": "B",
+        "explanation": "Dashain is the longest and biggest festival in Nepal, celebrating the victory of good over evil across fifteen vibrant days!"
+    },
+    {
+        "id": 202,
+        "original_number": 22,
+        "category": "Culture & Etiquette",
+        "category_type": "topic",
+        "question": "How should you behave if you see a religious procession or cremation taking place at Pashupatinath?",
+        "options": {
+            "A": "Run up and take a group selfie with live flash",
+            "B": "Be respectful, keep a distance, and avoid pointing",
+            "C": "Start live-streaming on social media while shouting",
+            "D": "Ask if you can roast marshmallows nearby"
+        },
+        "correct_answer": "B",
+        "explanation": "Cremations at Pashupatinath are sacred open-air Hindu ceremonies—tourists should observe quietly from across the Bagmati River."
+    },
+    {
+        "id": 203,
+        "original_number": 23,
+        "category": "Culture & Etiquette",
+        "category_type": "topic",
+        "question": "What is \"Tihar\" the festival of?",
+        "options": {
+            "A": "Lights, brothers and sisters, and animals",
+            "B": "Wearing funny hats and eating ice cream",
+            "C": "Throwing water balloons at strangers",
+            "D": "Running away from friendly monkeys"
+        },
+        "correct_answer": "A",
+        "explanation": "Tihar honors Laxmi (goddess of wealth), dogs, cows, crows, and brothers, lighting up homes with oil lamps and colorful Rangoli designs."
+    },
+    {
+        "id": 204,
+        "original_number": 24,
+        "category": "Geography & Nature",
+        "category_type": "topic",
+        "question": "What is the local Nepali name for Mount Everest?",
+        "options": {
+            "A": "Big Tall Rock",
+            "B": "Sagarmatha",
+            "C": "Mega Mountain 3000",
+            "D": "Cloud Toucher Peak"
+        },
+        "correct_answer": "B",
+        "explanation": "In Nepal, Mount Everest is called Sagarmatha (\"Forehead of the Sky\"), while its Tibetan name is Chomolungma (\"Goddess Mother of the World\")."
+    },
+    {
+        "id": 205,
+        "original_number": 25,
+        "category": "Geography & Nature",
+        "category_type": "topic",
+        "question": "Which lake is the centerpiece of the tourist city of Pokhara?",
+        "options": {
+            "A": "Lake Monster Bay",
+            "B": "Phewa Lake",
+            "C": "Soda Pop Lagoon",
+            "D": "Cold Ice Pond"
+        },
+        "correct_answer": "B",
+        "explanation": "Phewa Lake is world-famous for reflecting the holy peak Machhapuchhre (Fishtail) on its calm surface on clear mornings."
+    },
+    {
+        "id": 206,
+        "original_number": 26,
+        "category": "Geography & Nature",
+        "category_type": "topic",
+        "question": "Which National Park is best known for its population of Greater One-Horned Rhinos?",
+        "options": {
+            "A": "Jurassic Park Nepal",
+            "B": "Chitwan National Park",
+            "C": "Dino Valley Sanctuary",
+            "D": "Safari Kingdom"
+        },
+        "correct_answer": "B",
+        "explanation": "Chitwan National Park, a UNESCO World Heritage site in the Terai lowlands, is Nepal's premier sanctuary for rhinos, royal Bengal tigers, and elephants."
+    },
+    {
+        "id": 207,
+        "original_number": 27,
+        "category": "Geography & Nature",
+        "category_type": "topic",
+        "question": "What is the highest pass on the classic Annapurna Circuit trek?",
+        "options": {
+            "A": "Thorong La",
+            "B": "Rollercoaster Pass",
+            "C": "Big Slope Gap",
+            "D": "Dizzy Heights Pass"
+        },
+        "correct_answer": "A",
+        "explanation": "Thorong La Pass sits at an elevation of 5,416 meters (17,769 ft), marking the highest and most thrilling point of the Annapurna Circuit."
+    },
+    {
+        "id": 208,
+        "original_number": 28,
+        "category": "Geography & Nature",
+        "category_type": "topic",
+        "question": "What is the national flower of Nepal?",
+        "options": {
+            "A": "Giant Dandelion",
+            "B": "Rhododendron (Lali Gurans)",
+            "C": "Plastic Rose",
+            "D": "Wild Cactus"
+        },
+        "correct_answer": "B",
+        "explanation": "Known locally as Lali Gurans, towering rhododendron trees bloom across Himalayan hillsides in brilliant shades of red, pink, and white every spring."
+    },
+    {
+        "id": 209,
+        "original_number": 29,
+        "category": "Geography & Nature",
+        "category_type": "topic",
+        "question": "What is the national bird of Nepal?",
+        "options": {
+            "A": "Himalayan Monal (Danphe)",
+            "B": "Disco Peacock",
+            "C": "Flying Penguin",
+            "D": "Angry Pigeon"
+        },
+        "correct_answer": "A",
+        "explanation": "The Danphe is a stunning multi-colored high-altitude pheasant whose metallic rainbow feathers reflect shimmering light in high mountain meadows."
+    },
+    {
+        "id": 210,
+        "original_number": 30,
+        "category": "Geography & Nature",
+        "category_type": "topic",
+        "question": "Which of these is the largest lake in Nepal?",
+        "options": {
+            "A": "Mirror Lake",
+            "B": "Rara Lake",
+            "C": "Deep Blue Puddle",
+            "D": "Giant Fish Bay"
+        },
+        "correct_answer": "B",
+        "explanation": "Located in the remote Mugu district, pristine Rara Lake sits at 2,990 meters elevation and is both the largest and deepest lake in Nepal."
+    },
+    {
+        "id": 211,
+        "original_number": 31,
+        "category": "Geography & Nature",
+        "category_type": "topic",
+        "question": "What is the flat, fertile southern region of Nepal called?",
+        "options": {
+            "A": "The Flatland Pancake",
+            "B": "The Terai",
+            "C": "The Green Carpet",
+            "D": "Jungle Land"
+        },
+        "correct_answer": "B",
+        "explanation": "The Terai forms the northern edge of the Gangetic Plain, serving as Nepal's agricultural heartland and dense tropical wildlife haven."
+    },
+    {
+        "id": 212,
+        "original_number": 32,
+        "category": "Geography & Nature",
+        "category_type": "topic",
+        "question": "How tall is Mount Everest (official joint measurement)?",
+        "options": {
+            "A": "Exactly 100,000 feet",
+            "B": "8,848.86 meters",
+            "C": "10 miles high",
+            "D": "5,000 meters"
+        },
+        "correct_answer": "B",
+        "explanation": "In December 2020, Nepal and China jointly announced the official remeasured height of Everest as 8,848.86 meters (29,031.7 ft)."
+    },
+    {
+        "id": 213,
+        "original_number": 33,
+        "category": "Geography & Nature",
+        "category_type": "topic",
+        "question": "Which town is known as the \"Gateway to the Everest Region\"?",
+        "options": {
+            "A": "Cloud City",
+            "B": "Namche Bazaar",
+            "C": "Sherpa Metropolis",
+            "D": "Base Camp Station"
+        },
+        "correct_answer": "B",
+        "explanation": "Namche Bazaar (3,440m) is an amphitheater-shaped Sherpa town where trekkers acclimatize while enjoying high-altitude cafes and bakeries."
+    },
+    {
+        "id": 214,
+        "original_number": 34,
+        "category": "Geography & Nature",
+        "category_type": "topic",
+        "question": "Which three ancient royal cities make up the Kathmandu Valley?",
+        "options": {
+            "A": "Kathmandu, Atlantis, El Dorado",
+            "B": "Kathmandu, Patan (Lalitpur), Bhaktapur",
+            "C": "Kathmandu, New York, London",
+            "D": "Kathmandu, Pokhara, Lukla"
+        },
+        "correct_answer": "B",
+        "explanation": "Each of these three medieval royal cities boasts its own UNESCO World Heritage Durbar Square filled with palace temples and wood carvings."
+    },
+    {
+        "id": 215,
+        "original_number": 35,
+        "category": "Geography & Nature",
+        "category_type": "topic",
+        "question": "Where is the birthplace of Lord Buddha located in Nepal?",
+        "options": {
+            "A": "Cloud Kingdom",
+            "B": "Lumbini",
+            "C": "Mountain Peak #4",
+            "D": "Golden River Valley"
+        },
+        "correct_answer": "B",
+        "explanation": "Lumbini is a sacred UNESCO site housing the Maya Devi Temple and Ashoka Pillar, marking the birthplace of Siddhartha Gautama in 623 BC."
+    },
+    {
+        "id": 216,
+        "original_number": 36,
+        "category": "Geography & Nature",
+        "category_type": "topic",
+        "question": "What is the highest mountain situated ENTIRELY within Nepal's borders?",
+        "options": {
+            "A": "Mount Everest",
+            "B": "Manaslu",
+            "C": "Mount Fuji",
+            "D": "K2"
+        },
+        "correct_answer": "B",
+        "explanation": "While Everest is shared with China and Kanchenjunga with India, Mount Manaslu (8,163m) is the highest peak situated completely inside Nepal!"
+    },
+    {
+        "id": 217,
+        "original_number": 37,
+        "category": "Trail Tips, Food & General Knowledge",
+        "category_type": "topic",
+        "question": "Why is \"Dal Bhat\" considered the ultimate trekker's meal?",
+        "options": {
+            "A": "Because eating it instantly gives you superhero flying powers",
+            "B": "It provides a balanced diet and comes with unlimited free refills",
+            "C": "It is the only dish on Earth cooked with real mountain gold",
+            "D": "It glows in the dark so you can see your plate"
+        },
+        "correct_answer": "B",
+        "explanation": "Dal Bhat (lentil soup, rice, and vegetable curry) offers a perfect balance of carbs and protein—and teahouses offer free refills until you are full!"
+    },
+    {
+        "id": 218,
+        "original_number": 38,
+        "category": "Trail Tips, Food & General Knowledge",
+        "category_type": "topic",
+        "question": "What is the best time of year for trekking in Nepal?",
+        "options": {
+            "A": "During monsoon when you can swim down the trails",
+            "B": "October to November and March to May",
+            "C": "Mid-winter when you can slide down on a sled",
+            "D": "Only on leap years"
+        },
+        "correct_answer": "B",
+        "explanation": "Autumn (Oct–Nov) brings crystal-clear post-monsoon skies, while Spring (Mar–May) offers warmer days and blooming rhododendron forests."
+    },
+    {
+        "id": 219,
+        "original_number": 39,
+        "category": "Trail Tips, Food & General Knowledge",
+        "category_type": "topic",
+        "question": "What is \"Momo\"?",
+        "options": {
+            "A": "Cute little mountain monkeys that steal your socks",
+            "B": "Delicious Nepali dumplings filled with meat or vegetables",
+            "C": "A type of high-altitude fluffy earplugs",
+            "D": "Heavy wooden shoes worn by porters"
+        },
+        "correct_answer": "B",
+        "explanation": "Momos are Nepal's favorite comfort food, served steamed or fried alongside a tangy tomato-sesame dipping sauce (achar)."
+    },
+    {
+        "id": 220,
+        "original_number": 40,
+        "category": "Trail Tips, Food & General Knowledge",
+        "category_type": "topic",
+        "question": "What is a \"Tea House\" in the context of Nepali trekking?",
+        "options": {
+            "A": "A house constructed entirely out of compressed tea bags",
+            "B": "A cozy, family-run mountain lodge offering hot food and beds",
+            "C": "A small hut where only high-class royalty are allowed",
+            "D": "A floating boat shop on mountain rivers"
+        },
+        "correct_answer": "B",
+        "explanation": "Teahouse trekking allows hikers to trek light without camping gear, sleeping in cozy family-run lodges every night!"
+    },
+    {
+        "id": 221,
+        "original_number": 41,
+        "category": "Trail Tips, Food & General Knowledge",
+        "category_type": "topic",
+        "question": "What is the local currency of Nepal?",
+        "options": {
+            "A": "Gold Doubloons",
+            "B": "Nepalese Rupee (NPR)",
+            "C": "Monopoly Money",
+            "D": "Yak Bucks"
+        },
+        "correct_answer": "B",
+        "explanation": "The Nepalese Rupee (NPR) is the official currency; bringing paper cash onto mountain trails is essential since ATMs are scarce."
+    },
+    {
+        "id": 222,
+        "original_number": 42,
+        "category": "Trail Tips, Food & General Knowledge",
+        "category_type": "topic",
+        "question": "What is a \"Doko\"?",
+        "options": {
+            "A": "A traditional woven bamboo basket carried on the back",
+            "B": "A special mountain dance done before dinner",
+            "C": "A small flute played to calm down angry yaks",
+            "D": "A spicy radish pickle"
+        },
+        "correct_answer": "A",
+        "explanation": "Dokos are sturdy conical bamboo baskets used by farmers and porters, supported by a head strap called a namlo."
+    },
+    {
+        "id": 223,
+        "original_number": 43,
+        "category": "Trail Tips, Food & General Knowledge",
+        "category_type": "topic",
+        "question": "What is \"Thukpa\"?",
+        "options": {
+            "A": "A piping-hot Tibetan noodle soup perfect for cold trail days",
+            "B": "A heavy wooden stick used for balance",
+            "C": "A thick woolly hat worn by mountain goats",
+            "D": "A type of mountain kickball game"
+        },
+        "correct_answer": "A",
+        "explanation": "Thukpa is a piping-hot, spiced noodle soup packed with veggies or meat—a top choice for warming up after a cold day on the trail."
+    },
+    {
+        "id": 224,
+        "original_number": 44,
+        "category": "Trail Tips, Food & General Knowledge",
+        "category_type": "topic",
+        "question": "What is the \"Khukuri\"?",
+        "options": {
+            "A": "The iconic curved steel knife famous with Gurkha soldiers",
+            "B": "A wild mountain bird that sings in the morning",
+            "C": "A special knot used to tie tents",
+            "D": "A traditional wooden frying pan"
+        },
+        "correct_answer": "A",
+        "explanation": "The Khukuri is the iconic curved steel knife of Nepal, world-renowned as the signature tool and weapon of the fearsome Gurkha soldiers."
+    },
+    {
+        "id": 225,
+        "original_number": 45,
+        "category": "Trail Tips, Food & General Knowledge",
+        "category_type": "topic",
+        "question": "If you buy bottled water on the trail, what should you do with the plastic bottle?",
+        "options": {
+            "A": "Throw it into a ravine and hope it turns into a flower",
+            "B": "Carry it out with you to recycle properly (\"Leave No Trace\")",
+            "C": "Use it as a mega-phone to shout at eagles",
+            "D": "Bury it under a prayer flag"
+        },
+        "correct_answer": "B",
+        "explanation": "Practicing \"Leave No Trace\" keeps Himalayan ecosystems clean; refilling reusable bottles with filtered water prevents thousands of plastic waste items!"
+    },
+    {
+        "id": 226,
+        "original_number": 46,
+        "category": "Trail Tips, Food & General Knowledge",
+        "category_type": "topic",
+        "question": "What does \"Namaste\" mean when used as a goodbye?",
+        "options": {
+            "A": "\"Get out of my way, I'm tired\"",
+            "B": "It carries the same spiritual respect as \"Hello\"",
+            "C": "\"I hope you don't lose your shoe on the hill\"",
+            "D": "\"Go home and take a shower\""
+        },
+        "correct_answer": "B",
+        "explanation": "Namaste is used universally for both arrival and departure, maintaining its core meaning of honoring the spirit within another person."
+    },
+    {
+        "id": 227,
+        "original_number": 47,
+        "category": "Trail Tips, Food & General Knowledge",
+        "category_type": "topic",
+        "question": "What is the best way to respect local porters on the trail?",
+        "options": {
+            "A": "Load all your heavy bricks into their bags",
+            "B": "Keep your main bag lightweight and treat them with dignity",
+            "C": "Try to race them uphill to show off your speed",
+            "D": "Ask them to carry you on their shoulders"
+        },
+        "correct_answer": "B",
+        "explanation": "Respecting weight limits and treating porters as valued expedition partners ensures fair, safe working conditions in remote mountain regions."
+    }
+]

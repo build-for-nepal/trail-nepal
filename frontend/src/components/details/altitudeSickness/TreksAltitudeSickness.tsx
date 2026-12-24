@@ -325,8 +325,12 @@ const TreksAltitudeSickness = ({ trekId }: Props) => {
                           </p>
                           <ul className="flex flex-col gap-1.5">
                             {item.prevention_tips.map((tip) => (
-                              <li key={tip} className="flex items-center gap-2">
-                                <Check className="w-3 h-3 text-blue-500" />
+                              <li
+                                key={tip}
+                                className="flex items-start gap-2 md:items-center"
+                              >
+                                <span className="mt-2.5 size-1.5 shrink-0 rounded-full bg-blue-500 md:hidden" />
+                                <Check className="hidden w-3 h-3 text-blue-500 md:block" />
                                 <span className="text-md text-gray-600 leading-relaxed">
                                   {tip}
                                 </span>
@@ -368,7 +372,7 @@ const TreksAltitudeSickness = ({ trekId }: Props) => {
               <span className="font-bold">HACE</span> symptoms and preventions.
             </p>
             <a
-              href="/altitude/altitude-guide.pdf"
+              href="/altitude/altitudes-guide.pdf"
               target="_blank"
               rel="noopener noreferrer"
               className="mt-4 rounded-[16px] w-fit py-2 px-4 flex items-center justify-center bg-[#88B112]"

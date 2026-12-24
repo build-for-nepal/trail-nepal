@@ -1,0 +1,16 @@
+# Python virtual environment
+.venv/
+
+# Environment variables and secret keys
+.env
+
+# Python cache files
+__pycache__/
+*.py[cod]
+
+# macOS files
+.DS_Store
+
+# Private knowledge documents (optional)
+# Uncomment the next line if you don't want Word documents uploaded to GitHub
+# data/*.docx
