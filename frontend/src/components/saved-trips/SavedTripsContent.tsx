@@ -32,6 +32,8 @@ import { clearPendingSave, stashPendingSave } from '@/lib/pendingSave';
 import { useAuthStore } from '@/store/authStore';
 import { ShareTripModal } from '@/components/common/ShareTripModal';
 import { MatchRow } from '@/components/plan-my-trip/MatchCards';
+import { AltitudeAdvice } from '@/features/plan-my-trip/AltitudeAdvice';
+import { reachesHigh } from '@/features/plan-my-trip/guidance';
 import { buildShareUrl } from '@/lib/sharedTrip';
 import { getCategory, trailHref } from '@/lib/trail';
 import type { TrailPins } from '@/lib/savedTripPins';
@@ -574,6 +576,9 @@ const SavedTripsContent = ({ pins }: { pins: TrailPins }) => {
             These were saved here, not to your account, so they stay on this
             browser.
           </p>
+          {resolved.some((trip) => trip.treks.some(reachesHigh)) && (
+            <AltitudeAdvice className="mt-3" />
+          )}
         </div>
       )}
 

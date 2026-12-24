@@ -42,7 +42,19 @@ repo-level context it lacks.
 ## Plan My Trip product rules (these do not apply to the admin panel or mobile)
 
 - The label is "altitude listed". Never "highest point" or "sleeping altitude".
-- Any altitude or safety rule or wording must say an expert must confirm.
+- We give our own altitude advice. Never write "an expert must confirm" or
+  anything like it, and never claim anything is expert checked or verified.
+- Altitude advice wording lives only in
+  `frontend/src/features/plan-my-trip/AltitudeAdvice.tsx`. Show it at most once
+  per screen, and only when a trip on that screen reaches 3,000 m
+  (`ALTITUDE_GUIDANCE_FROM_M`). The editor uses `EDITOR_ALTITUDE_LINE`, the
+  results page uses the short `RESULTS_ALTITUDE_LINE`, and other screens use
+  `ALTITUDE_ADVICE`.
+- The results header card has one warning line and no altitude advice: "We don't
+  have an in-season trek for [month] with these choices." It shows only when
+  every trek in the results is off season, and Trekking or All is chosen; never
+  for Hiking, Natural or Cultural. `RESULTS_ALTITUDE_LINE` appears only under
+  the "needs more days" box.
 - Recommend only from real data.
 - At most one green button per screen. White text on brand green `#88B112`.
 - Fonts: Fraunces and Poppins. Buttons have a 16px radius.

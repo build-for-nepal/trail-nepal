@@ -38,9 +38,9 @@ export function welcomeLine(): string {
   return "Tell me your month, days and what you enjoy. I'll put together up to 3 plans from Trails Nepal trips.";
 }
 
-/** Start screen (P01). */
-export const GREETING_LINE =
-  'Tell me when and for how long. I will show every kind of trip, and you can narrow it down.';
+/** Under "Ask Peaku" in the sidebar of the start and results screens. */
+export const SIDEBAR_CAPTION = 'Peaku is still learning Trails Nepal.';
+
 /**
  * The only copy of this line. When an AI model is connected, switch back to:
  * "Peaku is still learning Trails Nepal, and gets help from an AI model."
@@ -84,11 +84,7 @@ export function loadingSteps(request: PeakuRequest): string[] {
   ];
 }
 
-/** The "Ask Peaku" reply after a search, where there is no search button. */
-export const CHAT_REPLY_RESULTS_LINE =
-  "I can't answer messages yet. Press Edit to change your filters.";
-
-/** The same reply while searching, where the button reads "Edit filters". */
+/** The "Ask Peaku" reply while searching, where the button reads "Edit filters". */
 export const CHAT_REPLY_LOOKING_LINE =
   "I can't answer messages yet. Press Edit filters to change your choices.";
 

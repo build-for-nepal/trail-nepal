@@ -1,17 +1,22 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, ChevronDown, Minus, Plus } from 'lucide-react';
+import {
+  ArrowRight,
+  Calendar,
+  ChevronDown,
+  ChevronUp,
+  Clock,
+  Compass,
+  Mountain,
+  Snowflake,
+  Sun,
+  type LucideIcon,
+} from 'lucide-react';
 import { DropdownMenu as DropdownMenuPrimitive } from 'radix-ui';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
-import {
-  MONTH_NOTE_TAG,
-  MONTH_NOTES,
-  seasonLines,
-} from '@/features/plan-my-trip/monthNotes';
-import { useSeasonCounts } from '@/features/plan-my-trip/useSeasonCounts';
-import { SHOW_SEASON_COUNTS } from '@/features/plan-my-trip/constants';
+import { seasonName } from '@/features/plan-my-trip/monthNotes';
 import {
   checkDaysInput,
   DAYS_RANGE_MESSAGE,
@@ -28,8 +33,8 @@ import {
 } from '@/features/plan-my-trip/preferences';
 
 /**
- * The filter card of the Start screen (board P01). The design's "Quiet places"
- * chip and "Activities" filters are left out: no trip data backs them.
+ * The filter card of the sidebar (approved design A01). "Quiet places" and
+ * "Activities" filters are left out: no trip data backs them.
  */
 
 type Props = {
@@ -43,8 +48,25 @@ type Props = {
   idPrefix?: string;
 };
 
-const LABEL = 'font-poppins text-xs font-semibold text-ink';
-const HELP = 'mt-1.5 font-poppins text-xs text-ink-muted';
+const LABEL =
+  'flex items-center gap-2 font-poppins text-[13px] font-semibold text-plan-text';
+const HELP = 'mt-1.5 font-poppins text-xs text-plan-faint';
+const DAY_PRESETS = [7, 10, 14];
+
+function Label({
+  icon: Icon,
+  children,
+}: {
+  icon: LucideIcon;
+  children: string;
+}) {
+  return (
+    <p className={LABEL}>
+      <Icon className="size-[15px] shrink-0 text-action" aria-hidden />
+      {children}
+    </p>
+  );
+}
 
 function FieldError({ id, message }: { id: string; message?: string }) {
   if (!message) return null;
@@ -62,11 +84,13 @@ function FieldError({ id, message }: { id: string; message?: string }) {
 function Chip({
   selected,
   onClick,
+  className,
   children,
 }: {
   selected: boolean;
   onClick: () => void;
-  children: string;
+  className?: string;
+  children: React.ReactNode;
 }) {
   return (
     <button
@@ -74,34 +98,15 @@ function Chip({
       aria-pressed={selected}
       onClick={onClick}
       className={cn(
-        'min-h-9 cursor-pointer rounded-full border px-3 font-poppins text-xs transition-colors',
+        'h-8 cursor-pointer whitespace-nowrap rounded-full border px-[13px] font-poppins text-[13px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-action focus-visible:ring-offset-2',
         selected
-          ? 'border-action bg-tint font-semibold text-tint-ink'
-          : 'border-line bg-surface font-medium text-ink hover:bg-page',
+          ? 'border-action bg-action text-action-ink'
+          : 'border-plan-line bg-surface text-plan-muted hover:bg-plan-page',
+        className,
       )}
     >
       {children}
     </button>
-  );
-}
-
-/**
- * The counted season lines and the tag. Its own component so the counts
- * request is only made when SHOW_SEASON_COUNTS is on.
- */
-function SeasonCountLines({ month }: { month: TripPreferences['month'] }) {
-  const { counts } = useSeasonCounts();
-  return (
-    <>
-      {seasonLines(month, counts).map((line) => (
-        <p key={line} className="font-poppins text-caption text-ink-muted">
-          {line}
-        </p>
-      ))}
-      <p className="font-poppins text-caption text-ink-muted">
-        {MONTH_NOTE_TAG}
-      </p>
-    </>
   );
 }
 
@@ -122,6 +127,9 @@ const PlanMyTripForm = ({
   const clampDays = (days: number) =>
     Math.min(MAX_DAYS, Math.max(MIN_DAYS, days));
   const currentDays = value.days ?? 0;
+  // Where the slider sits; a typed number outside the range stays at an end.
+  const sliderDays = clampDays(currentDays);
+  const sliderAt = (sliderDays - MIN_DAYS) / (MAX_DAYS - MIN_DAYS);
 
   // A draft that no longer matches the held value (restored state) is stale.
   const draftIsCurrent =
@@ -166,113 +174,157 @@ const PlanMyTripForm = ({
     onSubmit();
   };
 
-  const stepButton =
-    'flex h-full w-9 shrink-0 cursor-pointer items-center justify-center bg-surface text-ink disabled:cursor-not-allowed disabled:opacity-40';
+  const arrowButton =
+    'flex h-3.5 cursor-pointer items-center justify-center px-1 text-plan-muted disabled:cursor-not-allowed disabled:opacity-40';
+  const SeasonIcon = seasonName(value.month) === 'Winter' ? Snowflake : Sun;
 
   return (
     <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-3">
-      <div className="flex flex-col gap-3 rounded-[18px] border border-line-subtle p-3.5">
-        <div className="flex gap-2">
-          <div className="min-w-0 flex-1">
-            <p className={cn(LABEL, 'mb-1')}>Month</p>
-            <DropdownMenuPrimitive.Root>
-              <DropdownMenuPrimitive.Trigger asChild>
-                <button
-                  type="button"
-                  aria-label={`Travel month: ${value.month}`}
-                  className="flex h-10 w-full cursor-pointer items-center justify-between gap-2 rounded-control border border-line bg-surface px-2.5 font-poppins text-[13px] text-ink outline-none focus-visible:ring-2 focus-visible:ring-action/40"
-                >
-                  {value.month}
-                  <ChevronDown className="size-3.5 shrink-0" aria-hidden />
-                </button>
-              </DropdownMenuPrimitive.Trigger>
-              <DropdownMenuPrimitive.Portal>
-                <DropdownMenuPrimitive.Content
-                  align="start"
-                  sideOffset={6}
-                  className="z-50 grid w-56 grid-cols-3 gap-1 rounded-control border border-line bg-surface p-1.5 shadow-lg data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0"
-                >
-                  {MONTHS.map((month) => (
-                    <DropdownMenuPrimitive.Item
-                      key={month}
-                      onSelect={() => onChange({ month })}
-                      className={cn(
-                        'flex cursor-pointer select-none items-center justify-center rounded-lg border px-2 py-2 font-poppins text-sm outline-none',
-                        value.month === month
-                          ? 'border-action bg-tint font-semibold text-tint-ink'
-                          : 'border-transparent text-ink data-[highlighted]:bg-page',
-                      )}
-                    >
-                      {month.slice(0, 3)}
-                    </DropdownMenuPrimitive.Item>
-                  ))}
-                </DropdownMenuPrimitive.Content>
-              </DropdownMenuPrimitive.Portal>
-            </DropdownMenuPrimitive.Root>
+      <div className="flex flex-col gap-[18px] rounded-control border border-plan-line p-3.5">
+        <div className="flex flex-col gap-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <Label icon={Calendar}>Travel Month</Label>
+            <p className="flex items-center gap-1.5 font-poppins text-xs text-plan-muted">
+              <SeasonIcon className="size-[15px]" aria-hidden />
+              {seasonName(value.month)}
+            </p>
           </div>
+          <DropdownMenuPrimitive.Root>
+            <DropdownMenuPrimitive.Trigger asChild>
+              <button
+                type="button"
+                aria-label={`Travel month: ${value.month}`}
+                className="flex h-10 w-full cursor-pointer items-center justify-between gap-2 rounded-lg border border-plan-line bg-plan-field px-[13px] font-poppins text-[13px] text-plan-text outline-none focus-visible:ring-2 focus-visible:ring-action"
+              >
+                {value.month}
+                <ChevronDown className="size-3.5 shrink-0" aria-hidden />
+              </button>
+            </DropdownMenuPrimitive.Trigger>
+            <DropdownMenuPrimitive.Portal>
+              <DropdownMenuPrimitive.Content
+                align="start"
+                sideOffset={6}
+                className="z-50 grid w-56 grid-cols-3 gap-1 rounded-control border border-plan-line bg-surface p-1.5 shadow-lg data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0"
+              >
+                {MONTHS.map((month) => (
+                  <DropdownMenuPrimitive.Item
+                    key={month}
+                    onSelect={() => onChange({ month })}
+                    className={cn(
+                      'flex cursor-pointer select-none items-center justify-center rounded-lg border px-2 py-2 font-poppins text-sm outline-none',
+                      value.month === month
+                        ? 'border-action bg-tint font-semibold text-tint-ink'
+                        : 'border-transparent text-plan-text data-[highlighted]:bg-plan-page',
+                    )}
+                  >
+                    {month.slice(0, 3)}
+                  </DropdownMenuPrimitive.Item>
+                ))}
+              </DropdownMenuPrimitive.Content>
+            </DropdownMenuPrimitive.Portal>
+          </DropdownMenuPrimitive.Root>
+        </div>
 
-          <div className="min-w-0 flex-1">
-            <p className={cn(LABEL, 'mb-1')}>Days</p>
-            <div
-              key={errors.days ? invalidAttempts : 'valid'}
-              className={cn(
-                'flex h-10 items-center overflow-hidden rounded-control border',
-                daysError
-                  ? 'animate-shake border-red-500 motion-reduce:animate-none'
-                  : 'border-line',
-              )}
-            >
-              <button
-                type="button"
-                aria-label="One day fewer"
-                onClick={() => stepDays(currentDays - 1)}
-                disabled={currentDays <= MIN_DAYS}
-                className={stepButton}
+        <div className="flex flex-col gap-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <Label icon={Clock}>Trip Duration</Label>
+            <div className="flex items-center gap-1.5 font-poppins text-xs text-plan-muted">
+              <div
+                key={errors.days ? invalidAttempts : 'valid'}
+                className={cn(
+                  'flex h-[30px] w-14 items-center rounded-lg border bg-plan-field pl-2 pr-0.5',
+                  daysError
+                    ? 'animate-shake border-red-500 motion-reduce:animate-none'
+                    : 'border-plan-line focus-within:border-action',
+                )}
               >
-                <Minus className="size-3.5" aria-hidden />
-              </button>
-              <input
-                ref={daysInputRef}
-                type="text"
-                inputMode="numeric"
-                pattern="[0-9]*"
-                autoComplete="off"
-                value={daysText}
-                onChange={handleDaysInput}
-                onBlur={() => setDaysBlurred(true)}
-                aria-label="Number of days"
-                aria-invalid={Boolean(daysError)}
-                aria-describedby={
-                  daysError ? `${idPrefix}-days-error` : undefined
-                }
-                className="h-full w-full min-w-0 flex-1 border-x border-line-subtle bg-surface text-center font-poppins text-[13px] font-semibold text-ink outline-none focus-visible:bg-tint"
-              />
-              <button
-                type="button"
-                aria-label="One day more"
-                onClick={() => stepDays(currentDays + 1)}
-                disabled={currentDays >= MAX_DAYS}
-                className={stepButton}
-              >
-                <Plus className="size-3.5" aria-hidden />
-              </button>
+                <input
+                  ref={daysInputRef}
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  autoComplete="off"
+                  value={daysText}
+                  onChange={handleDaysInput}
+                  onBlur={() => setDaysBlurred(true)}
+                  aria-label="Number of days"
+                  aria-invalid={Boolean(daysError)}
+                  aria-describedby={
+                    daysError ? `${idPrefix}-days-error` : undefined
+                  }
+                  className="w-full min-w-0 flex-1 bg-transparent font-poppins text-[13px] text-plan-text outline-none"
+                />
+                <span className="flex flex-col">
+                  <button
+                    type="button"
+                    aria-label="One day more"
+                    onClick={() => stepDays(currentDays + 1)}
+                    disabled={currentDays >= MAX_DAYS}
+                    className={arrowButton}
+                  >
+                    <ChevronUp className="size-3" aria-hidden />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="One day fewer"
+                    onClick={() => stepDays(currentDays - 1)}
+                    disabled={currentDays <= MIN_DAYS}
+                    className={arrowButton}
+                  >
+                    <ChevronDown className="size-3" aria-hidden />
+                  </button>
+                </span>
+              </div>
+              days
             </div>
           </div>
-        </div>
-        <FieldError id={`${idPrefix}-days-error`} message={daysError} />
+          <FieldError id={`${idPrefix}-days-error`} message={daysError} />
 
-        <div className="flex flex-col gap-1">
-          <p className="font-poppins text-xs italic text-ink-muted">
-            {MONTH_NOTES[value.month]}
-          </p>
-          {SHOW_SEASON_COUNTS && <SeasonCountLines month={value.month} />}
+          {/* The range input is invisible and lies over the drawn track. */}
+          <div className="relative my-1.5 h-1.5 rounded-full bg-plan-line">
+            <input
+              type="range"
+              min={MIN_DAYS}
+              max={MAX_DAYS}
+              value={sliderDays}
+              onChange={(event) => stepDays(Number(event.target.value))}
+              aria-label="Trip duration in days"
+              className="peer absolute -top-[9px] left-0 z-10 m-0 h-6 w-full cursor-pointer opacity-0"
+            />
+            {/* Widths and positions follow the number, so they are inline. */}
+            <span
+              aria-hidden
+              className="absolute inset-y-0 left-0 rounded-full bg-action"
+              style={{ width: `${sliderAt * 100}%` }}
+            />
+            <span
+              aria-hidden
+              className="absolute -top-1.5 size-[18px] rounded-full border-[3px] border-action bg-surface peer-focus-visible:ring-2 peer-focus-visible:ring-action peer-focus-visible:ring-offset-2"
+              style={{ left: `calc(${sliderAt * 100}% - 9px)` }}
+            />
+          </div>
+
+          <div className="grid grid-cols-3 gap-2">
+            {DAY_PRESETS.map((days) => (
+              <Chip
+                key={days}
+                selected={value.days === days}
+                onClick={() => stepDays(days)}
+                className="rounded-lg"
+              >
+                {days} Days
+              </Chip>
+            ))}
+          </div>
         </div>
 
         <div>
-          <p className={cn(LABEL, 'mb-1.5')}>What kind of trip?</p>
+          <div className="mb-2.5">
+            <Label icon={Compass}>Trip Type</Label>
+          </div>
           <div
             role="group"
-            aria-label="What kind of trip?"
+            aria-label="Trip Type"
             className="flex flex-wrap gap-1.5"
           >
             {TRIP_KINDS.map(({ key, label }) => (
@@ -297,9 +349,9 @@ const PlanMyTripForm = ({
         </div>
 
         <div>
-          <p className={cn(LABEL, 'mb-1.5')}>
-            How challenging should your trip feel?
-          </p>
+          <div className="mb-2.5">
+            <Label icon={Mountain}>Difficulty</Label>
+          </div>
           <div
             role="group"
             aria-label="Difficulty"
@@ -327,7 +379,12 @@ const PlanMyTripForm = ({
         </div>
       </div>
 
-      <Button type="submit" variant="brand" size="md" className="h-12 w-full">
+      <Button
+        type="submit"
+        variant="brand"
+        size="md"
+        className="h-12 w-full rounded-control text-[13px] font-medium"
+      >
         Find my trip
         <ArrowRight aria-hidden />
       </Button>

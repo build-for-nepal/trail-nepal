@@ -7,9 +7,11 @@ import {
   mainTrip,
   matchingNearMisses,
   matchingOptions,
+  noInSeasonTrek,
   parseNearMiss,
   plannedTrips,
   resultsState,
+  showsTrekWarning,
   spareDays,
 } from './results';
 import type { PlanOption, Segment } from './types';
@@ -49,9 +51,7 @@ const trek = option([arrival, block('1', 'abc-trek', 7)]);
 
 describe('plannedTrips', () => {
   it('gives each trip its plan days, after the arrival day', () => {
-    expect(
-      plannedTrips(culture).map((t) => [t.firstDay, t.lastDay]),
-    ).toEqual([
+    expect(plannedTrips(culture).map((t) => [t.firstDay, t.lastDay])).toEqual([
       [2, 4],
       [5, 6],
     ]);
@@ -83,10 +83,7 @@ describe('parseNearMiss', () => {
 });
 
 describe('matchingOptions', () => {
-  const hikes = option([
-    arrival,
-    block('1', 'godawari-phulchoki', 1),
-  ]);
+  const hikes = option([arrival, block('1', 'godawari-phulchoki', 1)]);
   const searched = asked({
     interests: ['trekking'],
     difficulty: 'Challenging',
@@ -188,12 +185,47 @@ describe('resultsState', () => {
 
   it('is "culture" for culture only with several trips', () => {
     expect(
-      resultsState(
-        asked({ interests: ['culture'] }),
-        [culture],
-        [],
-        undefined,
-      ).kind,
+      resultsState(asked({ interests: ['culture'] }), [culture], [], undefined)
+        .kind,
     ).toBe('culture');
+  });
+});
+
+describe('noInSeasonTrek', () => {
+  const trekPlan = [arrival, block('1', 'abc-trek', 7)];
+  const offSeason = option(trekPlan, ['season:abc-trek']);
+  const inSeason = option(trekPlan);
+  const noTrek = option([block('1', 'godawari-phulchoki', 1)]);
+
+  it('is true only when every trek result is off season', () => {
+    expect(noInSeasonTrek([offSeason, noTrek])).toBe(true);
+    expect(noInSeasonTrek([offSeason, inSeason])).toBe(false);
+    expect(noInSeasonTrek([noTrek])).toBe(false);
+  });
+});
+
+describe('showsTrekWarning', () => {
+  const withTrek = [option([arrival, block('1', 'abc-trek', 7)])];
+  const noTrek = [option([block('1', 'godawari-phulchoki', 1)])];
+
+  it('shows for All only with a trek in the results', () => {
+    expect(showsTrekWarning(['mix'], withTrek)).toBe(true);
+    expect(showsTrekWarning(['mix'], noTrek)).toBe(false);
+  });
+
+  it('shows for Trekking', () => {
+    expect(showsTrekWarning(['trekking'], withTrek)).toBe(true);
+  });
+
+  it('never shows for Hiking', () => {
+    expect(showsTrekWarning(['hiking'], withTrek)).toBe(false);
+  });
+
+  it('never shows for Natural', () => {
+    expect(showsTrekWarning(['nature'], withTrek)).toBe(false);
+  });
+
+  it('never shows for Cultural', () => {
+    expect(showsTrekWarning(['culture'], withTrek)).toBe(false);
   });
 });

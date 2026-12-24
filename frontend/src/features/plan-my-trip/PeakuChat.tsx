@@ -80,7 +80,15 @@ export function FilterLabels({
 }
 
 /** "Ask Peaku". There is no AI yet: every message gets the same scripted line. */
-export function AskPeaku({ reply = CHAT_REPLY_LINE }: { reply?: string }) {
+export function AskPeaku({
+  reply = CHAT_REPLY_LINE,
+  logClassName,
+  formClassName,
+}: {
+  reply?: string;
+  logClassName?: string;
+  formClassName?: string;
+}) {
   const [draft, setDraft] = useState('');
   const [asked, setAsked] = useState<string | null>(null);
 
@@ -94,7 +102,11 @@ export function AskPeaku({ reply = CHAT_REPLY_LINE }: { reply?: string }) {
 
   return (
     <div className="flex flex-col gap-2.5">
-      <div role="log" aria-live="polite" className="flex flex-col gap-2.5">
+      <div
+        role="log"
+        aria-live="polite"
+        className={cn('flex flex-col gap-2.5', logClassName)}
+      >
         {asked && (
           <>
             <TravellerBubble>{asked}</TravellerBubble>
@@ -104,7 +116,10 @@ export function AskPeaku({ reply = CHAT_REPLY_LINE }: { reply?: string }) {
       </div>
       <form
         onSubmit={send}
-        className="flex items-center gap-2 rounded-[18px] border border-line py-1 pl-2 pr-1"
+        className={cn(
+          'flex items-center gap-2 rounded-[18px] border border-line py-1 pl-2 pr-1',
+          formClassName,
+        )}
       >
         <Input
           value={draft}

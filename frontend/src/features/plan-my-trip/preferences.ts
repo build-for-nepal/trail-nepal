@@ -59,8 +59,9 @@ export const DIFFICULTY_CHOICES = ['All', ...DIFFICULTIES] as const;
 export const TRIP_KINDS = [
   { key: 'mix', label: 'All' },
   { key: 'trekking', label: 'Trekking' },
-  { key: 'mountains', label: 'Mountains' },
-  { key: 'culture', label: 'Culture' },
+  { key: 'hiking', label: 'Hiking' },
+  { key: 'nature', label: 'Natural' },
+  { key: 'culture', label: 'Cultural' },
 ] as const;
 
 export const MIN_DAYS = MIN_TRIP_DAYS;

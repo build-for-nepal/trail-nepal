@@ -139,6 +139,14 @@
   --color-ink: #272922;
   --color-ink-muted: #606359;
 
+  /* Plan My Trip approved design: start page, sidebar and results. */
+  --color-plan-text: #0f172a;
+  --color-plan-muted: #475569;
+  --color-plan-faint: #64748b;
+  --color-plan-line: #e6e9ef;
+  --color-plan-field: #f9fafc;
+  --color-plan-page: #f5f7fa;
+
   /* Action: the one filled green per screen. Label is white (approved
      exception to contrast, see the design doc decisions of 2026-12-20). */
   --color-action: #88b112;

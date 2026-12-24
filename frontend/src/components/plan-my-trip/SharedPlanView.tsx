@@ -6,6 +6,8 @@ import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { elevationByDay } from '@/features/plan-my-trip/editorModel';
 import { ElevationChart } from '@/features/plan-my-trip/ElevationChart';
+import { AltitudeAdvice } from '@/features/plan-my-trip/AltitudeAdvice';
+import { planGuidance } from '@/features/plan-my-trip/guidance';
 import {
   SHARED_PLAN_GONE_LINE,
   SHARED_PLAN_GONE_TITLE,
@@ -123,10 +125,9 @@ function PlanBody({ doc }: { doc: ItineraryDoc }) {
             {metres(Math.max(...points.map((point) => point.meters)))}
           </p>
         )}
-        {/* Day names and notes can mention altitude. */}
-        <p className="mb-2.5 text-caption text-ink-muted">
-          An expert must confirm altitude and conditions.
-        </p>
+        {planGuidance(doc).highTrips.length > 0 && (
+          <AltitudeAdvice className="mb-2.5" />
+        )}
         <ol>
           {entries.map((entry) => {
             const { day, segment, offset, kind, hasFlight, addedRest } = entry;

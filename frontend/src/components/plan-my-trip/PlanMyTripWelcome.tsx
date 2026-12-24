@@ -7,7 +7,7 @@ import type {
   TripPreferences,
 } from '@/features/plan-my-trip/preferences';
 
-/** The example searches of board P01. Each one fills the filters and searches. */
+/** The example searches of the start page. Each one fills the filters and searches. */
 function examples(
   month: TripMonth,
 ): { label: string; filters: Partial<TripPreferences> }[] {
@@ -32,7 +32,7 @@ function examples(
   ];
 }
 
-/** The right side before a search (board P01). */
+/** The right side before a search (approved design A01). */
 const PlanMyTripWelcome = ({
   month,
   onExample,
@@ -47,10 +47,10 @@ const PlanMyTripWelcome = ({
       priority
       className="h-auto w-[340px] max-w-full"
     />
-    <h1 className="font-fraunces text-[32px] font-semibold text-ink">
+    <h1 className="font-fraunces text-[32px] font-semibold text-plan-text">
       Your trip will appear here
     </h1>
-    <p className="max-w-[460px] font-poppins text-sm text-ink-muted">
+    <p className="max-w-[460px] font-poppins text-sm text-plan-muted">
       Pick a month and the number of days. Leave the rest on All and Peaku shows
       a range of trips. Narrow it any time.
     </p>

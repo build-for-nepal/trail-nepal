@@ -45,12 +45,10 @@ import {
 import { dayName, DayList } from './DayList';
 import { DayView } from './DayView';
 import { EditorChat } from './EditorChat';
-import {
-  isRemovableSegment,
-  lastRemovableDay,
-  tripCount,
-} from './editorModel';
+import { isRemovableSegment, lastRemovableDay, tripCount } from './editorModel';
 import { GuidancePanel } from './GuidancePanel';
+import { AltitudeAdvice, EDITOR_ALTITUDE_LINE } from './AltitudeAdvice';
+import { planGuidance } from './guidance';
 import {
   activitySlot,
   blockedByTransfer,
@@ -61,9 +59,7 @@ import {
   entryActivities,
   movesWithTrip,
 } from './itinerary';
-import {
-  EDITOR_TRAVEL_LINE,
-} from './peakuCopy';
+import { EDITOR_TRAVEL_LINE } from './peakuCopy';
 import { MONTHS, type TripPreferences } from './preferences';
 import { canAddRestDay } from './restDays';
 import { hasRoute, RouteMap } from './RouteMap';
@@ -81,8 +77,6 @@ import type { PlanWarning } from './warnings';
 
 type View = 'day' | 'map' | 'packing';
 
-const EXPERT_LINE = 'An expert must confirm altitude and conditions.';
-
 function dayCount(days: number): string {
   return `${days} ${days === 1 ? 'day' : 'days'}`;
 }
@@ -93,8 +87,8 @@ function warningText(warning: PlanWarning): string {
   }
   const trip = segmentTitle(warning.segment);
   return warning.type === 'rest'
-    ? `${trip} needs a rest day after it. A rest day helps you recover. ${EXPERT_LINE}`
-    : `${trip} relies on mountain flights. A spare day after it protects your plan from weather delays. ${EXPERT_LINE}`;
+    ? `${trip} needs a rest day after it. A rest day helps you recover.`
+    : `${trip} relies on mountain flights. A spare day after it protects your plan from weather delays.`;
 }
 
 function WarningBanners({
@@ -410,7 +404,11 @@ export function ItineraryEditor({
         }
       : undefined;
 
-  const view: View = showPacking ? 'packing' : showMap && hasMap ? 'map' : 'day';
+  const view: View = showPacking
+    ? 'packing'
+    : showMap && hasMap
+      ? 'map'
+      : 'day';
   const changeView = (next: string) => {
     setShowPacking(next === 'packing');
     setShowMap(next === 'map');
@@ -776,13 +774,12 @@ export function ItineraryEditor({
         </p>
       )}
       {isTrip && !canRecord && (
-        <p className="text-caption text-ink-muted">
-          {noDayListLine(segment)}
-        </p>
+        <p className="text-caption text-ink-muted">{noDayListLine(segment)}</p>
       )}
       {canRecord && !canAddDayActivity(segment, offset) && (
         <p className="text-caption text-ink-muted">
-          This day has {MAX_ACTIVITIES_PER_SEGMENT} lines, the most I can save. Remove one to add another.
+          This day has {MAX_ACTIVITIES_PER_SEGMENT} lines, the most I can save.
+          Remove one to add another.
         </p>
       )}
 
@@ -853,12 +850,7 @@ export function ItineraryEditor({
           {plan.note.length} of {MAX_PLAN_NOTE_LENGTH} characters
         </span>
       </label>
-      <Button
-        variant="quiet"
-        size="md"
-        className="self-start"
-        onClick={reset}
-      >
+      <Button variant="quiet" size="md" className="self-start" onClick={reset}>
         Start again
       </Button>
     </aside>
@@ -934,6 +926,9 @@ export function ItineraryEditor({
             view !== 'day' && 'xl:col-span-2',
           )}
         >
+          {planGuidance(doc).highTrips.length > 0 && (
+            <AltitudeAdvice text={EDITOR_ALTITUDE_LINE} />
+          )}
           {view === 'packing' ? (
             <GuidancePanel doc={doc} />
           ) : (
@@ -968,10 +963,6 @@ export function ItineraryEditor({
                     selectedDay={selectedDay}
                     onSelectDay={selectDay}
                   />
-                  {/* Every routed trip has an altitude panel on its map. */}
-                  <p className="mt-2 text-[13px] text-ink-muted">
-                    An expert must confirm altitude and conditions.
-                  </p>
                 </div>
               ) : (
                 <DayView
@@ -994,7 +985,7 @@ export function ItineraryEditor({
       </div>
 
       <p className="border-t border-line-subtle bg-surface px-4 py-3 text-center text-caption text-ink-muted">
-        {EDITOR_TRAVEL_LINE} {EXPERT_LINE}
+        {EDITOR_TRAVEL_LINE}
       </p>
 
       {adding === 'activity' && canRecord && (

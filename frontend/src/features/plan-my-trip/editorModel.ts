@@ -71,7 +71,7 @@ export function daysAnswer(doc: ItineraryDoc, asked: number): string {
       ? `${plural(asked, 'day')} is not enough.`
       : `${plural(asked, 'day')} could be enough.`;
 
-  return `It takes at least ${plural(needed, 'day')}: ${parts.join(', ')}. ${verdict} An expert must confirm altitude and conditions.`;
+  return `It takes at least ${plural(needed, 'day')}: ${parts.join(', ')}. ${verdict}`;
 }
 
 export interface ElevationByDay {

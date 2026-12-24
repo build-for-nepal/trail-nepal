@@ -1,20 +1,26 @@
 'use client';
 
-import { ArrowRight, TriangleAlert } from 'lucide-react';
+import { ArrowRight, Sparkles, TriangleAlert } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
+import { kindsSearched } from './cardFacts';
 import { MAX_TRIP_DAYS } from './constants';
-import { MONTH_NOTES } from './monthNotes';
-import { NearMissList } from './NearMissList';
+import { MonthNoteCard } from './MonthNoteCard';
 import { NoTripFits } from './NoTripFits';
-import { CultureCard, EXPERT_LINE, GridCard, OptionCard } from './OptionCard';
+import { OptionCard } from './OptionCard';
+import { AltitudeAdvice, RESULTS_ALTITUDE_LINE } from './AltitudeAdvice';
+import { planGuidance, reachesHigh } from './guidance';
+import { TRAILS } from '@/static/trek';
 import { emptyReasonLine, sampleLine } from './peakuCopy';
-import type { TripPreferences } from './preferences';
+import { TRIP_KINDS, type TripPreferences } from './preferences';
 import {
   dayLabel,
   levelIsTheMismatch,
-  plannedTrips,
+  noInSeasonTrek,
   resultsState,
+  showsTrekWarning,
+  trekOutOfSeason,
 } from './results';
 import type { EmptyReason, PlanOption, RecommendationSource } from './types';
 
@@ -33,13 +39,8 @@ type Props = {
   onEdit: () => void;
   /** P05: search with more days and open the named trip. */
   onPlanLonger: (days: number, name: string) => void;
-  /** P06: search again for culture trips. */
-  onSeeCulture: () => void;
 };
 
-const COUNT_WORDS = ['No', 'One', 'Two', 'Three'];
-
-const HEADING = 'font-fraunces text-2xl font-semibold text-ink';
 const SUBHEADING = 'font-fraunces text-[22px] font-semibold text-ink';
 
 function Banner({
@@ -55,7 +56,9 @@ function Banner({
     <div className="flex flex-wrap items-start gap-3.5 rounded-control border border-warn-line bg-warn-surface px-5 py-4">
       <TriangleAlert className="size-6 shrink-0 text-ink" aria-hidden />
       <div className="min-w-[220px] flex-1">
-        <h1 className="font-fraunces text-xl font-semibold text-ink">{title}</h1>
+        <h1 className="font-fraunces text-xl font-semibold text-ink">
+          {title}
+        </h1>
         <p className="font-poppins text-sm text-ink">{body}</p>
       </div>
       {children && (
@@ -65,7 +68,56 @@ function Banner({
   );
 }
 
-/** The right side of the results screen: boards P04, P05, P06 and P08. */
+const isHighOption = (option: PlanOption) =>
+  planGuidance(option.doc).highTrips.length > 0;
+
+/** What was matched, what was searched for, and the month's weather note. */
+function HeaderCard({
+  searched,
+  options,
+}: {
+  searched: TripPreferences;
+  options: PlanOption[];
+}) {
+  const count = options.length;
+  const warn =
+    showsTrekWarning(searched.interests, options) && noInSeasonTrek(options);
+  const word = count === 1 ? 'option' : 'options';
+  const strong = 'font-semibold text-plan-text';
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4 rounded-control border border-plan-line bg-surface px-6 py-[22px] shadow-sm">
+      {/* Wide screens: the note moves below before the intro line would wrap. */}
+      <div className="min-w-0 flex-1 basis-[280px] font-poppins lg:min-w-auto">
+        <p className="flex items-center gap-2 text-xs font-medium text-action">
+          <Sparkles className="size-[18px] shrink-0" aria-hidden />
+          Peaku matched {count} trip {word} for {searched.month}
+        </p>
+        <h1 className="my-1 font-fraunces text-2xl font-semibold text-plan-text">
+          Your {searched.days}-day Nepal trip {word}
+        </h1>
+        <p className="text-sm text-plan-muted lg:whitespace-nowrap">
+          <b className={strong}>
+            {kindsSearched(searched.interests, TRIP_KINDS)}
+          </b>{' '}
+          trips · <b className={strong}>{searched.difficulty}</b>
+          {" difficulty · Travel between towns isn't counted."}
+        </p>
+        {warn && (
+          <p className="mt-2 flex items-start gap-2 text-xs text-plan-text">
+            <TriangleAlert
+              className="mt-px size-3.5 shrink-0 text-warning"
+              aria-hidden
+            />
+            {`We don't have an in-season trek for ${searched.month} with these choices.`}
+          </p>
+        )}
+      </div>
+      <MonthNoteCard month={searched.month} />
+    </div>
+  );
+}
+
+/** The right side of the results screen (approved design A02 to A10). */
 export function ResultsView({
   searched,
   options,
@@ -76,36 +128,35 @@ export function ResultsView({
   onPlan,
   onEdit,
   onPlanLonger,
-  onSeeCulture,
 }: Props) {
   const asked = searched.days ?? 0;
   const live = source === 'live';
   const state = resultsState(searched, options, nearMisses, reason);
 
-  const grid = (showSeason: boolean) => (
-    <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
-      {options.map((option) => (
-        <GridCard
-          key={option.rank}
-          option={option}
-          asked={asked}
-          showSeason={showSeason}
-          onPlan={() => onPlan(option)}
-        />
-      ))}
-    </div>
-  );
-
-  const wide = (list: PlanOption[]) =>
-    list.map((option) => (
-      <OptionCard
-        key={option.rank}
-        option={option}
-        asked={asked}
-        live={live}
-        onPlan={() => onPlan(option)}
-      />
-    ));
+  /** Equal cards, two to a row; one alone takes the full width. */
+  const grid = (list: PlanOption[], from: number, planAnyway = false) =>
+    list.length > 0 && (
+      <div
+        className={cn(
+          'grid grid-cols-1 items-stretch gap-4',
+          list.length > 1 && 'xl:grid-cols-2',
+        )}
+      >
+        {list.map((option, index) => (
+          <OptionCard
+            key={option.rank}
+            option={option}
+            place={from + index}
+            best={false}
+            asked={asked}
+            buttonLabel={
+              planAnyway && trekOutOfSeason(option) ? 'Plan anyway' : undefined
+            }
+            onPlan={() => onPlan(option)}
+          />
+        ))}
+      </div>
+    );
 
   const body = () => {
     if (state.kind === 'short') {
@@ -113,7 +164,7 @@ export function ResultsView({
         <>
           <Banner
             title={`${state.name} needs ${dayLabel(state.needs - asked).replace(' ', ' more ')}`}
-            body={`You have ${dayLabel(asked)}. With the days around it, this ${state.isTrek ? 'trek' : 'trip'} takes ${state.needs}. ${EXPERT_LINE}`}
+            body={`You have ${dayLabel(asked)}. With the days around it, this ${state.isTrek ? 'trek' : 'trip'} takes ${state.needs}.`}
           >
             {state.needs <= MAX_TRIP_DAYS && (
               <Button
@@ -127,10 +178,19 @@ export function ResultsView({
               </Button>
             )}
           </Banner>
+          {/* The named trip is not among the options, so check it too. */}
+          {(showsTrekWarning(searched.interests, options) ||
+            (searched.interests.includes('mix') && state.isTrek)) &&
+            (options.some(isHighOption) ||
+              reachesHigh(
+                TRAILS.find((trail) => trail.title === state.name),
+              )) && <AltitudeAdvice text={RESULTS_ALTITUDE_LINE} />}
           {options.length > 0 ? (
             <>
-              <h2 className={SUBHEADING}>Trips that fit in {dayLabel(asked)}</h2>
-              {grid(false)}
+              <h2 className={SUBHEADING}>
+                Trips that fit in {dayLabel(asked)}
+              </h2>
+              {grid(options, 1)}
             </>
           ) : (
             <Button
@@ -150,26 +210,11 @@ export function ResultsView({
     if (state.kind === 'season') {
       return (
         <>
-          <Banner
-            title={`${searched.month} is outside the best season for these treks`}
-            body={`${MONTH_NOTES[searched.month]} ${EXPERT_LINE}`}
-          >
-            <Button type="button" variant="neutral" size="md" onClick={onEdit}>
-              Change month
-            </Button>
-            <Button
-              type="button"
-              variant="neutral"
-              size="md"
-              onClick={onSeeCulture}
-            >
-              See culture trips
-            </Button>
-          </Banner>
+          <HeaderCard searched={searched} options={options} />
           <h2 className={SUBHEADING}>
             If you still want to go in {searched.month}
           </h2>
-          {grid(true)}
+          {grid(options, 1, true)}
         </>
       );
     }
@@ -184,54 +229,30 @@ export function ResultsView({
           reason={reason && emptyReasonLine(reason, searched)}
           tryLevel={levelIsTheMismatch(searched, sent, reason)}
           onEditFilters={onEdit}
-        >
-          <NearMissList
-            nearMisses={nearMisses}
-            className="w-full max-w-md text-left"
-          />
-        </NoTripFits>
+        />
       );
     }
 
-    if (state.kind === 'culture') {
-      return (
-        <>
-          <h1 className={HEADING}>A culture plan that fits</h1>
-          <CultureCard option={best} asked={asked} onPlan={() => onPlan(best)} />
-          {wide(others)}
-          <NearMissList nearMisses={nearMisses} className="px-1" />
-        </>
-      );
-    }
-
-    const one = options.length === 1;
-    const lowMatch = live && best.lowMatch === true;
-    const sizes = new Set(
-      options.map((option) => plannedTrips(option).length > 1),
-    );
     return (
       <>
-        <div>
-          <h1 className={HEADING}>
-            {lowMatch
-              ? `The closest we have for your ${dayLabel(asked)}`
-              : `${COUNT_WORDS[options.length] ?? options.length} ${one ? 'plan fits' : 'plans fit'} your ${dayLabel(asked)}`}
-          </h1>
-          <p className="font-poppins text-[13px] text-ink-muted">
-            {sizes.size > 1
-              ? 'One trip on its own, or several trips joined into one plan. '
-              : ''}
-            {one ? 'It opens in the editor.' : 'Each one opens in the editor.'}
-          </p>
-        </div>
-        {wide(options)}
-        <NearMissList nearMisses={nearMisses} className="px-1" />
+        <HeaderCard searched={searched} options={options} />
+        <OptionCard
+          option={best}
+          place={1}
+          best
+          only={others.length === 0}
+          asked={asked}
+          // Live only: a sample is never scored.
+          lowMatch={live && best.lowMatch === true}
+          onPlan={() => onPlan(best)}
+        />
+        {grid(others, 2)}
       </>
     );
   };
 
   return (
-    <section className="flex min-w-0 animate-rise flex-col gap-3.5 motion-reduce:animate-fade">
+    <section className="flex min-w-0 animate-rise flex-col gap-4 motion-reduce:animate-fade">
       {source === 'sample' && (
         <p
           role="status"

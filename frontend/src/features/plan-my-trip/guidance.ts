@@ -48,6 +48,11 @@ function metres(altitude: string): number {
   return parseInt(altitude.replace(/[^\d]/g, ''), 10) || 0;
 }
 
+/** The altitude rule for one trip from `static/trek.ts`. */
+export function reachesHigh(trail: { altitude: string } | undefined): boolean {
+  return !!trail && metres(trail.altitude) >= ALTITUDE_GUIDANCE_FROM_M;
+}
+
 function checklistFor(slug: string): GearChecklist | undefined {
   return (
     TREK_DETAILS[slug]?.gearChecklist ??
@@ -73,7 +78,7 @@ export function planGuidance(doc: ItineraryDoc): PlanGuidance {
       name,
       checklist: checklistFor(segment.slug),
     });
-    if (trail && metres(trail.altitude) >= ALTITUDE_GUIDANCE_FROM_M) {
+    if (trail && reachesHigh(trail)) {
       highTrips.push({ slug: segment.slug, name, altitude: trail.altitude });
     }
   }

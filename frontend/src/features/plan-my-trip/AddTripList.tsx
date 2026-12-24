@@ -85,8 +85,7 @@ export function AddTripWindow({
           Add a trip
         </DialogTitle>
         <DialogDescription className="text-[14px] text-ink-muted">
-          The trip is added whole, after your last trip. An expert must confirm
-          altitude and conditions.
+          The trip is added whole, after your last trip.
         </DialogDescription>
         <ul className="flex min-h-0 flex-col gap-2 overflow-y-auto">
           {TRIP_CATALOG.map((trip) => (

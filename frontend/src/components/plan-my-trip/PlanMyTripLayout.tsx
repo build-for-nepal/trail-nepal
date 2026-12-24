@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { SlidersHorizontal } from 'lucide-react';
+import { PanelLeftOpen, SlidersHorizontal } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
@@ -115,6 +116,8 @@ const PlanMyTripLayout = () => {
   // What the running or failed search asked for.
   const [asked, setAsked] = useState<TripPreferences>(DEFAULT_PREFERENCES);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  // Desktop only: the sidebar shrinks to a narrow strip.
+  const [minimised, setMinimised] = useState(false);
   // The option open in the day editor; it replaces the page body.
   const [editing, setEditing] = useState<EditingPlan | null>(null);
   const [opening, setOpening] = useState<OpeningState | null>(null);
@@ -343,62 +346,68 @@ const PlanMyTripLayout = () => {
     }
   };
 
-  const runSearch = useCallback(async (
-    filters: TripPreferences,
-  ): Promise<RecommendationResult | undefined> => {
-    const result = validatePreferences(filters);
-    if (!result.success) {
-      scrollToErrorRef.current = true;
-      setErrors(result.errors);
-      setInvalidAttempts((attempts) => attempts + 1);
-      return;
-    }
+  const runSearch = useCallback(
+    async (
+      filters: TripPreferences,
+    ): Promise<RecommendationResult | undefined> => {
+      const result = validatePreferences(filters);
+      if (!result.success) {
+        scrollToErrorRef.current = true;
+        setErrors(result.errors);
+        setInvalidAttempts((attempts) => attempts + 1);
+        return;
+      }
 
-    abortRef.current?.abort();
-    const controller = new AbortController();
-    abortRef.current = controller;
+      abortRef.current?.abort();
+      const controller = new AbortController();
+      abortRef.current = controller;
 
-    setErrors({});
-    setFiltersOpen(false);
-    setAsked(filters);
-    setStatus('loading');
+      setErrors({});
+      setFiltersOpen(false);
+      setAsked(filters);
+      setStatus('loading');
 
-    // On stacked (mobile) layouts the results sit below the form.
-    resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      // On stacked (mobile) layouts the results sit below the form.
+      resultsRef.current?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start',
+      });
 
-    let timedOut = false;
-    const timer = setTimeout(() => {
-      timedOut = true;
-      controller.abort();
-    }, SEARCH_TIMEOUT_MS);
+      let timedOut = false;
+      const timer = setTimeout(() => {
+        timedOut = true;
+        controller.abort();
+      }, SEARCH_TIMEOUT_MS);
 
-    try {
-      const next = await fetchRecommendations(
-        result.request,
-        controller.signal,
-        (option) => matchingOptions(filters, [option]).length > 0,
-      );
-      setOptions(next.options);
-      setSource(next.source);
-      setReason(next.reason);
-      setNearMisses(next.nearMisses ?? []);
-      setSearchedMonth(filters.month);
-      setSearched(filters);
-      setStatus('success');
-      return next;
-    } catch (error) {
-      // Aborted by the traveller, not by the time limit: nothing to say.
-      if (controller.signal.aborted && !timedOut) return;
-      // The card keeps the fixed Peaku line; the real reason goes to the console.
-      console.error(
-        '[plan-my-trip] recommendation request failed:',
-        error instanceof RecommendationError ? error.detail : error,
-      );
-      setStatus('error');
-    } finally {
-      clearTimeout(timer);
-    }
-  }, []);
+      try {
+        const next = await fetchRecommendations(
+          result.request,
+          controller.signal,
+          (option) => matchingOptions(filters, [option]).length > 0,
+        );
+        setOptions(next.options);
+        setSource(next.source);
+        setReason(next.reason);
+        setNearMisses(next.nearMisses ?? []);
+        setSearchedMonth(filters.month);
+        setSearched(filters);
+        setStatus('success');
+        return next;
+      } catch (error) {
+        // Aborted by the traveller, not by the time limit: nothing to say.
+        if (controller.signal.aborted && !timedOut) return;
+        // The card keeps the fixed Peaku line; the real reason goes to the console.
+        console.error(
+          '[plan-my-trip] recommendation request failed:',
+          error instanceof RecommendationError ? error.detail : error,
+        );
+        setStatus('error');
+      } finally {
+        clearTimeout(timer);
+      }
+    },
+    [],
+  );
 
   const handleSubmit = () => void runSearch(preferences);
 
@@ -471,6 +480,7 @@ const PlanMyTripLayout = () => {
       onEditFilters={status === 'success' ? editResults : editFilters}
       onRetry={() => void runSearch(asked)}
       lines={resultsLines(shown)}
+      onMinimise={filtersInPanel ? undefined : () => setMinimised(true)}
     />
   );
 
@@ -548,7 +558,14 @@ const PlanMyTripLayout = () => {
             )}
           </section>
         ) : (
-          <div className="grid grid-cols-1 items-start lg:min-h-[calc(100vh-70px)] lg:grid-cols-[400px_minmax(0,1fr)]">
+          <div
+            className={cn(
+              'grid grid-cols-1 items-start lg:min-h-[calc(100vh-70px)]',
+              minimised
+                ? 'lg:grid-cols-[64px_minmax(0,1fr)]'
+                : 'lg:grid-cols-[400px_minmax(0,1fr)]',
+            )}
+          >
             {/* Left: trip preference form (a slide-in panel on small screens) */}
             {filtersInPanel ? (
               <>
@@ -565,10 +582,10 @@ const PlanMyTripLayout = () => {
                   <SheetContent
                     side="left"
                     aria-describedby={undefined}
-                    className="plan-scrollbar w-[88vw] max-w-[380px] overflow-y-auto rounded-r-2xl border-none p-0"
+                    className="w-[88vw] max-w-[400px] overflow-hidden rounded-r-2xl border-none p-0"
                   >
                     <SheetTitle className="sr-only">Plan a new trip</SheetTitle>
-                    <div ref={formRef} className="[&>form]:pt-16">
+                    <div ref={formRef} className="min-h-0 flex-1">
                       {panel}
                     </div>
                   </SheetContent>
@@ -577,16 +594,36 @@ const PlanMyTripLayout = () => {
             ) : (
               <aside
                 ref={formRef}
-                className="plan-scrollbar border-r border-line-subtle bg-surface lg:sticky lg:top-[70px] lg:h-[calc(100vh-70px)] lg:overflow-y-auto"
+                aria-label="Peaku filters and chat"
+                className="border-r border-plan-line bg-surface lg:sticky lg:top-[70px] lg:h-[calc(100vh-70px)]"
               >
-                {panel}
+                {minimised && (
+                  <div className="hidden justify-center py-4 lg:flex">
+                    <button
+                      type="button"
+                      onClick={() => setMinimised(false)}
+                      aria-label="Open sidebar"
+                      title="Open sidebar"
+                      className="flex size-10 cursor-pointer items-center justify-center rounded-control border border-plan-line bg-surface text-plan-text hover:bg-plan-page"
+                    >
+                      <PanelLeftOpen className="size-[18px]" aria-hidden />
+                    </button>
+                  </div>
+                )}
+                {/* Hidden, not removed, so typed filters and chat are kept. */}
+                <div className={cn('h-full', minimised && 'lg:hidden')}>
+                  {panel}
+                </div>
               </aside>
             )}
 
             {/* Right: welcome screen, trail loader, or matching results */}
             <div
               ref={resultsRef}
-              className="flex min-w-0 scroll-mt-24 flex-col self-stretch px-4 py-6 lg:px-7"
+              className={cn(
+                'flex min-w-0 scroll-mt-24 flex-col self-stretch px-4 py-6',
+                status === 'success' ? 'lg:px-6' : 'lg:px-7',
+              )}
               aria-live="polite"
             >
               {status === 'loading' ? (
@@ -599,7 +636,7 @@ const PlanMyTripLayout = () => {
                     editFilters();
                   }}
                 />
-              ) :status === 'success' ? (
+              ) : status === 'success' ? (
                 <ResultsView
                   searched={searched}
                   options={shown}
@@ -610,9 +647,6 @@ const PlanMyTripLayout = () => {
                   onPlan={openOption}
                   onEdit={editResults}
                   onPlanLonger={(days, name) => void planLonger(days, name)}
-                  onSeeCulture={() =>
-                    void searchAgain({ interests: ['culture'] })
-                  }
                 />
               ) : (
                 <PlanMyTripWelcome

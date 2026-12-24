@@ -242,9 +242,6 @@ export function DayList({
             {spare.title}
           </p>
           <p className="text-[12px] text-[#5f6672]">{spare.subtitle}</p>
-          {spare.note && (
-            <p className="mt-1 text-[12px] text-[#5f6672]">{spare.note}</p>
-          )}
         </div>
       )}
     </div>

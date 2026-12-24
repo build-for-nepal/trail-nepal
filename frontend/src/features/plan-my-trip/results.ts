@@ -110,6 +110,31 @@ export function trekOutOfSeason(option: PlanOption): boolean {
   );
 }
 
+/**
+ * The results warning is about treks: it shows when Trekking is chosen, or All
+ * with a trek in the results. Never for Hiking, Natural or Cultural alone.
+ */
+export function showsTrekWarning(
+  interests: TripPreferences['interests'],
+  options: PlanOption[],
+): boolean {
+  if (interests.includes('trekking')) return true;
+  return (
+    interests.includes('mix') &&
+    options.some((option) =>
+      plannedTrips(option).some((trip) => isTrek(trip.trail)),
+    )
+  );
+}
+
+/** True when there are trek results and none of them is in season. */
+export function noInSeasonTrek(options: PlanOption[]): boolean {
+  const withTrek = options.filter((option) =>
+    plannedTrips(option).some((trip) => isTrek(trip.trail)),
+  );
+  return withTrek.length > 0 && withTrek.every(trekOutOfSeason);
+}
+
 /** Reads the server's "{Trip} needs {n} more days." line. */
 export function parseNearMiss(
   line: string,

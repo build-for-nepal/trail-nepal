@@ -58,7 +58,7 @@ describe('spare card', () => {
     expect(spareCard(doc, undefined)).toBeNull();
   });
 
-  it('suggests a rest day, with the expert line, for a trek needing one', () => {
+  it('suggests a rest day, for a trek needing one', () => {
     const trek: ItineraryDoc = {
       schemaVersion: 2,
       totalDays: 6,
@@ -67,15 +67,11 @@ describe('spare card', () => {
     expect(spareCard(trek, 7)).toEqual({
       title: '1 day spare',
       subtitle: 'Day 7 · we suggest adding a rest day',
-      note: 'An expert must confirm altitude and conditions.',
     });
     const rested = {
       ...trek,
       totalDays: 7,
-      segments: [
-        ...trek.segments,
-        { id: 'r', kind: 'rest' as const, days: 1 },
-      ],
+      segments: [...trek.segments, { id: 'r', kind: 'rest' as const, days: 1 }],
     };
     expect(spareCard(rested, 8)?.subtitle).toBe('Day 8');
   });

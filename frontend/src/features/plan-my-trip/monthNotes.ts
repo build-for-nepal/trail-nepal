@@ -21,11 +21,23 @@ export const MONTH_NOTES: Record<TripMonth, string> = {
   November:
     'Dry and clear, with cooler nights at height. Still a great time to trek.',
   December:
-    'Cold at height but mostly dry and clear, with quiet trails. Snow can block high routes, and lower walks and culture suit it well.',
+    'December brings clear views and quiet trails. Snow can close high trails.',
 };
 
-/** Small grey tag shown under the lines. */
-export const MONTH_NOTE_TAG = 'General guide. An expert must confirm.';
+/**
+ * A short headline over the month note. Only months with approved wording have
+ * one; the others show the note alone.
+ */
+export const MONTH_HEADLINES: Partial<Record<TripMonth, string>> = {
+  December: 'Crisp skies · Cold nights',
+};
+
+const SEASON_NAMES = ['Winter', 'Spring', 'Monsoon', 'Autumn'];
+
+/** December to February is Winter, then three months each. */
+export function seasonName(month: TripMonth): string {
+  return SEASON_NAMES[Math.floor(((MONTHS.indexOf(month) + 1) % 12) / 3)]!;
+}
 
 /** A whole number from the endpoint, or null when it is missing or not one. */
 function count(value: unknown): number | null {

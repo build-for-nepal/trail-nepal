@@ -3,6 +3,8 @@
 import { useSearchParams } from 'next/navigation';
 import { Eye, LinkIcon, type LucideIcon } from 'lucide-react';
 import { resolveSharedTrip } from '@/lib/sharedTrip';
+import { AltitudeAdvice } from '@/features/plan-my-trip/AltitudeAdvice';
+import { reachesHigh } from '@/features/plan-my-trip/guidance';
 import { MatchRow } from './MatchCards';
 import SharedPlanView from './SharedPlanView';
 
@@ -97,6 +99,8 @@ const SharedTripView = () => {
             {trip.totalDays} {trip.totalDays === 1 ? 'Day' : 'Days'}
           </span>
         </div>
+
+        {trip.trails.some(reachesHigh) && <AltitudeAdvice className="mb-4" />}
 
         <div className="flex flex-col gap-3 sm:gap-4">
           {trip.trails.map((trek) => (

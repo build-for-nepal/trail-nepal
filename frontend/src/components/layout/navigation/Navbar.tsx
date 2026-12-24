@@ -205,7 +205,7 @@ export function Navbar() {
           ) : (
             <Button
               onClick={() => router.push('/login/')}
-              className={`font-poppins px-4 py-4.5 w-[160px] bg-[#8cc63f] hover:bg-[#7ab034] text-white font-semibold rounded-full shadow-lg border-0 ring-0 cursor-pointer transition-transform hover:-translate-y-1 motion-reduce:transition-none motion-reduce:hover:translate-y-0 `}
+              className={`font-poppins px-4 py-4.5 w-[160px] bg-action hover:bg-action-hover text-white font-semibold rounded-full shadow-lg border-0 ring-0 cursor-pointer transition-transform hover:-translate-y-1 motion-reduce:transition-none motion-reduce:hover:translate-y-0 `}
             >
               {' '}
               Log In

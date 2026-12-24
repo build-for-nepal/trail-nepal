@@ -66,8 +66,6 @@ export function openTripId(
 export type SpareCard = {
   title: string;
   subtitle: string;
-  /** The expert line, only with the rest-day suggestion. */
-  note?: string;
 };
 
 /** The dashed card after the last trip, or null with no spare days. */
@@ -85,9 +83,5 @@ export function spareCard(
   if (!planWarnings(doc).some((warning) => warning.type === 'rest')) {
     return { title, subtitle: range };
   }
-  return {
-    title,
-    subtitle: `${range} · we suggest adding a rest day`,
-    note: 'An expert must confirm altitude and conditions.',
-  };
+  return { title, subtitle: `${range} · we suggest adding a rest day` };
 }

@@ -28,4 +28,16 @@ describe('catalogMatches', () => {
       expect(trip.type ?? 'trek').toBe('trek');
     }
   });
+
+  it('returns only hikes under the Hiking choice', () => {
+    const found = catalogMatches({
+      ...DEFAULT_PREFERENCES,
+      month: 'October',
+      days: 7,
+      difficulty: 'All',
+      interests: ['hiking'],
+    });
+    expect(found.length).toBeGreaterThan(0);
+    for (const trip of found) expect(trip.type).toBe('hike');
+  });
 });

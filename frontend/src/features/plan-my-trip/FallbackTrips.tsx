@@ -5,7 +5,9 @@ import Link from 'next/link';
 
 import { Button } from '@/components/ui/button';
 import { trailHref } from '@/lib/trail';
+import { AltitudeAdvice } from './AltitudeAdvice';
 import { catalogMatches } from './catalogMatch';
+import { reachesHigh } from './guidance';
 import { NoTripFits } from './NoTripFits';
 import type { TripPreferences } from './preferences';
 
@@ -36,8 +38,9 @@ export function FallbackTrips({
         </h1>
         <p className="font-poppins text-[13px] text-ink-muted">
           Matched from our trip list by month, days and difficulty. No chat
-          needed. An expert must confirm altitude and conditions.
+          needed.
         </p>
+        {trips.some(reachesHigh) && <AltitudeAdvice className="mt-3" />}
       </div>
 
       <ul className="grid grid-cols-1 gap-3.5 md:grid-cols-2">

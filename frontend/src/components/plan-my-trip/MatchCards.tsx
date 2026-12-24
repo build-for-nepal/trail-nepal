@@ -44,9 +44,7 @@ export function MatchRow({
         </div>
 
         <div className="flex min-w-0 flex-1 flex-col justify-center gap-1 px-4 py-4 sm:px-5">
-          <p className="text-xs text-green-ink">
-            {getCategory(trek)}
-          </p>
+          <p className="text-xs text-green-ink">{getCategory(trek)}</p>
 
           <h3 className="line-clamp-2 font-fraunces text-[15px] font-bold leading-tight text-[#292C24] sm:text-lg">
             {trek.title}
@@ -67,11 +65,6 @@ export function MatchRow({
             )}
             <span>{trek.season}</span>
           </div>
-          {altitude && (
-            <p className="text-xs text-gray-500">
-              An expert must confirm altitude and conditions.
-            </p>
-          )}
         </div>
 
         <ArrowUpRight

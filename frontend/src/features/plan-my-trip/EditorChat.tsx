@@ -92,11 +92,6 @@ export function EditorChat({
                 />
               ))}
             </ul>
-            {suggestTrips(doc, request).length > 0 && (
-              <p className="text-caption text-ink-muted">
-                An expert must confirm altitude and conditions.
-              </p>
-            )}
           </>
         )}
       </div>

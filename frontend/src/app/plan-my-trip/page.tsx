@@ -5,7 +5,8 @@ export default function PlanMyTripPage() {
   return (
     <main className="flex w-full flex-col overflow-x-clip bg-[#EBF0F8]">
       <PlanMyTripContent />
-      <Footer />
+      {/* No gap above the footer: the sidebar runs down to it. */}
+      <Footer isMainDisplay />
     </main>
   );
 }

@@ -32,7 +32,9 @@ function fitsKind(trip: Trek, interests: TripPreferences['interests']) {
   return (
     (isTrek &&
       (interests.includes('trekking') || interests.includes('mountains'))) ||
-    (trip.type === 'cultural' && interests.includes('culture'))
+    (trip.type === 'cultural' && interests.includes('culture')) ||
+    (trip.type === 'hike' && interests.includes('hiking')) ||
+    (trip.type === 'nature' && interests.includes('nature'))
   );
 }
 
