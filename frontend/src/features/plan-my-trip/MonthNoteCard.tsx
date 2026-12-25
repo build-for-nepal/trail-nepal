@@ -1,4 +1,4 @@
-import { Snowflake, Sun } from 'lucide-react';
+import { CloudRain, Snowflake, Sun } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
 import { SHOW_SEASON_COUNTS } from './constants';
@@ -32,8 +32,9 @@ export function MonthNoteCard({
   month: TripMonth;
   className?: string;
 }) {
-  const headline = MONTH_HEADLINES[month];
-  const Icon = seasonName(month) === 'Winter' ? Snowflake : Sun;
+  const season = seasonName(month);
+  const Icon =
+    season === 'Winter' ? Snowflake : season === 'Monsoon' ? CloudRain : Sun;
   return (
     <div
       className={cn(
@@ -43,7 +44,7 @@ export function MonthNoteCard({
     >
       <p className="flex items-center gap-2 font-poppins text-sm text-plan-text">
         <Icon className="size-[18px] shrink-0 text-action" aria-hidden />
-        {headline ?? month}
+        {MONTH_HEADLINES[month]}
       </p>
       <p className="font-poppins text-caption text-plan-muted">
         {MONTH_NOTES[month]}

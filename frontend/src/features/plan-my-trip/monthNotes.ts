@@ -1,34 +1,44 @@
 import { MONTHS, type TripMonth } from './preferences';
 import type { SeasonCounts } from './types';
 
-/** The short general line under the Month dropdown. */
+/** The general weather note for each month. */
 export const MONTH_NOTES: Record<TripMonth, string> = {
   January:
-    'Cold, but dry, with clear skies and quiet trails. High routes are very cold and can have snow.',
+    'January brings clear views and quiet trails. Snow can close high trails.',
   February:
-    'Still cold at height, with clear days and few trekkers as winter starts to ease.',
-  March: 'Spring begins, with longer days and rhododendrons starting to bloom.',
-  April: 'A busy, warm month with spring flowers, and higher trails open up.',
-  May: 'Warm and hazy in the valleys. It is the last good month to trek before the monsoon.',
-  June: 'The monsoon begins, hot and wet. Trekking is hard in many areas, but valleys turn green and quiet.',
-  July: 'Monsoon rain, with some landslide risk on roads and trails. A quiet time for culture and valley walks.',
+    'February brings clear days and quiet trails. Snow can still block high trails.',
+  March:
+    'March brings warmer walking and early rhododendrons. High trails can still have snow.',
+  April:
+    'April brings rhododendrons and lively trails. Haze can hide far views.',
+  May: 'May brings long days and open high trails. Expect heat lower down and some storms.',
+  June: 'June brings green hills and quiet trails. Rain can make paths slippery.',
+  July: 'July brings lush valleys and few trekkers. Landslides can delay roads and flights.',
   August:
-    'Still wet, with cloudy views and few visitors. The rain starts to ease toward the end.',
+    'August brings flowers and quiet trails. Rain can delay roads and flights.',
   September:
-    'The rain fades and skies clear as the month goes on, and trekking starts again.',
+    'September brings green hills and returning views. Early in the month can still be rainy.',
   October:
-    'The most popular month: dry, settled weather and clear views. Book early.',
+    'October brings mountain views and dry paths. Popular lodges fill up fast.',
   November:
-    'Dry and clear, with cooler nights at height. Still a great time to trek.',
+    'November brings dry trails and sharp views. Nights get cold up high.',
   December:
     'December brings clear views and quiet trails. Snow can close high trails.',
 };
 
-/**
- * A short headline over the month note. Only months with approved wording have
- * one; the others show the note alone.
- */
-export const MONTH_HEADLINES: Partial<Record<TripMonth, string>> = {
+/** The headline over the month note. */
+export const MONTH_HEADLINES: Record<TripMonth, string> = {
+  January: 'Clear skies · Freezing nights',
+  February: 'Bright days · Cold nights',
+  March: 'Mild days · First blooms',
+  April: 'Warm days · Full bloom',
+  May: 'Warm days · Hazy views',
+  June: 'Warm air · Early rains',
+  July: 'Heavy rain · Green hills',
+  August: 'Wet days · Wild flowers',
+  September: 'Clearing skies · Fresh trails',
+  October: 'Clear skies · Busy trails',
+  November: 'Crisp days · Clear views',
   December: 'Crisp skies · Cold nights',
 };
 
