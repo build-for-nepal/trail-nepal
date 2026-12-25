@@ -9,6 +9,7 @@ import { ownerOf } from '@/store/savedTripsStore';
 import {
   defaultTitle,
   linkFor,
+  linkToRecord,
   MISSING_MESSAGE,
   moveSavedPlan,
   readMeta,
@@ -117,9 +118,23 @@ export function usePlanSave({
   });
   const busy = useRef(false);
 
+  // An edit here puts this tab's version date back beside the stored draft,
+  // in case another tab saved since this one opened.
   const remember = (patch: { title?: string; note?: string }) => {
-    writeMeta(storageKey, { ...readMeta(storageKey), ...patch });
+    writeMeta(storageKey, {
+      ...readMeta(storageKey),
+      ...patch,
+      link: linkToRecord(storageKey, latest.current.link, latest.current.doc),
+    });
   };
+
+  useEffect(() => {
+    const meta = readMeta(storageKey);
+    const next = linkToRecord(storageKey, latest.current.link, doc);
+    if (next?.updatedAt !== meta.link?.updatedAt) {
+      writeMeta(storageKey, { ...meta, link: next });
+    }
+  }, [storageKey, doc]);
 
   const keepName = (value: string | null) => {
     setOwn(value);
@@ -250,7 +265,10 @@ export function usePlanSave({
           onMoved?.({ id: result.plan.id, doc: now.doc, meta });
           return null;
         }
-        writeMeta(storageKey, meta);
+        writeMeta(storageKey, {
+          ...meta,
+          link: linkToRecord(storageKey, result.link, now.doc),
+        });
         setLink(result.link);
         // An emptied name field shows the suggested name again.
         if (now.own !== null && !now.own.trim()) setOwn(null);
@@ -288,13 +306,14 @@ export function usePlanSave({
         note: nextNote,
       });
       const nextOwn = ownName(nextTitle, plan.doc);
+      // The draft first, so the stored link never describes the old one.
+      adoptDoc(plan.doc);
       writeMeta(storageKey, {
         ...readMeta(storageKey),
         title: nextOwn ?? undefined,
         note: nextNote,
         link: next,
       });
-      adoptDoc(plan.doc);
       setOwn(nextOwn);
       setNoteState(nextNote);
       setLink(next);
@@ -309,16 +328,12 @@ export function usePlanSave({
   }, [adoptDoc, storageKey, showProblem, failWith]);
 
   /**
-   * "Keep my edits": the traveller's version stays on screen. After a 409 the
-   * link is moved to the server's current version first, so the next save
-   * replaces it on purpose rather than failing again. After a diverged open
-   * the link is already on the server's version, so there is nothing to fetch.
+   * "Keep my edits": the traveller's version stays on screen. The link is moved
+   * to the server's current version first, so the next save replaces it on
+   * purpose. Until then it stays on the old version, after a 409 and after a
+   * diverged open alike.
    */
   const keepMine = useCallback(async (): Promise<SaveProblemKind | null> => {
-    if (problemRef.current?.kind !== 'conflict') {
-      showProblem(null);
-      return null;
-    }
     const current = latest.current.link;
     if (!current || busy.current) return null;
     busy.current = true;
@@ -331,7 +346,10 @@ export function usePlanSave({
         title: plan.title ?? defaultTitle(plan.doc),
         note: plan.note ?? '',
       });
-      writeMeta(storageKey, { ...readMeta(storageKey), link: next });
+      writeMeta(storageKey, {
+        ...readMeta(storageKey),
+        link: linkToRecord(storageKey, next, latest.current.doc),
+      });
       setLink(next);
       showProblem(null);
       return null;

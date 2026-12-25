@@ -194,7 +194,6 @@ export function ItineraryEditor({
     clearNote,
     handleRemoveAddedRest,
     removeExtraDay,
-    reset: resetPlan,
     undoOffered,
     removeTrip,
     undoRemoveTrip,
@@ -327,21 +326,25 @@ export function ItineraryEditor({
       ? 'Draft, not saved'
       : `Draft, not saved · ${saveStatus}`;
 
+  // Days and month, also known for a saved plan from its own record. Every
+  // screen, Peaku included, takes them from here.
+  const choices = planChoices(plan.request);
+
   if (!current || !span) {
     return (
       <section className="m-4 rounded-panel border border-line-subtle bg-surface p-6 shadow-soft">
         <h1 className="font-fraunces text-h2 text-ink">This trip is empty</h1>
         <p className="mt-1 text-body text-ink-muted">
-          Every day was removed. Start again from the original trip.
+          Every day was removed. Add a trip to carry on.
         </p>
         <div className="mt-4 flex flex-wrap items-center gap-2">
           <Button
             variant="neutral"
             size="md"
             className={OUTLINE_BUTTON}
-            onClick={resetPlan}
+            onClick={() => setTripList(true)}
           >
-            Start again
+            Add a trip
           </Button>
           <Button variant="quiet" size="md" className="h-12" onClick={onBack}>
             Back to options
@@ -352,6 +355,15 @@ export function ItineraryEditor({
           {status}
         </p>
         {undoNotice}
+        {tripList && (
+          <AddTripWindow
+            doc={doc}
+            asked={choices.days}
+            busy={addingTrip}
+            onAdd={addTripAndShow}
+            onClose={() => setTripList(false)}
+          />
+        )}
         {tripWindow}
       </section>
     );
@@ -364,9 +376,6 @@ export function ItineraryEditor({
   const several = tripCount(doc) > 1;
   // The trips in the plan now, or the traveller's own name.
   const heading = plan.ownTitle || fullTitle(doc);
-  // Days and month, also known for a saved plan from its own record. Every
-  // screen, Peaku included, takes them from here.
-  const choices = planChoices(plan.request);
   const asked = choices.days;
 
   // In a plan with several trips, this view holds the open trip only: its own

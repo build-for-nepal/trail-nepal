@@ -39,7 +39,9 @@ export function NoteBar({
   const pending = typedNote(draft, saved) !== null;
 
   const flush = () => {
-    if (held.flush(saved, onSubmit)) setDraft(null);
+    held.flush(saved, onSubmit);
+    // The box goes back to showing the note that is held.
+    setDraft(null);
   };
   // This box's own day and plan, kept for when it closes.
   const latest = useRef(flush);
@@ -82,7 +84,7 @@ export function NoteBar({
         maxLength={maxLength}
         value={text}
         onChange={(event) => {
-          held.type(event.target.value);
+          held.type(event.target.value, saved);
           setDraft(event.target.value);
         }}
         onBlur={(event) => {

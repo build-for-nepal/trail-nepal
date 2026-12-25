@@ -54,9 +54,7 @@ export function AddDayPanel({
         ))}
       </div>
       <p className="text-caption text-ink-muted">
-        {kind === 'rest'
-          ? 'A rest day gives more time to adjust to altitude.'
-          : 'A free day is open for your own plans.'}{' '}
+        {kind === 'free' && 'A free day is open for your own plans. '}
         You can remove a day you added.
       </p>
       <div className="flex flex-wrap gap-2.5">

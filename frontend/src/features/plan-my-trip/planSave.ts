@@ -42,6 +42,9 @@ export interface SaveMeta {
   link?: SaveLink;
 }
 
+/** A valid date no saved plan can have. */
+const NO_BASE_VERSION = new Date(0).toISOString();
+
 const metaKey = (storageKey: string) => `${storageKey}:save`;
 
 export function readMeta(storageKey: string): SaveMeta {
@@ -77,6 +80,30 @@ export function linkFor(
 }
 
 export { blockNames, defaultTitle };
+
+/**
+ * The link to store beside the draft. Every tab shares one stored draft, so the
+ * stored link must never claim a newer version than that draft was built on:
+ * after a reload, Save would then replace another tab's saved version unasked.
+ *
+ * `mine` is this tab's link and `doc` what this tab shows. When the stored
+ * draft is another tab's, the older of the two dates is kept.
+ */
+export function linkToRecord(
+  storageKey: string,
+  mine: SaveLink | undefined,
+  doc: ItineraryDoc,
+): SaveLink | undefined {
+  const stored = readMeta(storageKey).link;
+  // No link here, one stored: another tab made this plan after this one opened.
+  if (!mine) return stored && { ...stored, updatedAt: NO_BASE_VERSION };
+  const draft = readDraft(storageKey);
+  if (draft === null || JSON.stringify(draft) === JSON.stringify(doc)) {
+    return mine;
+  }
+  if (stored?.id !== mine.id) return { ...mine, updatedAt: NO_BASE_VERSION };
+  return stored.updatedAt < mine.updatedAt ? stored : mine;
+}
 
 /** Title as it will be sent: never empty, never over the limit. */
 export function titleToSend(title: string, doc: ItineraryDoc): string {
@@ -233,14 +260,21 @@ export function prepareSavedPlan(
 
   const title = plan.title ?? defaultTitle(plan.doc);
   const note = plan.note ?? '';
+  const diverged = !sameVersion && !untouched;
+  const current = linkFor(plan, owner, { doc: plan.doc, title, note });
+  // Until the traveller chooses, the record must stay on the version their
+  // edits were built on. Then a reload asks again, and a save gets the
+  // server's "changed elsewhere" answer instead of replacing the newer copy.
+  // With no record, an old date stands for "not built on this version".
+  const unchosen = before.link ?? { ...current, updatedAt: NO_BASE_VERSION };
   if (!keepLocal) writeDraft(key, plan.doc);
   writeMeta(key, {
     request: (plan.preferences as RecommendationRequest | null) ?? undefined,
     title: keepLocal ? (before.title ?? title) : title,
     note: keepLocal ? (before.note ?? note) : note,
-    link: linkFor(plan, owner, { doc: plan.doc, title, note }),
+    link: diverged ? { ...unchosen, owner } : current,
   });
-  return { diverged: !sameVersion && !untouched };
+  return { diverged };
 }
 
 /** Removes a stored draft and its save record. */
