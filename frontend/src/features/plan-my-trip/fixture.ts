@@ -6,18 +6,11 @@ import type { ItineraryDoc, PlanOption, Segment } from './types';
  * match percentage because nothing was scored. The UI labels it as a sample.
  *
  * The plans follow the rules in docs/plan-my-trip-plan.md §3.4, laid out the
- * way the engine would: R1 arrival day first, R3 rest day after a long high
- * block, R4 buffer day after a mountain flight. The sample has no generated
- * travel days: travel between towns is not counted, so there are no transfer
- * segments. The transfer kind stays in the types for old saved plans.
+ * way the engine would: R3 rest day after a long high block, R4 buffer day
+ * after a mountain flight. No arrival day is added: the traveller adds their
+ * own. There are no generated travel days either: travel between towns is not
+ * counted. Both kinds stay in the types for old saved plans.
  */
-const arrival = (id: string): Segment => ({
-  id,
-  kind: 'arrival',
-  days: 1,
-  partDay: [],
-});
-
 const block = (
   id: string,
   slug: string,
@@ -60,7 +53,6 @@ export const SAMPLE_OPTIONS: PlanOption[] = [
   option(
     1,
     [
-      arrival('s1-arrival'),
       block('s1-ebc', 'ebc-trek', 'EBC Trek', 12, {
         fixed: true,
         restAfterRequired: true,
@@ -74,7 +66,6 @@ export const SAMPLE_OPTIONS: PlanOption[] = [
   option(
     2,
     [
-      arrival('s2-arrival'),
       block(
         's2-kvht',
         'kathmandu-valley-heritage-tour',
@@ -92,7 +83,6 @@ export const SAMPLE_OPTIONS: PlanOption[] = [
   option(
     3,
     [
-      arrival('s3-arrival'),
       block(
         's3-ghorepani',
         'ghorepani-poon-hill-trek',

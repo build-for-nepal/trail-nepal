@@ -180,9 +180,12 @@ describe('Undo after removing a trip', () => {
     expect(removal.before.totalDays).toBe(9);
   });
 
-  it('is withdrawn by any later edit', () => {
-    const edited = setNote(after, arrival.id, 0, 'call home');
-    expect(canUndo(removal, edited)).toBe(false);
+  it('is withdrawn by any later edit but a day note', () => {
+    expect(canUndo(removal, addExtraDay(after, arrival.id, 'free'))).toBe(
+      false,
+    );
+    const noted = setNote(after, arrival.id, 0, 'call home');
+    expect(canUndo(removal, noted)).toBe(true);
   });
 
   it('runs out after 8 seconds', () => {

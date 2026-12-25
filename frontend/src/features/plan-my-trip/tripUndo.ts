@@ -15,12 +15,35 @@ export interface TripRemoval {
   added?: boolean;
 }
 
-/** True until the plan has been edited again. */
+const withoutNotes = (doc: ItineraryDoc) =>
+  JSON.stringify(doc, (key, value: unknown) =>
+    key === 'notes' ? undefined : value,
+  );
+
+/** True until the plan has been edited again. Writing a day note is let be. */
 export function canUndo(
   removal: TripRemoval | null,
   doc: ItineraryDoc,
 ): removal is TripRemoval {
-  return removal?.after === doc;
+  if (!removal) return false;
+  return (
+    removal.after === doc || withoutNotes(removal.after) === withoutNotes(doc)
+  );
+}
+
+/** The plan Undo puts back, keeping the day notes written since the change. */
+export function undoneDoc(
+  removal: TripRemoval,
+  doc: ItineraryDoc,
+): ItineraryDoc {
+  const now = new Map(doc.segments.map((segment) => [segment.id, segment]));
+  return {
+    ...removal.before,
+    segments: removal.before.segments.map((segment) => {
+      const notes = now.get(segment.id)?.notes;
+      return notes ? { ...segment, notes } : segment;
+    }),
+  };
 }
 
 /** Calls `onExpire` when the Undo time is up; returns a way to cancel it. */

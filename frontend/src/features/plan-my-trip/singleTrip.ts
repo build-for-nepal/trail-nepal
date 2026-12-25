@@ -1,6 +1,6 @@
 // Relative imports: the test runner has no "@/" alias.
 import { lastRemovableDay, type RemovableDay } from './editorModel';
-import { segmentSpans } from './itinerary';
+import { addExtraDay, segmentSpans } from './itinerary';
 import type { ItineraryDoc, TrekDay } from './types';
 
 /** The day number of the segment `after` has and `before` did not. */
@@ -11,6 +11,19 @@ export function addedDay(
   const had = new Set(before.segments.map((segment) => segment.id));
   const added = segmentSpans(after).find((span) => !had.has(span.segment.id));
   return added?.firstDay ?? null;
+}
+
+/**
+ * The day a new rest or free day would follow when added from this segment: it
+ * lands past the trip's rest day, so this is not always the segment's last day.
+ */
+export function dayBeforeNew(
+  doc: ItineraryDoc,
+  segmentId: string,
+  kind: 'rest' | 'free',
+): number | null {
+  const day = addedDay(doc, addExtraDay(doc, segmentId, kind));
+  return day === null ? null : day - 1;
 }
 
 /** What the single trip view reads out of the data. Nothing is made up. */

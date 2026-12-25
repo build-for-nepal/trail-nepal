@@ -28,7 +28,12 @@ import {
 } from './itinerary';
 import { removeTripAndRest, type RemovableDay } from './editorModel';
 import { addedDay } from './singleTrip';
-import { canUndo, startUndoTimer, type TripRemoval } from './tripUndo';
+import {
+  canUndo,
+  startUndoTimer,
+  undoneDoc,
+  type TripRemoval,
+} from './tripUndo';
 import { dayAfterChange, moveTripTo } from './tripCards';
 import { addRestDay, removeAddedRestDay } from './restDays';
 import { SAVE_UNAVAILABLE_LINE, SHARE_FAILED_LINE } from './peakuCopy';
@@ -399,7 +404,7 @@ export function usePlanEditor({
 
   const undoRemoveTrip = () => {
     if (!canUndo(removal, doc)) return;
-    change(() => removal.before);
+    change((value) => undoneDoc(removal, value));
     setSelectedDay(removal.firstDay);
     setRemoval(null);
   };
@@ -416,9 +421,12 @@ export function usePlanEditor({
 
   /** The Days list's "Add rest day after day n". */
   const addRestAfterSegment = () => {
-    if (!current || !span) return;
-    change((value) => addExtraDay(value, current.segment.id, 'rest'));
-    setSelectedDay(span.lastDay + 1);
+    if (!current) return;
+    const after = addExtraDay(doc, current.segment.id, 'rest');
+    change(() => after);
+    // It lands past any rest day already there, so it is looked up.
+    const day = addedDay(doc, after);
+    if (day !== null) setSelectedDay(day);
   };
 
   /** A trek block's "Add rest day after day n", inside the block. */

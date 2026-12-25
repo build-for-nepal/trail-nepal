@@ -32,7 +32,7 @@ import {
 import { DayList } from './DayList';
 import { DayView } from './DayView';
 import { EditorChat } from './EditorChat';
-import { isRemovableSegment, startsOnATrip, tripCount } from './editorModel';
+import { isRemovableSegment, planNotices, tripCount } from './editorModel';
 import { GuidancePanel } from './GuidancePanel';
 import { planGuidance } from './guidance';
 import {
@@ -48,7 +48,7 @@ import type { TripPreferences } from './preferences';
 import { canAddRestDay } from './restDays';
 import { hasRoute, RouteMap } from './RouteMap';
 import { HUB_NAMES, segmentTitle } from './segmentLabels';
-import { lastRemovableDayIn } from './singleTrip';
+import { dayBeforeNew, lastRemovableDayIn } from './singleTrip';
 import { plannedTrips } from './results';
 import { TripSummaryPanel } from './TripSummaryPanel';
 import { TripAbout } from './TripAbout';
@@ -435,16 +435,20 @@ export function ItineraryEditor({
     setAddingDay(false);
     setViewTab('day');
   };
-  const addAfter = restInTrip ? current.day : span.lastDay;
+  // Where each new day would land, so the box names the right one.
+  const restAfter = restInTrip
+    ? current.day
+    : (dayBeforeNew(doc, segment.id, 'rest') ?? span.lastDay);
+  const freeAfter = dayBeforeNew(doc, segment.id, 'free') ?? span.lastDay;
 
-  // The all-trips screen says when the plan is longer than the days asked for.
-  const over = asked !== undefined && doc.totalDays > asked;
-  const extraDay = over
+  // Said on the all-trips screen, and on a one-trip plan's own view.
+  const show = planNotices(doc, asked, keptDays);
+  const extraDay = show.overDays
     ? lastRemovableDayIn(doc, new Set(spans.map((item) => item.segment.id)))
     : null;
   const underTimeline = (
     <>
-      {over && keptDays !== doc.totalDays && (
+      {show.overDays && (
         <div className="flex flex-col gap-2">
           <p
             role="status"
@@ -472,10 +476,11 @@ export function ItineraryEditor({
           )}
         </div>
       )}
-      {startsOnATrip(doc) && canAddDay(doc) && (
+      {show.arrival && (
         <p className="text-caption text-ink-muted">
-          We don&apos;t add an arrival day. To plan one, open your first trip,
-          add a free day and move it earlier.
+          We don&apos;t add an arrival day. To plan one,{' '}
+          {several ? 'open your first trip, ' : ''}add a free day and move it
+          earlier.
         </p>
       )}
     </>
@@ -523,8 +528,8 @@ export function ItineraryEditor({
       {addingDay && canAddDay(doc) && (
         <div ref={addDayRef} className="scroll-mt-[70px]">
           <AddDayPanel
-            restAfter={addAfter}
-            freeAfter={span.lastDay}
+            restAfter={restAfter}
+            freeAfter={freeAfter}
             onAdd={addDay}
             onCancel={() => setAddingDay(false)}
           />
@@ -536,6 +541,7 @@ export function ItineraryEditor({
           another.
         </p>
       )}
+      {!several && underTimeline}
     </TripSidebar>
   );
 
@@ -934,10 +940,8 @@ export function ItineraryEditor({
                     flushRef={flushNote}
                     onPendingChange={setNotePending}
                     maxLength={MAX_PLAN_NOTE_LENGTH}
-                    onSubmit={(text) => {
-                      dropUndo();
-                      plan.setNote(text);
-                    }}
+                    // Held apart from the days, so Undo stays on offer.
+                    onSubmit={plan.setNote}
                   />
                 </>
               ) : view === 'day' ? (

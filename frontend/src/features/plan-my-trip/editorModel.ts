@@ -1,6 +1,7 @@
 // Relative imports: the test runner has no "@/" alias.
 import {
   altitudeRests,
+  canAddDay,
   isAddedSegment,
   removeSegment,
   type DetailedDayEntry,
@@ -10,6 +11,22 @@ import type { ItineraryDoc, Segment } from './types';
 /** True while day 1 is a trip, so the traveller has planned no arrival day. */
 export function startsOnATrip(doc: ItineraryDoc): boolean {
   return doc.segments[0]?.kind === 'block';
+}
+
+/** Which of the plan's two notices apply, on every screen that shows them. */
+export function planNotices(
+  doc: ItineraryDoc,
+  asked: number | undefined,
+  keptDays: number | null,
+): { overDays: boolean; arrival: boolean } {
+  return {
+    // Answered with "Keep n days" until the length changes again.
+    overDays:
+      asked !== undefined &&
+      doc.totalDays > asked &&
+      keptDays !== doc.totalDays,
+    arrival: startsOnATrip(doc) && canAddDay(doc),
+  };
 }
 
 /**
