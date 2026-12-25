@@ -14,6 +14,10 @@ export const EDITOR_ALTITUDE_LINE =
 export const RESULTS_ALTITUDE_LINE =
   'Going high? Go slowly, and head down if you feel unwell.';
 
+/** The editor's warning for two high treks with too few days between them. */
+export const CLOSE_HIGH_TREKS_LINE =
+  'These two high treks are close together. Leave 2 days without trekking between them.';
+
 /**
  * Show once per screen, and only when a trip on it reaches
  * `ALTITUDE_GUIDANCE_FROM_M` (see `guidance.ts`).

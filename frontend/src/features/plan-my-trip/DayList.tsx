@@ -1,6 +1,6 @@
 'use client';
 
-import { Lock, TriangleAlert } from 'lucide-react';
+import { Lock } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
 import type { DetailedDayEntry } from './itinerary';
@@ -34,14 +34,12 @@ function subLine(entry: DetailedDayEntry): string {
 function DayRow({
   entry,
   selected,
-  warn,
   first,
   last,
   onSelect,
 }: {
   entry: DetailedDayEntry;
   selected: boolean;
-  warn: boolean;
   first: boolean;
   last: boolean;
   onSelect: () => void;
@@ -89,13 +87,6 @@ function DayRow({
         {entry.segment.kind === 'arrival' && (
           <Lock aria-hidden className="size-4 shrink-0 text-[#5f6672]" />
         )}
-        {warn && (
-          <TriangleAlert
-            role="img"
-            aria-label="Altitude warning"
-            className="size-4 shrink-0 text-warning"
-          />
-        )}
       </button>
     </li>
   );
@@ -109,34 +100,31 @@ export function DayList({
   spans,
   entries,
   selectedDay,
-  warnedIds,
   onSelect,
 }: {
   spans: Span[];
   /** Every day of the plan. */
   entries: DetailedDayEntry[];
   selectedDay: number;
-  /** Segments that have an altitude warning. */
-  warnedIds: Set<string>;
   onSelect: (day: number) => void;
 }) {
   const from = spans[0]?.firstDay;
   const to = spans.at(-1)?.lastDay;
   return (
     <ol className="flex flex-col gap-0.5">
-      {spans.flatMap(({ segment, firstDay, lastDay }) =>
-        entries.slice(firstDay - 1, lastDay).map((entry) => (
-          <DayRow
-            key={entry.day}
-            entry={entry}
-            selected={selectedDay === entry.day}
-            // The warning sits on the trip's last day.
-            warn={warnedIds.has(segment.id) && entry.day === lastDay}
-            first={entry.day === from}
-            last={entry.day === to}
-            onSelect={() => onSelect(entry.day)}
-          />
-        )),
+      {spans.flatMap(({ firstDay, lastDay }) =>
+        entries
+          .slice(firstDay - 1, lastDay)
+          .map((entry) => (
+            <DayRow
+              key={entry.day}
+              entry={entry}
+              selected={selectedDay === entry.day}
+              first={entry.day === from}
+              last={entry.day === to}
+              onSelect={() => onSelect(entry.day)}
+            />
+          )),
       )}
     </ol>
   );

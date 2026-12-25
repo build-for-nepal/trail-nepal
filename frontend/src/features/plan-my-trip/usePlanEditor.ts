@@ -415,9 +415,9 @@ export function usePlanEditor({
   // Everything below acts on the selected day. The screen only shows the
   // controls for it when `current` and `span` exist.
 
-  /** A warning banner's "Add rest day" / "Add spare day". */
-  const addWarningDay = (segmentId: string, kind: 'rest' | 'buffer') =>
-    change((value) => addExtraDay(value, segmentId, kind));
+  /** A warning banner's "Add spare day". */
+  const addWarningDay = (segmentId: string) =>
+    change((value) => addExtraDay(value, segmentId, 'buffer'));
 
   /** The Days list's "Add rest day after day n". */
   const addRestAfterSegment = () => {

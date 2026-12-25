@@ -15,7 +15,6 @@ import {
   filterByDifficulty,
   isTooHard,
   needsBufferDay,
-  needsRestDay,
   requiredFillersAfter,
   returnToHub,
   sizeBlock,
@@ -52,18 +51,11 @@ export function trip(overrides: Partial<TripBlock> = {}): TripBlock {
 const t = (slug: string, o: Partial<TripBlock> = {}) =>
   trip({ slug, name: slug, ...o });
 
-describe('R3 rest day', () => {
-  it('triggers at exactly 3000 m and exactly 5 days', () => {
-    expect(needsRestDay(trip({ maxElevationM: 3000, days: 5 }))).toBe(true);
-  });
-  it('does not trigger at 2999 m', () => {
-    expect(needsRestDay(trip({ maxElevationM: 2999, days: 8 }))).toBe(false);
-  });
-  it('does not trigger at 4 days', () => {
-    expect(needsRestDay(trip({ maxElevationM: 5000, days: 4 }))).toBe(false);
-  });
-  it('does not trigger with no elevation data', () => {
-    expect(needsRestDay(trip({ maxElevationM: null, days: 12 }))).toBe(false);
+describe('rest days', () => {
+  it('are never added after a trip, however long and high', () => {
+    expect(
+      requiredFillersAfter(trip({ maxElevationM: 5000, days: 12 })),
+    ).toEqual([]);
   });
 });
 
@@ -73,17 +65,14 @@ describe('R4 buffer day', () => {
     expect(needsBufferDay(lukla)).toBe(true);
     expect(requiredFillersAfter(lukla).map((b) => b.kind)).toEqual(['buffer']);
   });
-  it('a Lukla trek that also meets R3 gets rest then buffer, at its end hub', () => {
+  it('a high Lukla trek gets the buffer only, at its end hub', () => {
     const ebc = trip({
       mountainFlight: true,
       days: 12,
       maxElevationM: 5364,
       endHub: 'KATHMANDU',
     });
-    expect(requiredFillersAfter(ebc)).toEqual([
-      restDay('KATHMANDU'),
-      bufferDay('KATHMANDU'),
-    ]);
+    expect(requiredFillersAfter(ebc)).toEqual([bufferDay('KATHMANDU')]);
   });
   it('a plain block needs nothing', () => {
     expect(requiredFillersAfter(trip())).toEqual([]);
@@ -266,7 +255,7 @@ describe('validateSequence', () => {
     });
   });
 
-  it('rejects a Lukla trek with no rest or buffer day after it', () => {
+  it('rejects a Lukla trek with no buffer day, and asks for no rest day', () => {
     const ebc = t('ebc', {
       days: 12,
       maxElevationM: 5364,
@@ -276,8 +265,7 @@ describe('validateSequence', () => {
     const rules = validateSequence([freeDay('KATHMANDU'), ebc]).violations.map(
       (v) => v.rule,
     );
-    expect(rules).toContain('R3');
-    expect(rules).toContain('R4');
+    expect(rules).toEqual(['R4']);
   });
 
   it('accepts a Lukla trek followed by rest and buffer', () => {
@@ -376,14 +364,22 @@ describe('R11 editor mode warns, never blocks', () => {
     startHub: 'POKHARA',
   });
 
-  it('turns R3, R4 and R5 into warnings and stays valid', () => {
+  it('turns R4 and R5 into warnings and stays valid', () => {
     const r = validateSequence([ebc], { mode: 'editor' });
     expect(r.valid).toBe(true);
     expect(r.violations).toEqual([]);
-    expect(r.warnings.map((w) => w.rule).sort()).toEqual(['R3', 'R4', 'R5']);
+    expect(r.warnings.map((w) => w.rule).sort()).toEqual(['R4', 'R5']);
   });
 
-  it('ignores every other rule (R1, R2, R7 ...)', () => {
+  it('warns about two high treks with too few days between (R7)', () => {
+    const high = (slug: string) =>
+      t(slug, { days: 5, maxElevationM: 4200, tags: ['trekking'] });
+    const r = validateSequence([high('a'), high('b')], { mode: 'editor' });
+    expect(r.valid).toBe(true);
+    expect(r.warnings.map((w) => w.rule)).toEqual(['R7']);
+  });
+
+  it('ignores every other rule (R1, R2 ...)', () => {
     // whole-day block on day 1 of a long trip, ends away from Kathmandu
     const seq = [
       t('p', { startHub: 'KATHMANDU', endHub: 'POKHARA', days: 1 }),
@@ -411,7 +407,7 @@ describe('skipHubRules (travel days not generated)', () => {
     expect(r.violations).toEqual([]);
   });
 
-  it('still reports R3, R4 and R7', () => {
+  it('still reports R4 and R7', () => {
     const high = (slug: string) =>
       t(slug, { days: 5, maxElevationM: 4200, tags: ['trekking'] });
     const r = validateSequence(
@@ -424,11 +420,6 @@ describe('skipHubRules (travel days not generated)', () => {
       { skipHubRules: true },
     );
     expect(flight.violations.map((v) => v.rule)).toContain('R4');
-    const rest = validateSequence(
-      [freeDay('KATHMANDU'), t('r', { days: 5, maxElevationM: 3500 })],
-      { skipHubRules: true },
-    );
-    expect(rest.violations.map((v) => v.rule)).toContain('R3');
   });
 });
 

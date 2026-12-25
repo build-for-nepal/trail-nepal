@@ -6,12 +6,10 @@
 
 import {
   bufferDay,
-  restDay,
   transfer,
   type BufferBlock,
   type DifficultyRank,
   type PlanBlock,
-  type RestBlock,
   type TransferBlock,
   type TripBlock,
 } from './blocks.js';
@@ -53,18 +51,8 @@ export const SHORT_TRIP_DAY_ONE_BLOCK_DAYS = 1;
 /** R2: the plan ends at this hub. expert must confirm */
 export const RETURN_HUB: HubId = 'KATHMANDU';
 
-/**
- * R3: a rest day follows a block at or above this height. expert must confirm
- *
- * The 3,000 m figure follows the altitude guide's threshold, which is about
- * SLEEPING altitude ("once above 3,000 m, ... sleeping altitude"). Sleeping
- * altitude per night is not in our data, so the code uses the block's maximum
- * elevation as a stand-in. The two are not the same thing: a day hike or pass
- * can top 3,000 m while every night is spent lower.
- */
-export const REST_MIN_ELEVATION_M = 3000;
-/** R3: ...that is at least this many days long. expert must confirm */
-export const REST_MIN_BLOCK_DAYS = 5;
+// There is no R3: the planner adds no rest day. Travellers add their own.
+// Product decision, not expert advice.
 
 /**
  * R7: a block at or above this height counts as "high". expert must confirm
@@ -98,7 +86,6 @@ export const DIFFICULTY_BAND: Record<
 export type RuleId =
   | 'R1'
   | 'R2'
-  | 'R3'
   | 'R4'
   | 'R5'
   | 'R6'
@@ -248,37 +235,17 @@ export function returnToHub(lastEnd: HubId): TransferNeed {
 }
 
 // ---------------------------------------------------------------------------
-// R3, R4: rest and buffer days
+// R4: buffer days
 // ---------------------------------------------------------------------------
-
-/**
- * R3. `maxElevationM === null` never triggers: no data, no guess.
- * Boundaries are inclusive: exactly 3,000 m and exactly 5 days both count.
- */
-export function needsRestDay(block: TripBlock): boolean {
-  return (
-    block.maxElevationM !== null &&
-    block.maxElevationM >= REST_MIN_ELEVATION_M &&
-    block.days >= REST_MIN_BLOCK_DAYS
-  );
-}
 
 /** R4: any block that depends on a weather-sensitive mountain flight. */
 export function needsBufferDay(block: TripBlock): boolean {
   return block.mountainFlight;
 }
 
-/**
- * The filler days that must follow a block, in order: rest (R3) then buffer
- * (R4), both at the block's end hub. A block that meets both gets both.
- */
-export function requiredFillersAfter(
-  block: TripBlock,
-): (RestBlock | BufferBlock)[] {
-  const out: (RestBlock | BufferBlock)[] = [];
-  if (needsRestDay(block)) out.push(restDay(block.endHub));
-  if (needsBufferDay(block)) out.push(bufferDay(block.endHub));
-  return out;
+/** The filler days that must follow a block (R4), at its end hub. */
+export function requiredFillersAfter(block: TripBlock): BufferBlock[] {
+  return needsBufferDay(block) ? [bufferDay(block.endHub)] : [];
 }
 
 // ---------------------------------------------------------------------------
@@ -406,7 +373,7 @@ export function checkPartDayPlacement(
 export interface ValidateOptions {
   /**
    * 'engine' (default): every rule, any violation makes the sequence invalid.
-   * 'editor' (R11): only R3, R4 and R5 are looked at, and they come back as
+   * 'editor' (R11): only R4, R5 and R7 are looked at, and they come back as
    * warnings. The editor never blocks an edit.
    */
   mode?: 'engine' | 'editor';
@@ -416,8 +383,8 @@ export interface ValidateOptions {
   requestedDifficulty?: RequestedDifficulty;
   /**
    * Skip the hub rules R2 and R5 (no transfer is needed or checked). Off by
-   * default. Used when the engine does not generate travel days. R3, R4, R7
-   * and every other rule are unaffected.
+   * default. Used when the engine does not generate travel days. R4, R7 and
+   * every other rule are unaffected.
    */
   skipHubRules?: boolean;
   /** Skip R1: day 1 may hold a trip of any length. */
@@ -431,7 +398,7 @@ export interface ValidationResult {
   warnings: Violation[];
 }
 
-/** Check R3, R4 and R5 only: the rules the editor warns about (R11). */
+/** Check R4 and R5: the editor warns about these, and about R7 (R11). */
 function checkFlow(
   blocks: readonly PlanBlock[],
   skipHubRules = false,
@@ -443,7 +410,7 @@ function checkFlow(
     // R5: the hop from where we are to where this block starts.
     const start = startHubOf(block);
     if (skipHubRules) {
-      // Hub rules off: no hop is checked. R3 and R4 below still run.
+      // Hub rules off: no hop is checked. R4 below still runs.
     } else if (block.kind === 'transfer') {
       const tableDays = getTransferDays(block.from, block.to);
       if (block.from !== position) {
@@ -478,22 +445,13 @@ function checkFlow(
     }
     position = endHubOf(block);
 
-    // R3 and R4: the filler days straight after a trip.
+    // R4: the spare day straight after a trip, past any rest day.
     if (block.kind !== 'trip') return;
-    let hasRest = false;
     let hasBuffer = false;
     for (let j = i + 1; j < blocks.length; j++) {
       const k = blocks[j]!.kind;
-      if (k === 'rest') hasRest = true;
-      else if (k === 'buffer') hasBuffer = true;
-      else break;
-    }
-    if (needsRestDay(block) && !hasRest) {
-      out.push({
-        rule: 'R3',
-        reason: `Add a rest day after "${block.name}" (${block.days} days, up to ${block.maxElevationM} m).`,
-        index: i,
-      });
+      if (k === 'buffer') hasBuffer = true;
+      else if (k !== 'rest') break;
     }
     if (needsBufferDay(block) && !hasBuffer) {
       out.push({
@@ -506,7 +464,7 @@ function checkFlow(
   return out;
 }
 
-/** Validate a whole sequence of blocks against R1 to R10, or R3 to R5 in the editor. */
+/** Validate a whole sequence against R1 to R10, or R4, R5 and R7 in the editor. */
 export function validateSequence(
   blocks: readonly PlanBlock[],
   options: ValidateOptions = {},
@@ -515,7 +473,9 @@ export function validateSequence(
   const flow = checkFlow(blocks, skipHubRules);
 
   if (options.mode === 'editor') {
-    return { valid: true, violations: [], warnings: flow };
+    const spacing = checkHighSpacing(blocks);
+    const warnings = spacing.ok ? flow : [...flow, spacing.violation];
+    return { valid: true, violations: [], warnings };
   }
 
   const violations: Violation[] = [...flow];

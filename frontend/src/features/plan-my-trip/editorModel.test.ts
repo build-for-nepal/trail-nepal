@@ -208,14 +208,14 @@ describe('Undo after removing a trip', () => {
 });
 
 describe('daysAnswer', () => {
-  it('counts trip days, the arrival day and the required rest day', () => {
+  it('counts trip days and the arrival day, with no rest day', () => {
     expect(daysAnswer(doc([arrival, trek]), 5)).toContain(
-      'at least 9 days: 7 trip days, 1 arrival day, 1 rest day. 5 days is not enough.',
+      'at least 8 days: 7 trip days, 1 arrival day. 5 days is not enough.',
     );
   });
 
-  // The flags are what the planner sets for these two treks: EBC is 12 days,
-  // above 3,000 m, with a mountain flight; Poon Hill is 5 days, above 3,000 m.
+  // Flags as on an older saved plan: EBC is 12 days with a mountain flight;
+  // Poon Hill is 5 days. The old rest day flag is not counted.
   const planned = (slug: string, days: number, buffer: boolean): Segment => ({
     id: 'seg-2',
     kind: 'block',
@@ -227,21 +227,19 @@ describe('daysAnswer', () => {
     bufferAfterRequired: buffer,
   });
 
-  it('says 15 days for EBC, with its spare day', () => {
+  it('says 14 days for EBC, with its spare day', () => {
     expect(
       daysAnswer(doc([arrival, planned('ebc-trek', 12, true)]), 5),
-    ).toContain(
-      'at least 15 days: 12 trip days, 1 arrival day, 1 rest day, 1 spare day.',
-    );
+    ).toContain('at least 14 days: 12 trip days, 1 arrival day, 1 spare day.');
   });
 
-  it('says 7 days for Ghorepani Poon Hill', () => {
+  it('says 6 days for Ghorepani Poon Hill', () => {
     expect(
       daysAnswer(
         doc([arrival, planned('ghorepani-poon-hill-trek', 5, false)]),
         5,
       ),
-    ).toContain('at least 7 days: 5 trip days, 1 arrival day, 1 rest day.');
+    ).toContain('at least 6 days: 5 trip days, 1 arrival day.');
   });
 
   it('gives no number without the data to be exact', () => {
@@ -289,11 +287,8 @@ describe('lastRemovableDay', () => {
     expect(lastRemovableDay(doc([arrival, trek, altitude, noted]))).toBeNull();
   });
 
-  it('brings the altitude warning back when that day is removed', () => {
+  it('asks for no rest day when a saved plan loses its own', () => {
     const before = doc([arrival, trek, altitude]);
-    expect(planWarnings(before)).toEqual([]);
-    expect(planWarnings(removeSegment(before, 'seg-3'))).toMatchObject([
-      { type: 'rest' },
-    ]);
+    expect(planWarnings(removeSegment(before, 'seg-3'))).toEqual([]);
   });
 });

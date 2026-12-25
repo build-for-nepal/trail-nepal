@@ -32,7 +32,6 @@ import {
   endHubOf,
   filterByDifficulty,
   needsBufferDay,
-  needsRestDay,
   requiredFillersAfter,
   returnToHub,
   sizeBlock,
@@ -463,7 +462,6 @@ function toDoc(
         slug: b.slug,
         snapshot: { name: b.name, days: b.days },
         fixed: !b.flexible,
-        ...(needsRestDay(b) ? { restAfterRequired: true } : {}),
         ...(needsBufferDay(b) ? { bufferAfterRequired: true } : {}),
       });
     } else if (b.kind === 'transfer') {

@@ -59,8 +59,8 @@ const plural = (count: number, word: string) =>
 
 /**
  * Peaku's scripted answer to "Can I do this in {asked} days?", counted as the
- * planner counts: the trips' own days, the arrival day, and the rest and spare
- * days the planner requires. A trip the planner may shorten (not `fixed`) has
+ * planner counts: the trips' own days, the arrival day, and the spare days the
+ * planner requires. No rest day is required, even in older plans. A trip the planner may shorten (not `fixed`) has
  * a minimum this plan does not hold, so no number is given.
  */
 export function daysAnswer(doc: ItineraryDoc, asked: number): string {
@@ -78,14 +78,12 @@ export function daysAnswer(doc: ItineraryDoc, asked: number): string {
   const arrival = doc.segments
     .filter((segment) => segment.kind === 'arrival')
     .reduce((sum, segment) => sum + segment.days, 0);
-  const rest = trips.filter((segment) => segment.restAfterRequired).length;
   const spare = trips.filter((segment) => segment.bufferAfterRequired).length;
-  const needed = tripDays + arrival + rest + spare;
+  const needed = tripDays + arrival + spare;
 
   const parts = [
     plural(tripDays, 'trip day'),
     arrival > 0 && plural(arrival, 'arrival day'),
-    rest > 0 && plural(rest, 'rest day'),
     spare > 0 && plural(spare, 'spare day'),
   ].filter(Boolean);
   const verdict =

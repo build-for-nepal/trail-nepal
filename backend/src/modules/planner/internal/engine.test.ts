@@ -88,16 +88,15 @@ describe('no arrival day is added (GENERATE_ARRIVAL_DAY off)', () => {
     }
   });
 
-  it('keeps the rest day after a long high trip', () => {
-    let checked = 0;
-    for (const o of generatePlans(BLOCKS, req({ days: 20 })).options) {
-      o.doc.segments.forEach((s, k) => {
-        if (!s.restAfterRequired) return;
-        checked++;
-        expect(o.doc.segments[k + 1]!.kind).toBe('rest');
-      });
+  it('never adds a rest day', () => {
+    for (let days = 1; days <= 30; days++) {
+      for (const o of generatePlans(BLOCKS, req({ days })).options) {
+        for (const s of o.doc.segments) {
+          expect(s.kind).not.toBe('rest');
+          expect(s.restAfterRequired).toBeUndefined();
+        }
+      }
     }
-    expect(checked).toBeGreaterThan(0);
   });
 
   it('fits a trip in one day less', () => {
@@ -184,12 +183,10 @@ describe('rules hold in every output (safety tests 1 to 6)', () => {
                 expect(seen.has(s.slug!)).toBe(false);
                 seen.add(s.slug!);
                 position = b.endHub;
-                // R3 / R4 / tests 2 and 3.
+                // R4 / tests 2 and 3. No rest day is added.
                 const after = segs.slice(k + 1).map((x) => x.kind);
-                if (b.maxElevationM !== null && b.maxElevationM >= 3000 && b.days >= 5) {
-                  expect(s.restAfterRequired).toBe(true);
-                  expect(after[0]).toBe('rest');
-                }
+                expect(s.restAfterRequired).toBeUndefined();
+                expect(after).not.toContain('rest');
                 if (b.mountainFlight) {
                   expect(s.bufferAfterRequired).toBe(true);
                   expect(after.slice(0, 2)).toContain('buffer');
@@ -601,14 +598,14 @@ describe('travel days are not generated (GENERATE_TRANSFER_DAYS off)', () => {
     expect(transfers).toBeGreaterThan(0);
   });
 
-  it('(b) a 10-day request now fits the 7-day Pokhara trek above 3,000 m', () => {
+  it('(b) a 9-day request fits the 7-day Pokhara trek without transfers', () => {
     const abc = bySlug('abc-trek');
     expect(abc.startHub).toBe('POKHARA');
     expect(abc.maxElevationM).toBeGreaterThanOrEqual(3000);
     expect(abc.days).toBe(7);
-    const request = req({ days: 10, interests: ['trekking'] });
-    const has = (r: GeneratedPlans) => r.options.some((o) => blockSlugs(r, o.rank - 1).includes('abc-trek'));
-    // arrival + 7 + rest = 9 days off; with two transfers it needs 11.
+    const request = req({ days: 9, interests: ['trekking'] });
+    const has =(r: GeneratedPlans) => r.options.some((o) => blockSlugs(r, o.rank - 1).includes('abc-trek'));
+    // arrival + 7 = 8 days off; with two transfers it needs 10.
     expect(has(generatePlans(BLOCKS, request, { ...OFF, ...ARRIVAL }))).toBe(true);
     expect(has(generatePlans(BLOCKS, request, { ...ON, ...ARRIVAL }))).toBe(false);
   });
@@ -634,8 +631,7 @@ describe('travel days are not generated (GENERATE_TRANSFER_DAYS off)', () => {
       });
     const request = req({ days: 20, difficulty: 'moderate', interests: ['trekking'] });
 
-    it('never puts two 4,000 m trips in one plan with only a rest day between', () => {
-      // Each needs a rest day (R3) but not a spare day: 1 non-trek day < 2.
+    it('never puts two 4,000 m trips in one plan back to back', () => {
       const r = generatePlans([high('hi-a'), high('hi-b')], request, OFF);
       expect(r.options.length).toBeGreaterThan(0);
       for (const o of r.options) {
@@ -644,43 +640,31 @@ describe('travel days are not generated (GENERATE_TRANSFER_DAYS off)', () => {
       }
     });
 
-    it('allows two when a rest and a spare day sit between them', () => {
+    it('does not pair them on one spare day alone', () => {
       const r = generatePlans(
         [high('hi-a', { mountainFlight: true }), high('hi-b', { mountainFlight: true })],
         request,
         OFF,
       );
-      const both = r.options.find(
-        (o) => o.doc.segments.filter((s) => s.kind === 'block').length === 2,
-      );
-      expect(both).toBeDefined();
-      const kinds = both!.doc.segments.map((s) => s.kind);
-      const first = kinds.indexOf('block');
-      const second = kinds.indexOf('block', first + 1);
-      const between = kinds.slice(first + 1, second);
-      expect(between.length).toBeGreaterThanOrEqual(2);
-      expect(between.every((k) => k === 'rest' || k === 'buffer' || k === 'free')).toBe(true);
+      expect(r.options.length).toBeGreaterThan(0);
+      for (const o of r.options) {
+        expect(o.doc.segments.filter((s) => s.kind === 'block').length).toBe(1);
+      }
     });
   });
 
-  it('(e) rest and spare days are still placed right after the trip', () => {
-    let checkedRest = 0;
+  it('(e) spare days are still placed right after the trip', () => {
     let checkedBuffer = 0;
     everyPlan(OFF, (doc) => {
       doc.segments.forEach((s, k) => {
         if (s.kind !== 'block') return;
         const after = doc.segments.slice(k + 1).map((x) => x.kind);
-        if (s.restAfterRequired) {
-          checkedRest++;
-          expect(after[0]).toBe('rest');
-        }
         if (s.bufferAfterRequired) {
           checkedBuffer++;
-          expect(after.slice(0, 2)).toContain('buffer');
+          expect(after[0]).toBe('buffer');
         }
       });
     });
-    expect(checkedRest).toBeGreaterThan(0);
     expect(checkedBuffer).toBeGreaterThan(0);
   });
 

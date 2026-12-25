@@ -118,7 +118,7 @@ const EMPTY_REASON_LINES: Record<EmptyReason, string> = {
     'The trips I have for these choices are harder than the level you picked.',
   'too-short': 'The trips I have for these choices need more days than that.',
   'no-valid-sequence':
-    "I couldn't fit these trips together with the rest days they need.",
+    "I couldn't fit a plan into these choices. Try more days or change a filter.",
 };
 
 export function emptyReasonLine(

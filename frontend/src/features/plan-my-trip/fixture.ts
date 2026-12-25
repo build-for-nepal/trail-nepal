@@ -6,10 +6,10 @@ import type { ItineraryDoc, PlanOption, Segment } from './types';
  * match percentage because nothing was scored. The UI labels it as a sample.
  *
  * The plans follow the rules in docs/plan-my-trip-plan.md §3.4, laid out the
- * way the engine would: R3 rest day after a long high block, R4 buffer day
- * after a mountain flight. No arrival day is added: the traveller adds their
- * own. There are no generated travel days either: travel between towns is not
- * counted. Both kinds stay in the types for old saved plans.
+ * way the engine would: R4 buffer day after a mountain flight. No arrival or
+ * rest day is added: the traveller adds their own. There are no generated
+ * travel days either: travel between towns is not counted. These kinds stay in
+ * the types for old saved plans.
  */
 const block = (
   id: string,
@@ -25,8 +25,6 @@ const block = (
   snapshot: { name, days },
   ...extra,
 });
-
-const rest = (id: string): Segment => ({ id, kind: 'rest', days: 1 });
 
 const buffer = (id: string): Segment => ({ id, kind: 'buffer', days: 1 });
 
@@ -55,13 +53,11 @@ export const SAMPLE_OPTIONS: PlanOption[] = [
     [
       block('s1-ebc', 'ebc-trek', 'EBC Trek', 12, {
         fixed: true,
-        restAfterRequired: true,
         bufferAfterRequired: true,
       }),
-      rest('s1-rest'),
       buffer('s1-buffer'),
     ],
-    ['A classic trek, with a rest day and a spare day after it.'],
+    ['A classic trek, with a spare day after it.'],
   ),
   option(
     2,
@@ -74,11 +70,9 @@ export const SAMPLE_OPTIONS: PlanOption[] = [
       ),
       block('s2-abc', 'abc-trek', 'Annapurna Base Camp Trek', 7, {
         fixed: true,
-        restAfterRequired: true,
       }),
-      rest('s2-rest'),
     ],
-    ['Culture first, then a moderate trek, with a rest day after it.'],
+    ['Culture first, then a moderate trek.'],
   ),
   option(
     3,
@@ -88,10 +82,9 @@ export const SAMPLE_OPTIONS: PlanOption[] = [
         'ghorepani-poon-hill-trek',
         'Ghorepani Poon Hill Trek',
         5,
-        { fixed: true, restAfterRequired: true },
+        { fixed: true },
       ),
-      rest('s3-rest'),
     ],
-    ['A shorter trek near Pokhara, with a rest day after it.'],
+    ['A shorter trek near Pokhara.'],
   ),
 ];

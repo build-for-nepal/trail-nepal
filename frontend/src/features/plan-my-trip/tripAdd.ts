@@ -35,8 +35,6 @@ export interface CatalogTrip {
 // These mirror `backend/src/modules/planner/internal/rules.ts` and `hubs.ts`.
 // If a rule changes there, change it here too. An expert must confirm all of
 // them.
-const REST_MIN_ELEVATION_M = 3000;
-const REST_MIN_TRIP_DAYS = 5;
 const MOUNTAIN_FLIGHT_SLUGS = new Set([
   'ebc-trek',
   'gokyo-valley-trek',
@@ -67,18 +65,6 @@ export function catalogTrip(slug: string | undefined): CatalogTrip | undefined {
   return slug ? BY_SLUG.get(slug) : undefined;
 }
 
-export function needsRestAfter(trip: CatalogTrip): boolean {
-  return (
-    trip.altitudeMeters >= REST_MIN_ELEVATION_M &&
-    trip.days >= REST_MIN_TRIP_DAYS
-  );
-}
-
-/** Days the plan grows by: the trip, plus its altitude rest day if needed. */
-export function daysAdded(trip: CatalogTrip): number {
-  return trip.days + (needsRestAfter(trip) ? 1 : 0);
-}
-
 /** A trip is in the plan once: adding it again would split it. */
 export function isInPlan(doc: ItineraryDoc, slug: string): boolean {
   return doc.segments.some(
@@ -94,7 +80,7 @@ export function addProblem(
   trip: CatalogTrip,
 ): string | null {
   if (isInPlan(doc, trip.slug)) return 'Already in your trip';
-  if (doc.totalDays + daysAdded(trip) > MAX_TOTAL_DAYS)
+  if (doc.totalDays + trip.days > MAX_TOTAL_DAYS)
     return `A trip can have up to ${MAX_TOTAL_DAYS} days`;
   return null;
 }
@@ -135,7 +121,6 @@ export function addTrip(
   const trip = catalogTrip(slug);
   if (!trip || addProblem(doc, trip) || trip.days > MAX_SEGMENT_DAYS)
     return doc;
-  const rest = needsRestAfter(trip);
   // The same check the planner and the server make: whole, rising numbers.
   const usable =
     dayNumbers?.length === trip.days &&
@@ -151,7 +136,6 @@ export function addTrip(
     slug,
     snapshot: { name: trip.name, days: trip.days },
     fixed: true,
-    ...(rest ? { restAfterRequired: true } : {}),
     ...(MOUNTAIN_FLIGHT_SLUGS.has(slug) ? { bufferAfterRequired: true } : {}),
     ...(usable
       ? {
@@ -162,12 +146,8 @@ export function addTrip(
         }
       : {}),
   };
-  const added: Segment[] = rest
-    ? [block, { id: freshId(doc, 'trip-rest'), kind: 'rest', days: 1 }]
-    : [block];
-
   const segments = [...doc.segments];
-  segments.splice(insertAt(doc), 0, ...added);
+  segments.splice(insertAt(doc), 0, block);
   return {
     ...doc,
     schemaVersion: usable ? 2 : doc.schemaVersion,
@@ -203,17 +183,32 @@ const LEVEL_RANK: Record<Trek['difficulty'], number> = {
   Strenuous: 3,
 };
 
-/** A new high trek straight after another one breaks the spacing rule. */
-function tooSoonForHighTrek(doc: ItineraryDoc): boolean {
-  let gap: number | null = null;
-  // Only the days before the new trip count: later free days follow it.
-  for (const segment of doc.segments.slice(0, insertAt(doc))) {
+/** The last high trek in these segments, and the non-trek days after it. */
+function lastHighTrek(segments: Segment[]) {
+  const close: { segmentId: string; earlierId: string }[] = [];
+  let last: { id: string; gap: number } | null = null;
+  for (const segment of segments) {
     const trip = catalogTrip(segment.slug);
     const trek = segment.kind === 'block' && trip?.type === 'trek';
-    if (trek && trip.altitudeMeters >= HIGH_ELEVATION_M) gap = 0;
-    else if (gap !== null && !trek) gap += segment.days;
+    if (trek && trip.altitudeMeters >= HIGH_ELEVATION_M) {
+      if (last && last.gap < HIGH_SPACING_MIN_NON_TREK_DAYS)
+        close.push({ segmentId: segment.id, earlierId: last.id });
+      last = { id: segment.id, gap: 0 };
+    } else if (last && !trek) last.gap += segment.days;
   }
-  return gap !== null && gap < HIGH_SPACING_MIN_NON_TREK_DAYS;
+  return { close, last };
+}
+
+/** Neighbouring high treks with fewer non-trek days between them than needed. */
+export function closeHighTreks(doc: ItineraryDoc) {
+  return lastHighTrek(doc.segments).close;
+}
+
+/** A new high trek straight after another one breaks the spacing rule. */
+function tooSoonForHighTrek(doc: ItineraryDoc): boolean {
+  // Only the days before the new trip count: later free days follow it.
+  const { last } = lastHighTrek(doc.segments.slice(0, insertAt(doc)));
+  return last !== null && last.gap < HIGH_SPACING_MIN_NON_TREK_DAYS;
 }
 
 const MAX_SUGGESTIONS = 3;
@@ -237,8 +232,7 @@ export function suggestTrips(
   return TRIP_CATALOG.filter(
     (trip) =>
       !addProblem(doc, trip) &&
-      daysAdded(trip) + (MOUNTAIN_FLIGHT_SLUGS.has(trip.slug) ? 1 : 0) <=
-        spare &&
+      trip.days + (MOUNTAIN_FLIGHT_SLUGS.has(trip.slug) ? 1 : 0) <= spare &&
       inSeason(trip.season, month) &&
       LEVEL_RANK[trip.difficulty] <= (maxLevel ?? 3) &&
       !(
@@ -247,7 +241,7 @@ export function suggestTrips(
         trip.altitudeMeters >= HIGH_ELEVATION_M
       ),
   )
-    .sort((a, b) => daysAdded(b) - daysAdded(a))
+    .sort((a, b) => b.days - a.days)
     .slice(0, MAX_SUGGESTIONS);
 }
 

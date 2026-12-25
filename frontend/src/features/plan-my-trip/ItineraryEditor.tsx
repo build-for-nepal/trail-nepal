@@ -20,7 +20,11 @@ import { cn } from '@/lib/utils';
 import { TRAILS } from '@/static/trek';
 import { AddActivityDialog } from './AddActivityDialog';
 import { AddDayPanel, type NewDayKind } from './AddDayPanel';
-import { AltitudeAdvice, EDITOR_ALTITUDE_LINE } from './AltitudeAdvice';
+import {
+  AltitudeAdvice,
+  CLOSE_HIGH_TREKS_LINE,
+  EDITOR_ALTITUDE_LINE,
+} from './AltitudeAdvice';
 import { AddTripWindow } from './AddTripList';
 import { OUTLINE_BUTTON } from './buttonStyles';
 import {
@@ -86,10 +90,8 @@ function warningText(warning: PlanWarning): string {
   if (warning.type === 'hub') {
     return `This day leaves from ${HUB_NAMES[warning.from]}, but the day before ends in ${HUB_NAMES[warning.at]}. A travel day may be missing.`;
   }
-  const trip = segmentTitle(warning.segment);
-  return warning.type === 'rest'
-    ? `${trip} needs a rest day after it. A rest day helps you recover.`
-    : `${trip} relies on mountain flights. A spare day after it protects your plan from weather delays.`;
+  if (warning.type === 'high') return CLOSE_HIGH_TREKS_LINE;
+  return `${segmentTitle(warning.segment)} relies on mountain flights. A spare day after it protects your plan from weather delays.`;
 }
 
 function WarningBanners({
@@ -100,12 +102,18 @@ function WarningBanners({
   warnings: PlanWarning[];
   /** False once the plan is at its day limit. */
   canAdd: boolean;
-  onAdd: (segmentId: string, kind: 'rest' | 'buffer') => void;
+  onAdd: (segmentId: string) => void;
 }) {
-  if (warnings.length === 0) return null;
+  // The high trek line names no trip, so it is said once.
+  const shown = warnings.filter(
+    (warning, i) =>
+      warning.type !== 'high' ||
+      warnings.findIndex((other) => other.type === 'high') === i,
+  );
+  if (shown.length === 0) return null;
   return (
     <ul className="flex flex-col gap-2">
-      {warnings.map((warning) => (
+      {shown.map((warning) => (
         <li
           key={`${warning.type}-${warning.segmentId}`}
           role="status"
@@ -115,16 +123,15 @@ function WarningBanners({
           <p className="min-w-[200px] flex-1 text-body text-ink">
             {warningText(warning)}
           </p>
-          {warning.type !== 'hub' && (
+          {warning.type === 'buffer' && (
             <Button
               variant="neutral"
               size="md"
               className={OUTLINE_BUTTON}
               disabled={!canAdd}
-              onClick={() => onAdd(warning.segmentId, warning.type)}
+              onClick={() => onAdd(warning.segmentId)}
             >
-              <Plus />{' '}
-              {warning.type === 'rest' ? 'Add rest day' : 'Add spare day'}
+              <Plus /> Add spare day
             </Button>
           )}
         </li>
@@ -408,10 +415,6 @@ export function ItineraryEditor({
     showMain();
   };
 
-  const warnedIds = new Set(
-    warnings.filter((w) => w.type === 'rest').map((w) => w.segmentId),
-  );
-
   // Removing: an added rest day inside a trip, or a removable day on its own.
   const removeKey = `${segment.id}:${offset}`;
   const note = segment.notes?.[offset];
@@ -515,7 +518,6 @@ export function ItineraryEditor({
           spans={shownSpans}
           entries={detailed}
           selectedDay={current.day}
-          warnedIds={warnedIds}
           onSelect={openDay}
         />
       }
@@ -832,7 +834,12 @@ export function ItineraryEditor({
       {problemBanner}
       {view !== 'packing' && (
         <WarningBanners
-          warnings={warnings.filter((w) => shownIds.has(w.segmentId))}
+          // A high trek pair shows on either trip's own view.
+          warnings={warnings.filter(
+            (w) =>
+              shownIds.has(w.segmentId) ||
+              (w.type === 'high' && shownIds.has(w.earlierId)),
+          )}
           canAdd={canAddDay(doc)}
           onAdd={addWarningDay}
         />

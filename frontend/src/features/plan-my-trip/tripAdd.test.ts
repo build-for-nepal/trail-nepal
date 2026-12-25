@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { chartPoints, removeTripAndRest } from './editorModel';
-import { listDaysDetailed } from './itinerary';
+import { addExtraDay, listDaysDetailed, removeSegment } from './itinerary';
 import { planProblems } from './planRules';
 import type { RecommendationRequest } from './preferences';
 import {
@@ -35,38 +35,37 @@ describe('addTrip', () => {
     expect(TRIP_CATALOG).toHaveLength(15);
   });
 
-  it('adds a high trek whole, with its altitude rest day', () => {
+  it('adds a high trek whole, with no rest day', () => {
     const plan = add(arrival, 'ebc-trek');
     expect(plan.segments.map((s) => [s.kind, s.days])).toEqual([
       ['arrival', 1],
       ['block', 12],
-      ['rest', 1],
     ]);
-    expect(plan.totalDays).toBe(14);
+    expect(plan.segments[1]!.restAfterRequired).toBeUndefined();
+    expect(plan.totalDays).toBe(13);
     expect(plan.segments[1]!.dayList).toHaveLength(12);
     // The flight trip asks for a spare day; it is not added by itself.
     expect(planWarnings(plan).map((w) => w.type)).toEqual(['buffer']);
     expect(planProblems(plan)).toEqual([]);
   });
 
-  it('goes after the last trip and its rest day, before later free days', () => {
+  it('goes after the last trip, before later free days', () => {
     const first = add(arrival, 'ebc-trek');
     const withFree: ItineraryDoc = {
       ...first,
-      totalDays: 15,
+      totalDays: 14,
       segments: [...first.segments, { id: 'free-x', kind: 'free', days: 1 }],
     };
     const plan = add(withFree, 'lumbini-tour');
     expect(plan.segments.map((s) => s.kind)).toEqual([
       'arrival',
       'block',
-      'rest',
       'block',
       'free',
     ]);
   });
 
-  it('removing the added trip takes its rest day too', () => {
+  it('removing the added trip puts the plan back', () => {
     const plan = add(arrival, 'abc-trek');
     expect(removeTripAndRest(plan, plan.segments[1]!.id)).toEqual(arrival);
   });
@@ -91,9 +90,9 @@ describe('addTrip', () => {
     const full = planOf(58);
     expect(addProblem(full, lumbini)).toBe('A trip can have up to 60 days');
     expect(add(full, 'lumbini-tour')).toBe(full);
-    // The altitude rest day counts toward the limit too.
-    expect(addProblem(planOf(47), catalogTrip('ebc-trek')!)).toBeNull();
-    expect(addProblem(planOf(48), catalogTrip('ebc-trek')!)).not.toBeNull();
+    // Only the trip's own days count toward the limit.
+    expect(addProblem(planOf(48), catalogTrip('ebc-trek')!)).toBeNull();
+    expect(addProblem(planOf(49), catalogTrip('ebc-trek')!)).not.toBeNull();
   });
 
   it('refuses a trip already in the plan', () => {
@@ -211,17 +210,55 @@ describe('strip and day count', () => {
     ).toEqual([
       ['other', 1, null, 1],
       ['trek', 12, 1, 2],
-      ['rest', 1, null, 14],
-      ['culture', 3, 2, 15],
-      ['spare', 3, null, 18],
+      ['culture', 3, 2, 14],
+      ['spare', 4, null, 17],
     ]);
   });
 
   it('counts days used, days spare and warned trips', () => {
     expect(daysUsedLine(plan, 20, 1)).toBe(
-      '17 of 20 days used · 3 days spare · 1 trip with altitude warnings',
+      '16 of 20 days used · 4 days spare · 1 trip with altitude warnings',
     );
-    expect(daysUsedLine(plan, 7, 0)).toBe('17 of 7 days used');
-    expect(daysUsedLine(plan, undefined, 0)).toBe('17 days');
+    expect(daysUsedLine(plan, 7, 0)).toBe('16 of 7 days used');
+    expect(daysUsedLine(plan, undefined, 0)).toBe('16 days');
+  });
+});
+
+describe('two high treks close together', () => {
+  const both = add(add(arrival, 'abc-trek'), 'mardi-himal-trek');
+  const [start, first, second] = both.segments;
+  const highWarnings = (doc: ItineraryDoc) =>
+    planWarnings(doc).filter((warning) => warning.type === 'high');
+  const spaced = addExtraDay(
+    addExtraDay(both, first!.id, 'free'),
+    first!.id,
+    'free',
+  );
+
+  it('warns when the second is added', () => {
+    expect(highWarnings(add(arrival, 'abc-trek'))).toEqual([]);
+    expect(highWarnings(both)).toEqual([
+      { type: 'high', segmentId: second!.id, earlierId: first!.id },
+    ]);
+  });
+
+  it('is quiet with 2 non-trek days between', () => {
+    expect(highWarnings(spaced)).toEqual([]);
+  });
+
+  it('warns again when a day is removed', () => {
+    const free = spaced.segments.find((segment) => segment.kind === 'free')!;
+    expect(highWarnings(removeSegment(spaced, free.id))).toHaveLength(1);
+  });
+
+  it('warns after reordering', () => {
+    const others = spaced.segments.filter((segment) => segment.kind === 'free');
+    const moved = { ...spaced, segments: [start!, ...others, first!, second!] };
+    expect(highWarnings(moved)).toHaveLength(1);
+  });
+
+  it('does not count a low trek as time between', () => {
+    const low = add(add(arrival, 'abc-trek'), 'ghorepani-poon-hill-trek');
+    expect(highWarnings(add(low, 'mardi-himal-trek'))).toHaveLength(1);
   });
 });

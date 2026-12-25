@@ -14,9 +14,7 @@ import { TRAILS } from '@/static/trek';
 import { altitudeValue, kindName } from './cardFacts';
 import {
   addProblem,
-  daysAdded,
   isInPlan,
-  needsRestAfter,
   spareDaysLeft,
   TRIP_CATALOG,
   tripFacts,
@@ -49,11 +47,6 @@ export function TripRow({
           {trip.name}
         </p>
         <p className="text-caption text-ink-muted">{tripFacts(trip)}</p>
-        {needsRestAfter(trip) && (
-          <p className="text-caption text-ink-muted">
-            Adds 1 altitude rest day.
-          </p>
-        )}
         {problem && <p className="text-caption text-ink-muted">{problem}.</p>}
       </div>
       <span className="rounded-full border border-line px-2.5 py-1 text-caption text-ink">
@@ -90,8 +83,7 @@ function WindowRow({
   const trail = TRAILS_BY_ID.get(trip.slug);
   const problem = addProblem(doc, trip);
   const altitude = trail && altitudeValue(trail);
-  const over =
-    asked === undefined ? 0 : doc.totalDays + daysAdded(trip) - asked;
+  const over = asked === undefined ? 0 : doc.totalDays + trip.days - asked;
   return (
     <li className="flex flex-wrap items-center gap-3 rounded-[12px] border border-line-subtle px-3 py-2.5">
       {trail?.imageUrl && (
@@ -119,9 +111,6 @@ function WindowRow({
         </p>
         {trail?.description && (
           <p className="text-[13px] text-ink-muted">{trail.description}</p>
-        )}
-        {needsRestAfter(trip) && (
-          <p className="text-xs text-ink-muted">Adds 1 altitude rest day.</p>
         )}
         {problem && <p className="text-xs text-ink-muted">{problem}.</p>}
       </div>
