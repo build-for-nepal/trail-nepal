@@ -126,7 +126,10 @@ export function TripSummaryPanel({
   packed,
   onPackedChange,
   onPacking,
+  overlay = false,
 }: {
+  /** Lies over the map rather than taking a column beside the content. */
+  overlay?: boolean;
   /** Opens "Packing and safety"; absent where there is no such view. */
   onPacking?: () => void;
   open: boolean;
@@ -141,14 +144,18 @@ export function TripSummaryPanel({
   packed: string[];
   onPackedChange: (next: string[]) => void;
 }) {
-  const place =
-    'border-line-subtle bg-surface lg:col-start-2 xl:col-start-3 xl:row-start-1 xl:border-l';
+  const place = overlay
+    ? 'absolute top-0 right-0 z-20'
+    : 'border-line-subtle bg-surface lg:col-start-2 xl:col-start-3 xl:row-start-1 xl:border-l';
   if (!open) {
     return (
       <aside
         aria-label="Trip summary, minimised"
         className={cn(
-          'flex justify-end gap-2 p-2.5 xl:flex-col xl:items-center xl:justify-start xl:py-4 print:hidden',
+          'flex gap-2 p-2.5 print:hidden',
+          overlay
+            ? 'flex-col items-end pt-4'
+            : 'justify-end xl:flex-col xl:items-center xl:justify-start xl:py-4',
           place,
         )}
       >
@@ -180,7 +187,12 @@ export function TripSummaryPanel({
   return (
     <aside
       aria-label="Trip summary"
-      className={cn('flex min-w-0 flex-col gap-3 px-3.5 py-4', place)}
+      className={cn(
+        'flex min-w-0 flex-col gap-3 px-3.5 py-4',
+        overlay &&
+          'bottom-0 w-[300px] max-w-full overflow-y-auto border-l border-line-subtle bg-surface shadow-soft',
+        place,
+      )}
     >
       <Button
         variant="neutral"

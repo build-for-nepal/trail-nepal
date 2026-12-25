@@ -29,6 +29,8 @@ export interface SiteGroupFocus {
 }
 
 export interface MapClientProps {
+  highlight?: TrekkingMapProps['highlight'];
+  controlsClassName?: string;
   data: GeoJSONData | null;
   center: [number, number];
   /** Route id used to fetch the elevation series (`/data/elevation/{id}-elevation.json`). */
@@ -58,6 +60,10 @@ export interface TrekkingMapProps {
   focus?: DayFocus | null;
   hideElevation?: boolean;
   trailColor?: string;
+  /** A stretch of the route, as [lng, lat], drawn over it and zoomed to. */
+  highlight?: [number, number][] | null;
+  /** Moves the map's buttons clear of anything laid over the map. */
+  controlsClassName?: string;
 }
 
 export interface LayerSwitcherProps {

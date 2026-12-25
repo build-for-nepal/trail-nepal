@@ -206,6 +206,8 @@ export function ItineraryEditor({
 
   const [viewTab, setViewTab] = useState<View>('overview');
   const [panelOpen, setPanelOpen] = useState(true);
+  // Over the map the panel starts closed, so the route is what is seen.
+  const [mapPanelOpen, setMapPanelOpen] = useState(false);
   // A plan with one trip opens on it; "All trips" shows the list.
   const [showAll, setShowAll] = useState(false);
   const [renaming, setRenaming] = useState(false);
@@ -399,7 +401,9 @@ export function ItineraryEditor({
     : (routed.find((item) => item.firstDay > current.day) ?? routed.at(-1));
 
   const view: View = viewTab === 'map' && !hasMap ? 'day' : viewTab;
+  const onMap = view === 'map';
   const changeView = (next: View) => {
+    if (next === 'map') setMapPanelOpen(false);
     setViewTab(next);
     showMain();
   };
@@ -793,140 +797,182 @@ export function ItineraryEditor({
     );
   }
 
+  const tabs = (
+    <Tabs value={view} onValueChange={(value) => changeView(value as View)}>
+      <TabsList
+        aria-label="Plan view"
+        className="w-full gap-1 rounded-[18px] border border-line-subtle bg-surface p-1.5 shadow-soft"
+      >
+        <TabsTrigger value="overview" className={VIEW_TAB}>
+          <Info aria-hidden className={TAB_ICON} />
+          Overview
+        </TabsTrigger>
+        <TabsTrigger value="day" className={VIEW_TAB}>
+          <CalendarDays aria-hidden className={TAB_ICON} />
+          Day by day
+        </TabsTrigger>
+        {hasMap && (
+          <TabsTrigger value="map" className={VIEW_TAB}>
+            <MapIcon aria-hidden className={TAB_ICON} />
+            Map
+          </TabsTrigger>
+        )}
+      </TabsList>
+    </Tabs>
+  );
+
+  const notices = (
+    <>
+      {problemBanner}
+      {view !== 'packing' && (
+        <WarningBanners
+          warnings={warnings.filter((w) => shownIds.has(w.segmentId))}
+          canAdd={canAddDay(doc)}
+          onAdd={addWarningDay}
+        />
+      )}
+      {/* Overview and Day by day show the line inside their own cards. */}
+      {highAltitude && (view === 'map' || view === 'packing') && (
+        <AltitudeAdvice
+          text={EDITOR_ALTITUDE_LINE}
+          className={
+            view === 'map'
+              ? 'rounded-control bg-surface px-3 py-2 shadow-soft'
+              : undefined
+          }
+        />
+      )}
+    </>
+  );
+
+  const summaryPanel = (
+    <TripSummaryPanel
+      overlay={onMap}
+      open={onMap ? mapPanelOpen : panelOpen}
+      onToggle={() =>
+        (onMap ? setMapPanelOpen : setPanelOpen)((value) => !value)
+      }
+      totalDays={doc.totalDays}
+      asked={choices.days}
+      month={choices.month}
+      trips={plannedTrips({ doc })}
+      saveActions={saveActions}
+      packed={beforeYouGo}
+      onPackedChange={setBeforeYouGo}
+      onPacking={() => changeView('packing')}
+    />
+  );
+
   return (
     <section className="flex min-w-0 animate-rise flex-col motion-reduce:animate-fade">
       <div
         className={cn(
           'grid grid-cols-1 items-stretch lg:min-h-[calc(100vh-70px)] lg:grid-cols-[300px_minmax(0,1fr)]',
-          panelOpen
-            ? 'xl:grid-cols-[400px_minmax(0,1fr)_300px]'
-            : 'xl:grid-cols-[400px_minmax(0,1fr)_64px]',
+          onMap
+            ? 'xl:grid-cols-[400px_minmax(0,1fr)]'
+            : panelOpen
+              ? 'xl:grid-cols-[400px_minmax(0,1fr)_300px]'
+              : 'xl:grid-cols-[400px_minmax(0,1fr)_64px]',
         )}
       >
         {sidebar}
 
-        <div
-          ref={mainRef}
-          className="flex min-w-0 scroll-mt-[70px] flex-col gap-3 bg-page px-4 py-[18px] lg:col-start-2 lg:px-5"
-        >
-          <Tabs
-            value={view}
-            onValueChange={(value) => changeView(value as View)}
+        {onMap && mapTrip ? (
+          <div
+            ref={mainRef}
+            className="relative h-[75vh] min-h-[560px] min-w-0 scroll-mt-[70px] overflow-hidden bg-page lg:col-start-2 lg:h-auto lg:min-h-[640px]"
           >
-            <TabsList
-              aria-label="Plan view"
-              className="w-full gap-1 rounded-[18px] border border-line-subtle bg-surface p-1.5 shadow-soft"
-            >
-              <TabsTrigger value="overview" className={VIEW_TAB}>
-                <Info aria-hidden className={TAB_ICON} />
-                Overview
-              </TabsTrigger>
-              <TabsTrigger value="day" className={VIEW_TAB}>
-                <CalendarDays aria-hidden className={TAB_ICON} />
-                Day by day
-              </TabsTrigger>
-              {hasMap && (
-                <TabsTrigger value="map" className={VIEW_TAB}>
-                  <MapIcon aria-hidden className={TAB_ICON} />
-                  Map
-                </TabsTrigger>
-              )}
-            </TabsList>
-          </Tabs>
-
-          {problemBanner}
-          {view !== 'packing' && (
-            <WarningBanners
-              warnings={warnings.filter((w) => shownIds.has(w.segmentId))}
-              canAdd={canAddDay(doc)}
-              onAdd={addWarningDay}
-            />
-          )}
-          {/* Overview and Day by day show the line inside their own cards. */}
-          {highAltitude && (view === 'map' || view === 'packing') && (
-            <AltitudeAdvice text={EDITOR_ALTITUDE_LINE} />
-          )}
-
-          {view === 'packing' ? (
-            <GuidancePanel doc={shownDoc} />
-          ) : view === 'overview' ? (
-            <>
-              <TripAbout
-                name={name}
-                trail={trail}
-                details={details}
-                highAltitude={highAltitude}
-              />
-              <NoteBar
-                key="plan"
-                label={
-                  several
-                    ? 'Write a note about your whole plan'
-                    : 'Write a note about this trip'
-                }
-                saved={plan.note}
-                flushRef={flushNote}
-                onPendingChange={setNotePending}
-                maxLength={MAX_PLAN_NOTE_LENGTH}
-                onSubmit={(text) => {
-                  dropUndo();
-                  plan.setNote(text);
-                }}
-              />
-            </>
-          ) : view === 'day' ? (
-            <>
-              <DayView
-                entry={detail}
-                totalDays={doc.totalDays}
-                highAltitude={highAltitude}
-                planActions={planActions}
-                onRemoveActivity={removeActivityAt}
-                onRemoveDayActivity={removeDayActivityAt}
-                onRemoveNote={clearNote}
-                onEditActivity={editActivityAt}
-                onEditNote={submitNote}
-              />
-              <NoteBar
-                key={removeKey}
-                label={`Write a note for Day ${current.day}`}
-                saved={note ?? ''}
-                flushRef={flushNote}
-                onPendingChange={setNotePending}
-                maxLength={MAX_DAY_NOTE_LENGTH}
-                onSubmit={submitNote}
-              />
-            </>
-          ) : mapTrip ? (
-            <div>
+            <div className="absolute inset-0">
               <RouteMap
                 key={mapTrip.segment.slug}
                 slug={mapTrip.segment.slug!}
                 entries={detailed.slice(mapTrip.firstDay - 1, mapTrip.lastDay)}
                 selectedDay={selectedDay}
                 onSelectDay={selectDay}
+                panelOpen={mapPanelOpen}
               />
             </div>
-          ) : (
-            <p className="rounded-panel border border-line-subtle bg-surface p-5 text-body text-ink-muted">
-              There is no map for this trip. Pick a trek or hike day to see its
-              map.
-            </p>
-          )}
-        </div>
+            {/* Tabs and notices lie over the map; the gaps let it be used. */}
+            <div
+              className={cn(
+                'pointer-events-none absolute top-4 right-[68px] left-3 z-10 flex flex-col items-center gap-2 *:pointer-events-auto *:w-full *:max-w-[600px]',
+                mapPanelOpen && 'md:right-[364px]',
+              )}
+            >
+              {tabs}
+              {notices}
+            </div>
+            {summaryPanel}
+          </div>
+        ) : (
+          <>
+            <div
+              ref={mainRef}
+              className="flex min-w-0 scroll-mt-[70px] flex-col gap-3 bg-page px-4 py-[18px] lg:col-start-2 lg:px-5"
+            >
+              {tabs}
+              {notices}
 
-        <TripSummaryPanel
-          open={panelOpen}
-          onToggle={() => setPanelOpen((value) => !value)}
-          totalDays={doc.totalDays}
-          asked={choices.days}
-          month={choices.month}
-          trips={plannedTrips({ doc })}
-          saveActions={saveActions}
-          packed={beforeYouGo}
-          onPackedChange={setBeforeYouGo}
-          onPacking={() => changeView('packing')}
-        />
+              {view === 'packing' ? (
+                <GuidancePanel doc={shownDoc} />
+              ) : view === 'overview' ? (
+                <>
+                  <TripAbout
+                    name={name}
+                    trail={trail}
+                    details={details}
+                    highAltitude={highAltitude}
+                  />
+                  <NoteBar
+                    key="plan"
+                    label={
+                      several
+                        ? 'Write a note about your whole plan'
+                        : 'Write a note about this trip'
+                    }
+                    saved={plan.note}
+                    flushRef={flushNote}
+                    onPendingChange={setNotePending}
+                    maxLength={MAX_PLAN_NOTE_LENGTH}
+                    onSubmit={(text) => {
+                      dropUndo();
+                      plan.setNote(text);
+                    }}
+                  />
+                </>
+              ) : view === 'day' ? (
+                <>
+                  <DayView
+                    entry={detail}
+                    totalDays={doc.totalDays}
+                    highAltitude={highAltitude}
+                    planActions={planActions}
+                    onRemoveActivity={removeActivityAt}
+                    onRemoveDayActivity={removeDayActivityAt}
+                    onRemoveNote={clearNote}
+                    onEditActivity={editActivityAt}
+                    onEditNote={submitNote}
+                  />
+                  <NoteBar
+                    key={removeKey}
+                    label={`Write a note for Day ${current.day}`}
+                    saved={note ?? ''}
+                    flushRef={flushNote}
+                    onPendingChange={setNotePending}
+                    maxLength={MAX_DAY_NOTE_LENGTH}
+                    onSubmit={submitNote}
+                  />
+                </>
+              ) : (
+                <p className="rounded-panel border border-line-subtle bg-surface p-5 text-body text-ink-muted">
+                  There is no map for this trip. Pick a trek or hike day to see
+                  its map.
+                </p>
+              )}
+            </div>
+            {summaryPanel}
+          </>
+        )}
       </div>
 
       {overlays}

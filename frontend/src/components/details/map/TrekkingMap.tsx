@@ -15,6 +15,8 @@ export default function TrekkingMap({
   focus,
   hideElevation,
   trailColor,
+  highlight,
+  controlsClassName,
 }: TrekkingMapProps) {
   const { data: rawData, isLoading, error } = useTrekkingData(geojsonId);
 
@@ -89,6 +91,8 @@ export default function TrekkingMap({
           focus={focus}
           hideElevation={hideElevation}
           trailColor={trailColor}
+          highlight={highlight}
+          controlsClassName={controlsClassName}
         />{' '}
       </div>
     </div>

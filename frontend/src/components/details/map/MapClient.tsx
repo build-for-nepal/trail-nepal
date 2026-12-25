@@ -11,6 +11,7 @@ import {
   Minimize2,
 } from 'lucide-react';
 
+import { cn } from '@/lib/utils';
 import { LayerKey } from '@/types/map';
 import type { MapClientProps } from '@/types/map';
 import { ElevationPoint } from '@/types/trek';
@@ -62,6 +63,8 @@ export default function MapClient({
   focus,
   hideElevation = false,
   trailColor,
+  highlight,
+  controlsClassName,
 }: MapClientProps) {
   const wrapperRef = useRef<HTMLDivElement>(null);
   const { containerRef, map, mapLoaded } = useMapInit(center);
@@ -98,6 +101,47 @@ export default function MapClient({
     if (!map || !mapLoaded || !trailColor) return;
     map.setPaintProperty('trail-fg', 'line-color', trailColor);
   }, [map, mapLoaded, trailColor]);
+
+  // Declared after the trail and the markers, so its zoom is the one that stays.
+  useEffect(() => {
+    if (!map || !mapLoaded || !data || !highlight?.length) return;
+    map.addSource('day-route', {
+      type: 'geojson',
+      data: {
+        type: 'Feature',
+        properties: {},
+        geometry: { type: 'LineString', coordinates: highlight },
+      },
+    });
+    map.addLayer({
+      id: 'day-route',
+      type: 'line',
+      source: 'day-route',
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: { 'line-color': '#88b112', 'line-width': 7 },
+    });
+    const lngs = highlight.map(([lng]) => lng);
+    const lats = highlight.map(([, lat]) => lat);
+    const camera = map.cameraForBounds(
+      [
+        [Math.min(...lngs), Math.min(...lats)],
+        [Math.max(...lngs), Math.max(...lats)],
+      ],
+      // Room for the tabs above and the elevation card below.
+      { padding: { top: 110, bottom: 240, left: 60, right: 90 }, maxZoom: 14 },
+    );
+    if (camera?.zoom !== undefined) {
+      // The terrain is always on and brings high ground about twice as close as
+      // the zoom says, so a day fitted at sea level would run off the screen.
+      map.easeTo({ ...camera, zoom: camera.zoom - 1, duration: 800 });
+    }
+    return () => {
+      // The map may already be gone when the whole view closes.
+      if (!map.style) return;
+      map.removeLayer('day-route');
+      map.removeSource('day-route');
+    };
+  }, [map, mapLoaded, data, highlight]);
 
   // Load elevation profile for the current route
   const [elevationPoints, setElevationPoints] = useState<ElevationPoint[]>([]);
@@ -203,7 +247,12 @@ export default function MapClient({
       )}
 
       {/* Right-side controls — Layers, 3D, Zoom, North, Fullscreen */}
-      <div className="absolute top-3 right-3 z-10 flex flex-col gap-2">
+      <div
+        className={cn(
+          'absolute top-3 right-3 z-10 flex flex-col gap-2',
+          controlsClassName,
+        )}
+      >
         {/* Layers button + picker */}
         <div className="relative">
           <ControlBtn
