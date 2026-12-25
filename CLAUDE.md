@@ -41,7 +41,7 @@ repo-level context it lacks.
 
 ## Plan My Trip product rules (these do not apply to the admin panel or mobile)
 
-- The label is "altitude listed". Never "highest point" or "sleeping altitude".
+- The label is "Max altitude". Never "highest point" or "sleeping altitude".
 - We give our own altitude advice. Never write "an expert must confirm" or
   anything like it, and never claim anything is expert checked or verified.
 - Altitude advice wording lives only in

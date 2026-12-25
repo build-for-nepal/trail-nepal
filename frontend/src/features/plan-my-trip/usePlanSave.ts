@@ -185,88 +185,91 @@ export function usePlanSave({
    * while the traveller still has to choose between their edits and the saved
    * version, whoever asks (the button, or a save resumed after sign-in).
    */
-  const save = useCallback(async (
-    /** A name chosen just now, before the next render has it. */
-    name?: string,
-  ): Promise<SaveProblemKind | null> => {
-    const pending = problemRef.current?.kind;
-    if (pending === 'diverged' || pending === 'conflict') return pending;
-    if (busy.current) return null;
-    busy.current = true;
-    setSaving(true);
-    showProblem(null);
+  const save = useCallback(
+    async (
+      /** A name chosen just now, before the next render has it. */
+      name?: string,
+    ): Promise<SaveProblemKind | null> => {
+      const pending = problemRef.current?.kind;
+      if (pending === 'diverged' || pending === 'conflict') return pending;
+      if (busy.current) return null;
+      busy.current = true;
+      setSaving(true);
+      showProblem(null);
 
-    const sent = latest.current;
-    const signedInAs = ownerOf(useAuthStore.getState().user);
-    const storedMeta = readMeta(storageKey);
-    const storedRequest = request ?? storedMeta.request;
-    // Another tab may have created this plan since this one opened: take the
-    // stored link when memory has none, or names a different plan. A link for
-    // the same plan stays as it is here, old updatedAt included, so a tab that
-    // is behind gets the "changed elsewhere" answer instead of overwriting.
-    const freshLink =
-      !sent.link || (storedMeta.link && storedMeta.link.id !== sent.link.id)
-        ? (storedMeta.link ?? sent.link)
-        : sent.link;
-    if (
-      freshLink &&
-      (freshLink.id !== sent.link?.id ||
-        freshLink.updatedAt !== sent.link?.updatedAt)
-    ) {
-      setLink(freshLink);
-    }
+      const sent = latest.current;
+      const signedInAs = ownerOf(useAuthStore.getState().user);
+      const storedMeta = readMeta(storageKey);
+      const storedRequest = request ?? storedMeta.request;
+      // Another tab may have created this plan since this one opened: take the
+      // stored link when memory has none, or names a different plan. A link for
+      // the same plan stays as it is here, old updatedAt included, so a tab that
+      // is behind gets the "changed elsewhere" answer instead of overwriting.
+      const freshLink =
+        !sent.link || (storedMeta.link && storedMeta.link.id !== sent.link.id)
+          ? (storedMeta.link ?? sent.link)
+          : sent.link;
+      if (
+        freshLink &&
+        (freshLink.id !== sent.link?.id ||
+          freshLink.updatedAt !== sent.link?.updatedAt)
+      ) {
+        setLink(freshLink);
+      }
 
-    const result = await savePlan({
-      doc: sent.doc,
-      request: storedRequest,
-      title: name ?? sent.title,
-      note: sent.note,
-      link: usableLink(freshLink, signedInAs),
-      owner: signedInAs,
-    });
-
-    busy.current = false;
-    setSaving(false);
-
-    if (result.ok) {
-      // Edits made while the request was in flight are on screen, not in
-      // `sent`: carry what is on screen now.
-      const now = latest.current;
-      const meta: SaveMeta = {
-        ...readMeta(storageKey),
+      const result = await savePlan({
+        doc: sent.doc,
         request: storedRequest,
-        // Only the traveller's own name is kept; a suggested one follows.
-        title:
-          (name === undefined ? now.own : ownName(name, sent.doc)) ??
-          undefined,
-        note: now.note,
-        link: result.link,
-      };
-      if (savedId && result.plan.id !== savedId) {
-        // The old plan was lost and this is a new one: follow its id, and
-        // hand the page everything so nothing depends on storage.
-        moveSavedPlan(storageKey, result.plan.id, now.doc, meta);
-        onMoved?.({ id: result.plan.id, doc: now.doc, meta });
+        title: name ?? sent.title,
+        note: sent.note,
+        link: usableLink(freshLink, signedInAs),
+        owner: signedInAs,
+      });
+
+      busy.current = false;
+      setSaving(false);
+
+      if (result.ok) {
+        // Edits made while the request was in flight are on screen, not in
+        // `sent`: carry what is on screen now.
+        const now = latest.current;
+        const meta: SaveMeta = {
+          ...readMeta(storageKey),
+          request: storedRequest,
+          // Only the traveller's own name is kept; a suggested one follows.
+          title:
+            (name === undefined ? now.own : ownName(name, sent.doc)) ??
+            undefined,
+          note: now.note,
+          link: result.link,
+        };
+        if (savedId && result.plan.id !== savedId) {
+          // The old plan was lost and this is a new one: follow its id, and
+          // hand the page everything so nothing depends on storage.
+          moveSavedPlan(storageKey, result.plan.id, now.doc, meta);
+          onMoved?.({ id: result.plan.id, doc: now.doc, meta });
+          return null;
+        }
+        writeMeta(storageKey, meta);
+        setLink(result.link);
+        // An emptied name field shows the suggested name again.
+        if (now.own !== null && !now.own.trim()) setOwn(null);
         return null;
       }
-      writeMeta(storageKey, meta);
-      setLink(result.link);
-      // An emptied name field shows the suggested name again.
-      if (now.own !== null && !now.own.trim()) setOwn(null);
-      return null;
-    }
 
-    if (result.kind === 'unauthorized') {
-      // The link is kept, so signing back in updates the same plan.
-      useAuthStore.getState().clearUser();
-    }
-    if (result.kind === 'missing') {
-      writeMeta(storageKey, { ...readMeta(storageKey), link: undefined });
-      setLink(undefined);
-    }
-    showProblem({ kind: result.kind, message: result.message });
-    return result.kind;
-  }, [request, storageKey, savedId, onMoved, showProblem]);
+      if (result.kind === 'unauthorized') {
+        // The link is kept, so signing back in updates the same plan.
+        useAuthStore.getState().clearUser();
+      }
+      if (result.kind === 'missing') {
+        writeMeta(storageKey, { ...readMeta(storageKey), link: undefined });
+        setLink(undefined);
+      }
+      showProblem({ kind: result.kind, message: result.message });
+      return result.kind;
+    },
+    [request, storageKey, savedId, onMoved, showProblem],
+  );
 
   /** "Use the saved version": replaces what is on screen with the server's. */
   const reload = useCallback(async (): Promise<SaveProblemKind | null> => {
@@ -344,6 +347,8 @@ export function usePlanSave({
   }, [storageKey, showProblem, failWith]);
 
   return {
+    /** The choices the plan came from: the search, or the saved copy's. */
+    request: request ?? initial.request,
     title,
     /** The traveller's own name, or '' while the name follows the trips. */
     ownTitle: own?.trim() ?? '',

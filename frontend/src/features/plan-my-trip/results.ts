@@ -32,7 +32,7 @@ export interface PlannedTrip {
   lastDay: number;
 }
 
-export function plannedTrips(option: PlanOption): PlannedTrip[] {
+export function plannedTrips(option: Pick<PlanOption, 'doc'>): PlannedTrip[] {
   const trips: PlannedTrip[] = [];
   let day = 1;
   for (const segment of option.doc.segments) {
@@ -73,7 +73,7 @@ export function joinNames(names: string[]): string {
 }
 
 /** "1 arrival day, 1 rest day" for the days of a plan that are not trips. */
-export function extrasSummary(option: PlanOption): string {
+export function extrasSummary(option: Pick<PlanOption, 'doc'>): string {
   const counts = new Map<SegmentKind, number>();
   for (const segment of option.doc.segments) {
     if (segment.kind === 'block') continue;

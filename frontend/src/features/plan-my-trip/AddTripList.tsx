@@ -1,5 +1,7 @@
 'use client';
 
+import { useState } from 'react';
+
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -7,9 +9,15 @@ import {
   DialogDescription,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { TRAILS } from '@/static/trek';
+import { altitudeValue, kindName } from './cardFacts';
 import {
   addProblem,
+  daysAdded,
+  isInPlan,
   needsRestAfter,
+  spareDaysLeft,
   TRIP_CATALOG,
   tripFacts,
   TYPE_LABELS,
@@ -17,36 +25,36 @@ import {
 } from './tripAdd';
 import type { ItineraryDoc } from './types';
 
-/** One trip that can be added: in the window and in Peaku's suggestions. */
+const TRAILS_BY_ID = new Map(TRAILS.map((trail) => [trail.id, trail]));
+
+const days = (count: number) => `${count} ${count === 1 ? 'day' : 'days'}`;
+
+/** One of Peaku's suggestions in the sidebar. */
 export function TripRow({
   trip,
   problem,
   busy,
   onAdd,
-  inWindow = false,
 }: {
   trip: CatalogTrip;
   /** Why it cannot be added, or null. */
   problem: string | null;
   busy: boolean;
   onAdd: (slug: string) => void;
-  /** The window's text sizes; Peaku's sidebar cards are smaller. */
-  inWindow?: boolean;
 }) {
-  const small = inWindow ? 'text-body' : 'text-caption';
   return (
     <li className="flex flex-wrap items-center justify-between gap-2.5 rounded-control border border-line-subtle bg-surface px-3.5 py-3">
       <div className="min-w-0 flex-1">
-        <p
-          className={`font-semibold break-words text-ink ${inWindow ? 'text-[13px]' : 'text-body'}`}
-        >
+        <p className="text-body font-semibold break-words text-ink">
           {trip.name}
         </p>
-        <p className={`${small} text-ink-muted`}>{tripFacts(trip)}</p>
+        <p className="text-caption text-ink-muted">{tripFacts(trip)}</p>
         {needsRestAfter(trip) && (
-          <p className={`${small} text-ink-muted`}>Adds 1 altitude rest day.</p>
+          <p className="text-caption text-ink-muted">
+            Adds 1 altitude rest day.
+          </p>
         )}
-        {problem && <p className={`${small} text-ink-muted`}>{problem}.</p>}
+        {problem && <p className="text-caption text-ink-muted">{problem}.</p>}
       </div>
       <span className="rounded-full border border-line px-2.5 py-1 text-caption text-ink">
         {TYPE_LABELS[trip.type]}
@@ -65,40 +73,143 @@ export function TripRow({
   );
 }
 
-/** "Add a trip": every trek, hike and culture trip on the site. */
+/** One trip in the window: photo, facts, description and the days it runs over. */
+function WindowRow({
+  trip,
+  doc,
+  asked,
+  busy,
+  onAdd,
+}: {
+  trip: CatalogTrip;
+  doc: ItineraryDoc;
+  asked?: number;
+  busy: boolean;
+  onAdd: (slug: string) => void;
+}) {
+  const trail = TRAILS_BY_ID.get(trip.slug);
+  const problem = addProblem(doc, trip);
+  const altitude = trail && altitudeValue(trail);
+  const over =
+    asked === undefined ? 0 : doc.totalDays + daysAdded(trip) - asked;
+  return (
+    <li className="flex flex-wrap items-center gap-3 rounded-[12px] border border-line-subtle px-3 py-2.5">
+      {trail?.imageUrl && (
+        // eslint-disable-next-line @next/next/no-img-element -- static export
+        <img
+          src={trail.imageUrl}
+          alt=""
+          loading="lazy"
+          className="h-[72px] w-24 shrink-0 rounded-lg object-cover"
+        />
+      )}
+      <div className="min-w-0 flex-1 basis-48">
+        <p className="font-fraunces text-[15px] font-semibold break-words text-ink">
+          {trip.name}
+        </p>
+        <p className="text-xs text-ink-muted">
+          {[
+            trail && kindName(trail),
+            trip.difficulty,
+            days(trip.days),
+            altitude && `Max altitude ${altitude}`,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+        </p>
+        {trail?.description && (
+          <p className="text-[13px] text-ink-muted">{trail.description}</p>
+        )}
+        {needsRestAfter(trip) && (
+          <p className="text-xs text-ink-muted">Adds 1 altitude rest day.</p>
+        )}
+        {problem && <p className="text-xs text-ink-muted">{problem}.</p>}
+      </div>
+      <div className="ml-auto flex items-center gap-3">
+        {over > 0 && !problem && (
+          <span className="text-xs whitespace-nowrap text-[#b45309]">
+            {days(over)} over
+          </span>
+        )}
+        <Button
+          variant="neutral"
+          size="md"
+          disabled={busy || !!problem}
+          aria-label={`Add this trip: ${trip.name}`}
+          onClick={() => onAdd(trip.slug)}
+        >
+          Add
+        </Button>
+      </div>
+    </li>
+  );
+}
+
+/** "Add a trip": every trek, hike and culture trip not yet in the plan. */
 export function AddTripWindow({
   doc,
+  asked,
   busy,
   onAdd,
   onClose,
 }: {
   doc: ItineraryDoc;
+  /** The days the traveller has, when known. */
+  asked?: number;
   busy: boolean;
   onAdd: (slug: string) => void;
   onClose: () => void;
 }) {
+  const [search, setSearch] = useState('');
+  const words = search.trim().toLowerCase();
+  const trips = TRIP_CATALOG.filter((trip) => {
+    if (isInPlan(doc, trip.slug)) return false;
+    const trail = TRAILS_BY_ID.get(trip.slug);
+    return [trip.name, trail?.region, trail && kindName(trail)]
+      .join(' ')
+      .toLowerCase()
+      .includes(words);
+  });
+  const spare = spareDaysLeft(doc, asked);
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col gap-3 rounded-3xl bg-white px-6 py-6 font-poppins text-ink sm:max-w-[560px]">
+      <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col gap-2.5 rounded-[16px] bg-white p-[22px] font-poppins text-ink sm:max-w-[640px]">
         {/* Pixel sizes: cn() drops the named ones next to a text colour. */}
-        <DialogTitle className="font-fraunces text-[24px] leading-snug font-semibold text-ink">
+        <DialogTitle className="font-fraunces text-[20px] leading-snug font-semibold text-ink">
           Add a trip
         </DialogTitle>
-        <DialogDescription className="text-[14px] text-ink-muted">
-          The trip is added whole, after your last trip.
+        <DialogDescription className="text-[13px] text-ink-muted">
+          {asked === undefined
+            ? 'The trip is added whole, after your last trip.'
+            : spare > 0
+              ? `You have ${days(spare)} spare. The trip is added whole, after your last trip.`
+              : `Your ${days(asked)} are full. Adding a trip makes your plan longer.`}
         </DialogDescription>
-        <ul className="flex min-h-0 flex-col gap-2 overflow-y-auto">
-          {TRIP_CATALOG.map((trip) => (
-            <TripRow
+        <Input
+          type="search"
+          aria-label="Search trips"
+          placeholder="Search by name, place or type"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+          className="h-11 rounded-[12px]"
+        />
+        <ul className="flex min-h-0 flex-col gap-2.5 overflow-y-auto">
+          {trips.map((trip) => (
+            <WindowRow
               key={trip.slug}
               trip={trip}
-              problem={addProblem(doc, trip)}
+              doc={doc}
+              asked={asked}
               busy={busy}
               onAdd={onAdd}
-              inWindow
             />
           ))}
         </ul>
+        {trips.length === 0 && (
+          <p role="status" className="text-[13px] text-ink-muted">
+            No trips match your search.
+          </p>
+        )}
       </DialogContent>
     </Dialog>
   );

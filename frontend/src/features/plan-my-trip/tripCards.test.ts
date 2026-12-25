@@ -1,22 +1,31 @@
 import { describe, expect, it } from 'vitest';
 
-import { dayRangeText, openTripId, sidebarItems, spareCard } from './tripCards';
+import { moveSegment, removeSegment, segmentSpans } from './itinerary';
+import {
+  dayAfterChange,
+  dayRangeText,
+  moveTripTo,
+  planChoices,
+  tripGroups,
+} from './tripCards';
 import type { ItineraryDoc, Segment } from './types';
 
-const segments: Segment[] = [
-  { id: 'arrival', kind: 'arrival', days: 1 },
-  { id: 'a', kind: 'block', days: 3 },
-  { id: 'rest', kind: 'rest', days: 1 },
-  { id: 'b', kind: 'block', days: 1 },
-  { id: 'free', kind: 'free', days: 1 },
-];
-let day = 1;
-const spans = segments.map((segment) => {
-  const span = { segment, firstDay: day, lastDay: day + segment.days - 1 };
-  day += segment.days;
-  return span;
+const plan = (segments: Segment[]): ItineraryDoc => ({
+  schemaVersion: 2,
+  totalDays: segments.reduce((sum, segment) => sum + segment.days, 0),
+  segments,
 });
-const doc: ItineraryDoc = { schemaVersion: 2, totalDays: 7, segments };
+
+const doc = plan([
+  { id: 'arrival', kind: 'arrival', days: 1 },
+  { id: 'a', kind: 'block', days: 5, restAfterRequired: true },
+  { id: 'seg-rest', kind: 'rest', days: 1 },
+  { id: 'b', kind: 'block', days: 3 },
+  { id: 'c', kind: 'block', days: 1 },
+  { id: 'free-1', kind: 'free', days: 1 },
+]);
+
+const ids = (value: ItineraryDoc) => value.segments.map((s) => s.id);
 
 describe('day-range text', () => {
   it('numbers the days across the whole plan', () => {
@@ -25,69 +34,99 @@ describe('day-range text', () => {
   });
 });
 
-describe('sidebar cards', () => {
-  const items = sidebarItems(spans);
-
-  it('keeps a rest day between trips as a row, a later free day inside', () => {
+describe('trip groups', () => {
+  it('puts every day of the plan in exactly one group', () => {
     expect(
-      items.map((item) =>
-        item.type === 'card'
-          ? `card ${item.spans.map((s) => s.segment.id).join('+')}`
-          : `row ${item.span.segment.id}`,
+      tripGroups(segmentSpans(doc)).map((group) =>
+        group.spans.map((span) => span.segment.id).join('+'),
       ),
-    ).toEqual(['row arrival', 'card a', 'row rest', 'card b+free']);
-  });
-
-  it('opens only the card holding the selected day', () => {
-    expect(openTripId(items, 3)).toBe('a');
-    expect(openTripId(items, 6)).toBe('b');
-    expect(openTripId(items, 7)).toBe('b');
-    expect(openTripId(items, 1)).toBeNull();
-    expect(openTripId(items, 5)).toBeNull();
+    ).toEqual(['arrival+a+seg-rest', 'b', 'c+free-1']);
   });
 });
 
-describe('spare card', () => {
-  it('names the spare days', () => {
-    expect(spareCard(doc, 8)).toEqual({
-      title: '1 day spare',
-      subtitle: 'Day 8',
-    });
-    expect(spareCard(doc, 9)?.subtitle).toBe('Days 8 to 9');
-    expect(spareCard(doc, 7)).toBeNull();
-    expect(spareCard(doc, undefined)).toBeNull();
+describe('moving a trip', () => {
+  it('moves it past several trips, with its rest day', () => {
+    const moved = moveTripTo(doc, 'a', 2);
+    expect(ids(moved)).toEqual([
+      'arrival',
+      'b',
+      'c',
+      'a',
+      'seg-rest',
+      'free-1',
+    ]);
+    expect(moved.totalDays).toBe(doc.totalDays);
   });
 
-  it('suggests a rest day, for a trek needing one', () => {
-    const trek: ItineraryDoc = {
-      schemaVersion: 2,
-      totalDays: 6,
-      segments: [{ id: 't', kind: 'block', days: 6, restAfterRequired: true }],
-    };
-    expect(spareCard(trek, 7)).toEqual({
-      title: '1 day spare',
-      subtitle: 'Day 7 · we suggest adding a rest day',
-    });
-    const rested = {
-      ...trek,
-      totalDays: 7,
-      segments: [...trek.segments, { id: 'r', kind: 'rest' as const, days: 1 }],
-    };
-    expect(spareCard(rested, 8)?.subtitle).toBe('Day 8');
+  it('moves it earlier', () => {
+    expect(ids(moveTripTo(doc, 'c', 0))).toEqual([
+      'arrival',
+      'c',
+      'a',
+      'seg-rest',
+      'b',
+      'free-1',
+    ]);
   });
 
-  it('suggests nothing for a culture-only plan with no rest day', () => {
-    const culture: ItineraryDoc = {
-      schemaVersion: 2,
-      totalDays: 4,
-      segments: [
-        { id: 'arrival', kind: 'arrival', days: 1 },
-        { id: 'c', kind: 'block', days: 3 },
-      ],
-    };
-    expect(spareCard(culture, 6)).toEqual({
-      title: '2 days spare',
-      subtitle: 'Days 5 to 6',
+  it('changes nothing when a travel day is in the way', () => {
+    const linked = plan([
+      { id: 'a', kind: 'block', days: 2 },
+      { id: 'b', kind: 'block', days: 2 },
+      { id: 't', kind: 'transfer', days: 1 },
+      { id: 'c', kind: 'block', days: 2 },
+    ]);
+    expect(moveTripTo(linked, 'a', 2)).toBe(linked);
+  });
+
+  it('ignores a place that does not exist', () => {
+    expect(moveTripTo(doc, 'a', 3)).toBe(doc);
+    expect(moveTripTo(doc, 'nope', 0)).toBe(doc);
+  });
+});
+
+describe('staying on the open trip', () => {
+  const two = plan([
+    { id: 'a', kind: 'block', days: 2 },
+    { id: 'b', kind: 'block', days: 3 },
+    { id: 'free-1', kind: 'free', days: 1 },
+  ]);
+  const free = { segmentId: 'free-1', offset: 0 };
+
+  it('selects a day of the open trip when a free day moves out of it', () => {
+    const after = moveSegment(two, 'free-1', -1);
+    // The free day is now day 3, and belongs to trip a.
+    expect(dayAfterChange(segmentSpans(after), free, 'b')).toBe(4);
+  });
+
+  it('follows the free day while it stays in the open trip', () => {
+    const three = plan([...two.segments, { id: 'r', kind: 'rest', days: 1 }]);
+    const after = moveSegment(three, 'free-1', 1);
+    expect(dayAfterChange(segmentSpans(after), free, 'b')).toBe(7);
+  });
+
+  it('stays in the open trip when the selected rest day is removed', () => {
+    const after = removeSegment(two, 'free-1');
+    expect(dayAfterChange(segmentSpans(after), free, 'b')).toBe(3);
+  });
+
+  it('keeps the same day when another day is removed', () => {
+    const after = removeSegment(two, 'free-1');
+    expect(
+      dayAfterChange(segmentSpans(after), { segmentId: 'b', offset: 1 }, 'b'),
+    ).toBe(4);
+  });
+});
+
+describe('plan choices', () => {
+  it('reads the days and month, and leaves out what is missing', () => {
+    expect(planChoices({ days: 9, month: 12 })).toEqual({
+      days: 9,
+      month: 'December',
+    });
+    expect(planChoices(undefined)).toEqual({
+      days: undefined,
+      month: undefined,
     });
   });
 });

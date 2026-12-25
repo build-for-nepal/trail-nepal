@@ -4,6 +4,7 @@ import type { Trek } from '../../types/trek';
 import { inSeason } from './catalogMatch';
 import { MAX_SEGMENT_DAYS, MAX_TOTAL_DAYS } from './constants';
 import { MONTHS, type RecommendationRequest } from './preferences';
+import { planChoices } from './tripCards';
 import type { ItineraryDoc, Segment } from './types';
 
 /**
@@ -226,7 +227,7 @@ export function suggestTrips(
   doc: ItineraryDoc,
   request: RecommendationRequest | undefined,
 ): CatalogTrip[] {
-  const spare = spareDaysLeft(doc, request?.days);
+  const spare = spareDaysLeft(doc, planChoices(request).days);
   if (!request || spare === 0) return [];
   const month = MONTHS[Number(request.month) - 1]!;
   const maxLevel = { easy: 0, moderate: 1, challenging: 3 }[
@@ -255,9 +256,11 @@ export function suggestionLine(
   doc: ItineraryDoc,
   request: RecommendationRequest | undefined,
 ): string {
-  if (!request)
+  // The same reading of the days as the all-trips screen.
+  const { days: asked } = planChoices(request);
+  if (asked === undefined)
     return 'I do not know how many days you have for this trip. Press Add a trip to choose one.';
-  const spare = spareDaysLeft(doc, request.days);
+  const spare = spareDaysLeft(doc, asked);
   if (spare === 0) return 'You have no spare days, so I have no trip to add.';
   const days = `${spare} spare ${spare === 1 ? 'day' : 'days'}`;
   return suggestTrips(doc, request).length > 0

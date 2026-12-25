@@ -28,6 +28,7 @@ import {
 } from './itinerary';
 import { removeTripAndRest, type RemovableDay } from './editorModel';
 import { canUndo, startUndoTimer, type TripRemoval } from './tripUndo';
+import { dayAfterChange, moveTripTo } from './tripCards';
 import { addRestDay, removeAddedRestDay } from './restDays';
 import { SAVE_UNAVAILABLE_LINE, SHARE_FAILED_LINE } from './peakuCopy';
 import type { RecommendationRequest } from './preferences';
@@ -102,6 +103,8 @@ export function usePlanEditor({
   );
   const { trekDays } = useTrekDays(trekSlugs);
   const [selectedDay, setSelectedDay] = useState(1);
+  // The trip whose own view is open; null on the all-trips screen.
+  const [openTripId, setOpenTripId] = useState<string | null>(null);
   const [adding, setAdding] = useState<'activity' | 'note' | null>(null);
   // The added rest day the traveller is being asked to confirm removing.
   const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
@@ -193,8 +196,7 @@ export function usePlanEditor({
   // A link shows what was saved, so anything unsaved is saved before one is
   // made. Opening the share window saves and shares nothing.
   const needsSave = !plan.link || plan.dirty;
-  const shareDisabled =
-    !available || plan.saving || authStatus === 'loading';
+  const shareDisabled = !available || plan.saving || authStatus === 'loading';
   const handleShare = () => {
     if (shareDisabled) return;
     shareAfterSave.current = false;
@@ -309,11 +311,15 @@ export function usePlanEditor({
   const handleMove = (segmentId: string, direction: -1 | 1) => {
     const after = moveSegment(doc, segmentId, direction);
     change(() => after);
-    // The same day stays selected, wherever it landed.
-    const landed = segmentSpans(after).find(
-      (s) => s.segment.id === current?.segment.id,
+    // The same day stays selected, unless it left the open trip.
+    if (!current) return;
+    setSelectedDay(
+      dayAfterChange(
+        segmentSpans(after),
+        { segmentId: current.segment.id, offset: current.offset },
+        openTripId,
+      ),
     );
-    if (landed && current) setSelectedDay(landed.firstDay + current.offset);
   };
 
   const handleRemove = (segmentId: string) => {
@@ -343,6 +349,16 @@ export function usePlanEditor({
   useEffect(() => {
     latestDoc.current = doc;
   });
+  /** A drag on the all-trips screen. False when the trip cannot get there. */
+  const moveTrip = (tripId: string, index: number) => {
+    const after = moveTripTo(doc, tripId, index);
+    if (after === doc) return false;
+    change(() => after);
+    return true;
+  };
+
+  // The trip added last, so the all-trips screen can point it out.
+  const [lastAdded, setLastAdded] = useState<string | null>(null);
   const addingTripNow = useRef(false);
   const [addingTrip, setAddingTrip] = useState(false);
 
@@ -364,7 +380,12 @@ export function usePlanEditor({
     const added = segmentSpans(after).find(
       (s) => s.segment.kind === 'block' && s.segment.slug === slug,
     );
-    if (added) setSelectedDay(added.firstDay);
+    if (added) {
+      // Added from inside a trip: the view follows to the new one.
+      setOpenTripId((open) => open && added.segment.id);
+      setSelectedDay(added.firstDay);
+      setLastAdded(added.segment.id);
+    }
     setAdding(null);
     setConfirmRemove(null);
   };
@@ -460,12 +481,30 @@ export function usePlanEditor({
 
   /** Takes out one extra day anywhere in the plan ("one day over"). */
   const removeExtraDay = (day: RemovableDay) => {
-    change((value) =>
+    const after =
       day.type === 'segment'
-        ? removeSegment(value, day.segmentId)
-        : removeAddedRestDay(value, day.segmentIndex, day.entryIndex),
-    );
-    setSelectedDay(1);
+        ? removeSegment(doc, day.segmentId)
+        : removeAddedRestDay(doc, day.segmentIndex, day.entryIndex);
+    change(() => after);
+    if (current) {
+      // A day removed earlier in the same trip block shifts this one back.
+      const shift =
+        day.type === 'entry' &&
+        doc.segments[day.segmentIndex]?.id === current.segment.id &&
+        day.entryIndex <= current.offset
+          ? 1
+          : 0;
+      setSelectedDay(
+        dayAfterChange(
+          segmentSpans(after),
+          {
+            segmentId: current.segment.id,
+            offset: Math.max(0, current.offset - shift),
+          },
+          openTripId,
+        ),
+      );
+    }
     setAdding(null);
     setConfirmRemove(null);
   };
@@ -487,6 +526,8 @@ export function usePlanEditor({
     undoAdded: !!removal?.added,
     addCatalogTrip,
     addingTrip,
+    lastAdded,
+    moveTrip,
     removeTrip,
     undoRemoveTrip,
     dropUndo,
@@ -500,6 +541,8 @@ export function usePlanEditor({
     // What is selected or open.
     selectedDay,
     select,
+    openTripId,
+    setOpenTripId,
     adding,
     setAdding,
     confirmRemove,

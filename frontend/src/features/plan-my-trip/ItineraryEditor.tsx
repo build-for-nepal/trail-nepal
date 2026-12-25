@@ -30,11 +30,10 @@ import {
   catalogTrip,
   daysUsedLine,
   noDayListLine,
-  stripParts,
   TYPE_LABELS,
 } from './tripAdd';
-import { TripStrip } from './TripStrip';
-import { spareCard } from './tripCards';
+import { planChoices, tripGroups } from './tripCards';
+import { TripOverview } from './TripOverview';
 import {
   MAX_ACTIVITIES_PER_SEGMENT,
   MAX_DAY_NOTE_LENGTH,
@@ -51,7 +50,6 @@ import { AltitudeAdvice, EDITOR_ALTITUDE_LINE } from './AltitudeAdvice';
 import { planGuidance } from './guidance';
 import {
   activitySlot,
-  blockedByTransfer,
   canAddDay,
   canAddDayActivity,
   canMove,
@@ -246,7 +244,14 @@ export function ItineraryEditor({
     undoAdded,
     addCatalogTrip,
     addingTrip,
+    lastAdded,
+    moveTrip,
+    openTripId,
+    setOpenTripId,
   } = usePlanEditor(options);
+
+  // A plan with several trips opens on all of them; "Open trip" shows one.
+  const [beforeYouGo, setBeforeYouGo] = useState<string[]>([]);
 
   const [showMap, setShowMap] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -367,7 +372,10 @@ export function ItineraryEditor({
   // The trips in the plan now, or the traveller's own name.
   const heading = plan.ownTitle || fullTitle(doc);
   const request = options.request;
-  const asked = request?.days;
+  // Days and month, also known for a saved plan from its own record. Every
+  // screen, Peaku included, takes them from here.
+  const choices = planChoices(plan.request);
+  const asked = choices.days;
   const meta = [
     dayCount(doc.totalDays),
     // The request holds the month as 1 to 12.
@@ -378,11 +386,31 @@ export function ItineraryEditor({
     .filter(Boolean)
     .join(' · ');
 
-  // The Map tab shows when any trip in the plan has a route. On a trip's day the
+  // In a plan with several trips, this view holds the selected day's trip only:
+  // its own days, map, packing and warnings.
+  // The open trip; if it has gone (an undone add, say), the selected day's one.
+  const groups = several ? tripGroups(spans) : [];
+  const group =
+    groups.find((item) => item.trip.segment.id === openTripId) ??
+    groups.find((item) =>
+      item.spans.some((part) => part.segment.id === segment.id),
+    );
+  const shownSpans = group?.spans ?? spans;
+  const shownIds = new Set(shownSpans.map((item) => item.segment.id));
+  const shownEntries = detailed.filter((entry) =>
+    shownIds.has(entry.segment.id),
+  );
+  const shownDoc = group
+    ? { ...doc, segments: shownSpans.map((item) => item.segment) }
+    : doc;
+
+  // The Map tab shows when a trip in view has a route. On a trip's day the
   // map is that trip's own, or none if it has no route (a culture trip, say).
   // A day outside the trips (arrival, travel, rest) shows the next routed trip,
   // else the last one.
-  const routed = trips.filter((item) => hasRoute(item.segment.slug));
+  const routed = trips.filter(
+    (item) => shownIds.has(item.segment.id) && hasRoute(item.segment.slug),
+  );
   const hasMap = routed.length > 0;
   const mapTrip = isTrip
     ? routed.find((item) => item.segment.id === segment.id)
@@ -449,15 +477,30 @@ export function ItineraryEditor({
   const header = (
     <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line-subtle bg-surface px-4 py-3 lg:px-6">
       <div className="flex min-w-0 items-center gap-3.5">
-        <Button
-          variant="neutral"
-          size="icon"
-          aria-label="Back to options"
-          className={SQUARE_BUTTON}
-          onClick={onBack}
-        >
-          <ArrowLeft />
-        </Button>
+        {several ? (
+          <Button
+            variant="neutral"
+            size="md"
+            className={OUTLINE_BUTTON}
+            onClick={() => {
+              setOpenTripId(null);
+              setAdding(null);
+              window.scrollTo({ top: 0 });
+            }}
+          >
+            <ArrowLeft /> All trips
+          </Button>
+        ) : (
+          <Button
+            variant="neutral"
+            size="icon"
+            aria-label="Back to options"
+            className={SQUARE_BUTTON}
+            onClick={onBack}
+          >
+            <ArrowLeft />
+          </Button>
+        )}
         <div className="min-w-0">
           <h1
             title={heading}
@@ -537,7 +580,7 @@ export function ItineraryEditor({
           doc={doc}
           filters={filters}
           onEditFilters={onEditFilters}
-          request={request}
+          request={plan.request}
           suggesting={suggesting}
           busy={addingTrip}
           onSuggest={() => setSuggesting(true)}
@@ -546,19 +589,11 @@ export function ItineraryEditor({
       ) : (
         <>
           <DayList
-            spans={spans}
+            spans={shownSpans}
             entries={detailed}
             selectedDay={current.day}
             warnedIds={warnedIds}
-            showTripMoves={several}
             onSelect={openDay}
-            onOpenTrip={selectDay}
-            spare={spareCard(doc, asked)}
-            canMoveTrip={(id, direction) => canMove(doc, id, direction)}
-            blockedByTravel={(id, direction) =>
-              blockedByTransfer(doc, id, direction)
-            }
-            onMoveTrip={handleMove}
           />
           <Button
             variant="neutral"
@@ -640,7 +675,7 @@ export function ItineraryEditor({
       >
         <PanelLeftOpen />
       </Button>
-      {detailed.map((entry) => (
+      {shownEntries.map((entry) => (
         <button
           key={entry.day}
           type="button"
@@ -788,7 +823,10 @@ export function ItineraryEditor({
           variant="neutral"
           size="md"
           className={cn(OUTLINE_BUTTON, 'self-start text-red-700')}
-          onClick={() => removeTrip(segment.id)}
+          onClick={() => {
+            removeTrip(segment.id);
+            setOpenTripId(null);
+          }}
         >
           <Trash2 /> Remove trip
         </Button>
@@ -856,55 +894,177 @@ export function ItineraryEditor({
     </aside>
   );
 
+  const problemBanner = (placing: string) =>
+    plan.problem && (
+      <div
+        role="alert"
+        className={cn(
+          placing,
+          'flex flex-wrap items-center gap-3 rounded-control border px-4 py-3',
+          plan.problem.kind === 'conflict' ||
+            plan.problem.kind === 'diverged' ||
+            plan.problem.kind === 'limit' ||
+            plan.problem.kind === 'missing'
+            ? 'border-warn-line bg-warn-surface'
+            : 'border-error-line bg-error-surface',
+        )}
+      >
+        <TriangleAlert aria-hidden className="size-5 shrink-0 text-ink" />
+        <p className="min-w-0 flex-1 text-body text-ink">
+          {plan.problem.message}
+        </p>
+        {(plan.problem.kind === 'conflict' ||
+          plan.problem.kind === 'diverged') && (
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="neutral"
+              size="md"
+              className={OUTLINE_BUTTON}
+              disabled={plan.saving}
+              onClick={() => void recover(plan.keepMine)}
+            >
+              Keep my edits
+            </Button>
+            <Button
+              variant="neutral"
+              size="md"
+              className={OUTLINE_BUTTON}
+              disabled={plan.saving}
+              onClick={() => {
+                dropUndo();
+                void recover(plan.reload);
+              }}
+            >
+              Use the saved version
+            </Button>
+          </div>
+        )}
+      </div>
+    );
+
+  // The "Undo" notice and the windows, on either screen.
+  const overlays = (
+    <>
+      {undoOffered && (
+        <div
+          role="status"
+          className="fixed bottom-4 left-1/2 z-50 flex -translate-x-1/2 items-center gap-3 rounded-control border border-line bg-surface py-2 pr-2 pl-4 whitespace-nowrap shadow-soft print:hidden"
+        >
+          <span className="text-body text-ink">
+            {undoAdded ? 'Trip added.' : 'Trip removed.'}
+          </span>
+          <Button
+            variant="neutral"
+            size="md"
+            className={OUTLINE_BUTTON}
+            onClick={undoRemoveTrip}
+          >
+            Undo
+          </Button>
+        </div>
+      )}
+      {tripList && (
+        <AddTripWindow
+          doc={doc}
+          asked={choices.days}
+          busy={addingTrip}
+          onAdd={addTripAndShow}
+          onClose={() => setTripList(false)}
+        />
+      )}
+      {tripWindow}
+    </>
+  );
+
+  if (several && openTripId === null) {
+    return (
+      <section className="flex min-w-0 animate-rise flex-col motion-reduce:animate-fade">
+        <TripOverview
+          doc={doc}
+          asked={choices.days}
+          month={choices.month}
+          title={
+            plan.ownTitle ||
+            (choices.month ? `Your ${choices.month} trip` : 'Your trip')
+          }
+          tab={sidebarTab}
+          onTabChange={setSidebarTab}
+          chat={
+            <EditorChat
+              doc={doc}
+              filters={filters}
+              onEditFilters={onEditFilters}
+              request={plan.request}
+              suggesting={suggesting}
+              busy={addingTrip}
+              onSuggest={() => setSuggesting(true)}
+              onAddTrip={addTripAndShow}
+            />
+          }
+          notices={
+            <>
+              {problemBanner('')}
+              {planGuidance(doc).highTrips.length > 0 && (
+                <AltitudeAdvice text={EDITOR_ALTITUDE_LINE} />
+              )}
+              <WarningBanners
+                warnings={warnings}
+                canAdd={canAddDay(doc)}
+                onAdd={addWarningDay}
+              />
+            </>
+          }
+          saveActions={
+            <>
+              {saveButton}
+              <Button
+                variant="neutral"
+                size="md"
+                className={OUTLINE_BUTTON}
+                disabled={shareDisabled}
+                onClick={handleShare}
+              >
+                <Link2 /> Share link
+              </Button>
+              <p id="plan-save-status" className="text-caption text-ink-muted">
+                {status}
+                {!persisted && ' · Draft not kept on this browser'}
+              </p>
+            </>
+          }
+          highlightId={lastAdded}
+          adding={addingTrip}
+          packed={beforeYouGo}
+          onPackedChange={setBeforeYouGo}
+          onBack={onBack}
+          onOpen={(firstDay) => {
+            selectDay(firstDay);
+            setShowPacking(false);
+            setShowMap(false);
+            setOpenTripId(
+              groups.find((item) =>
+                item.spans.some(
+                  (part) =>
+                    part.firstDay <= firstDay && firstDay <= part.lastDay,
+                ),
+              )?.trip.segment.id ?? null,
+            );
+            window.scrollTo({ top: 0 });
+          }}
+          onMove={moveTrip}
+          onRemove={removeTrip}
+          onAdd={() => setTripList(true)}
+        />
+        {overlays}
+      </section>
+    );
+  }
+
   return (
     <section className="flex min-w-0 animate-rise flex-col motion-reduce:animate-fade">
       {header}
 
-      {plan.problem && (
-        <div
-          role="alert"
-          className={cn(
-            'mx-4 mt-3 flex flex-wrap items-center gap-3 rounded-control border px-4 py-3',
-            plan.problem.kind === 'conflict' ||
-              plan.problem.kind === 'diverged' ||
-              plan.problem.kind === 'limit' ||
-              plan.problem.kind === 'missing'
-              ? 'border-warn-line bg-warn-surface'
-              : 'border-error-line bg-error-surface',
-          )}
-        >
-          <TriangleAlert aria-hidden className="size-5 shrink-0 text-ink" />
-          <p className="min-w-0 flex-1 text-body text-ink">
-            {plan.problem.message}
-          </p>
-          {(plan.problem.kind === 'conflict' ||
-            plan.problem.kind === 'diverged') && (
-            <div className="flex flex-wrap gap-2">
-              <Button
-                variant="neutral"
-                size="md"
-                className={OUTLINE_BUTTON}
-                disabled={plan.saving}
-                onClick={() => void recover(plan.keepMine)}
-              >
-                Keep my edits
-              </Button>
-              <Button
-                variant="neutral"
-                size="md"
-                className={OUTLINE_BUTTON}
-                disabled={plan.saving}
-                onClick={() => {
-                  dropUndo();
-                  void recover(plan.reload);
-                }}
-              >
-                Use the saved version
-              </Button>
-            </div>
-          )}
-        </div>
-      )}
+      {problemBanner('mx-4 mt-3')}
 
       <div
         className={cn(
@@ -926,23 +1086,15 @@ export function ItineraryEditor({
             view !== 'day' && 'xl:col-span-2',
           )}
         >
-          {planGuidance(doc).highTrips.length > 0 && (
+          {planGuidance(shownDoc).highTrips.length > 0 && (
             <AltitudeAdvice text={EDITOR_ALTITUDE_LINE} />
           )}
           {view === 'packing' ? (
-            <GuidancePanel doc={doc} />
+            <GuidancePanel doc={shownDoc} />
           ) : (
             <>
-              {several && (
-                <TripStrip
-                  doc={doc}
-                  parts={stripParts(doc, asked)}
-                  selectedId={segment.id}
-                  onOpen={selectDay}
-                />
-              )}
               <WarningBanners
-                warnings={warnings}
+                warnings={warnings.filter((w) => shownIds.has(w.segmentId))}
                 canAdd={canAddDay(doc)}
                 onAdd={addWarningDay}
               />
@@ -995,33 +1147,7 @@ export function ItineraryEditor({
           onClose={() => setAdding(null)}
         />
       )}
-      {undoOffered && (
-        <div
-          role="status"
-          className="fixed bottom-4 left-1/2 z-50 flex -translate-x-1/2 items-center gap-3 rounded-control border border-line bg-surface py-2 pr-2 pl-4 whitespace-nowrap shadow-soft"
-        >
-          <span className="text-body text-ink">
-            {undoAdded ? 'Trip added.' : 'Trip removed.'}
-          </span>
-          <Button
-            variant="neutral"
-            size="md"
-            className={OUTLINE_BUTTON}
-            onClick={undoRemoveTrip}
-          >
-            Undo
-          </Button>
-        </div>
-      )}
-      {tripList && (
-        <AddTripWindow
-          doc={doc}
-          busy={addingTrip}
-          onAdd={addTripAndShow}
-          onClose={() => setTripList(false)}
-        />
-      )}
-      {tripWindow}
+      {overlays}
     </section>
   );
 }

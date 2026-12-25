@@ -15,6 +15,7 @@ import {
   suggestionLine,
   TRIP_CATALOG,
 } from './tripAdd';
+import { planChoices } from './tripCards';
 import type { ItineraryDoc, TrekDay } from './types';
 import { planWarnings } from './warnings';
 
@@ -152,6 +153,27 @@ describe('suggestTrips', () => {
     expect(suggestTrips(arrival, request(1))).toEqual([]);
     expect(suggestionLine(arrival, request(1))).toMatch('no spare days');
     expect(suggestTrips(arrival, undefined)).toEqual([]);
+  });
+});
+
+describe('the number of days on a saved plan', () => {
+  // A saved plan keeps its choices as stored preferences.
+  const saved = (preferences: object) => preferences as RecommendationRequest;
+
+  it('is the same for the all-trips screen and for Peaku', () => {
+    const record = saved({ days: 3, month: 10, difficulty: 'challenging' });
+    const spare = planChoices(record).days! - arrival.totalDays;
+    expect(suggestionLine(arrival, record)).toMatch(`${spare} spare day`);
+  });
+
+  it('claims no spare or over count when the plan has no number', () => {
+    const record = saved({ month: 10, difficulty: 'challenging' });
+    expect(planChoices(record).days).toBeUndefined();
+    expect(suggestionLine(arrival, record)).toMatch('I do not know');
+    expect(suggestTrips(arrival, record)).toEqual([]);
+    expect(daysUsedLine(arrival, planChoices(record).days, 0)).not.toMatch(
+      /spare|over|of/,
+    );
   });
 });
 

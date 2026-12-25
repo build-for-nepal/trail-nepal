@@ -1,19 +1,11 @@
 'use client';
 
-import { ArrowDown, ArrowUp, Lock, TriangleAlert } from 'lucide-react';
+import { Lock, TriangleAlert } from 'lucide-react';
 
-import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { SMALL_OUTLINE_BUTTON } from './buttonStyles';
 import type { DetailedDayEntry } from './itinerary';
 import { segmentTitle } from './segmentLabels';
-import {
-  dayRangeText,
-  openTripId,
-  sidebarItems,
-  type Span,
-  type SpareCard,
-} from './tripCards';
+import type { Span } from './tripCards';
 
 /** The day's name in the list and on the day itself. */
 export function dayName(entry: DetailedDayEntry): string {
@@ -110,140 +102,42 @@ function DayRow({
 }
 
 /**
- * One row per day. A plan with several trips gets a card per trip instead, with
- * only the selected trip's days open. Presentation only.
+ * One row per day of the spans given: the whole plan, or one trip's days.
+ * Presentation only.
  */
 export function DayList({
   spans,
   entries,
   selectedDay,
   warnedIds,
-  showTripMoves,
   onSelect,
-  onOpenTrip,
-  spare,
-  canMoveTrip,
-  blockedByTravel,
-  onMoveTrip,
 }: {
   spans: Span[];
+  /** Every day of the plan. */
   entries: DetailedDayEntry[];
   selectedDay: number;
   /** Segments that have an altitude warning. */
   warnedIds: Set<string>;
-  /** Only a plan with several trips can reorder them. */
-  showTripMoves: boolean;
   onSelect: (day: number) => void;
-  /** Selects a closed card's first day, without leaving the list. */
-  onOpenTrip: (day: number) => void;
-  /** The dashed card after the last trip. */
-  spare: SpareCard | null;
-  canMoveTrip: (segmentId: string, direction: -1 | 1) => boolean;
-  /** True when a move is refused only because a travel day is in the way. */
-  blockedByTravel: (segmentId: string, direction: -1 | 1) => boolean;
-  onMoveTrip: (segmentId: string, direction: -1 | 1) => void;
 }) {
-  /** Day rows joined by the line, from the first circle to the last. */
-  const rows = (group: Span[]) => {
-    const from = group[0]!.firstDay;
-    const to = group.at(-1)!.lastDay;
-    return group.flatMap(({ segment, firstDay, lastDay }) =>
-      entries.slice(firstDay - 1, lastDay).map((entry) => (
-        <DayRow
-          key={entry.day}
-          entry={entry}
-          selected={selectedDay === entry.day}
-          // The warning sits on the trip's last day.
-          warn={warnedIds.has(segment.id) && entry.day === lastDay}
-          first={entry.day === from}
-          last={entry.day === to}
-          onSelect={() => onSelect(entry.day)}
-        />
-      )),
-    );
-  };
-
-  if (!showTripMoves) {
-    return <ol className="flex flex-col gap-0.5">{rows(spans)}</ol>;
-  }
-
-  const items = sidebarItems(spans);
-  const openId = openTripId(items, selectedDay);
+  const from = spans[0]?.firstDay;
+  const to = spans.at(-1)?.lastDay;
   return (
-    <div className="flex flex-col gap-2">
-      {items.map((item) => {
-        if (item.type === 'row') {
-          return <ol key={item.span.segment.id}>{rows([item.span])}</ol>;
-        }
-        const { segment, firstDay, lastDay } = item.trip;
-        const open = segment.id === openId;
-        const name = segmentTitle(segment);
-        const range = dayRangeText(firstDay, lastDay);
-        return (
-          <div
-            key={segment.id}
-            className={cn(
-              'rounded-[12px] border',
-              open ? 'border-action bg-tint' : 'border-[#d1d5db] bg-surface',
-            )}
-          >
-            <button
-              type="button"
-              aria-label={`${name}, ${range}`}
-              aria-expanded={open}
-              onClick={open ? undefined : () => onOpenTrip(firstDay)}
-              className={cn(
-                'block w-full rounded-[12px] p-3 text-left',
-                !open && 'cursor-pointer hover:bg-[#eef0f4]',
-              )}
-            >
-              <span className="block font-fraunces text-[14px] font-semibold break-words text-[#1a1a1a]">
-                {name}
-              </span>
-              <span className="block text-[12px] text-[#5f6672]">{range}</span>
-            </button>
-            {open && (
-              <div className="px-3 pb-3">
-                <ol className="flex flex-col gap-0.5">{rows(item.spans)}</ol>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {(
-                    [
-                      [-1, 'Move earlier', ArrowUp],
-                      [1, 'Move later', ArrowDown],
-                    ] as const
-                  ).map(([direction, label, Icon]) => (
-                    <Button
-                      key={direction}
-                      variant="neutral"
-                      size="sm"
-                      className={SMALL_OUTLINE_BUTTON}
-                      disabled={!canMoveTrip(segment.id, direction)}
-                      onClick={() => onMoveTrip(segment.id, direction)}
-                    >
-                      <Icon aria-hidden /> {label}
-                    </Button>
-                  ))}
-                </div>
-                {(blockedByTravel(segment.id, -1) ||
-                  blockedByTravel(segment.id, 1)) && (
-                  <p className="mt-1 text-caption text-ink-muted">
-                    Travel days link trips, so this trip can&apos;t swap past
-                    one.
-                  </p>
-                )}
-              </div>
-            )}
-          </div>
-        );
-      })}
-      {spare && (
-        <div className="rounded-[12px] border border-dashed border-[#b8bfcc] bg-[#fafbfc] p-3">
-          <p className="text-[14px] font-semibold text-[#5f6672]">
-            {spare.title}
-          </p>
-          <p className="text-[12px] text-[#5f6672]">{spare.subtitle}</p>
-        </div>
+    <ol className="flex flex-col gap-0.5">
+      {spans.flatMap(({ segment, firstDay, lastDay }) =>
+        entries.slice(firstDay - 1, lastDay).map((entry) => (
+          <DayRow
+            key={entry.day}
+            entry={entry}
+            selected={selectedDay === entry.day}
+            // The warning sits on the trip's last day.
+            warn={warnedIds.has(segment.id) && entry.day === lastDay}
+            first={entry.day === from}
+            last={entry.day === to}
+            onSelect={() => onSelect(entry.day)}
+          />
+        )),
       )}
-    </div>
+    </ol>
   );
 }
