@@ -56,10 +56,10 @@ export function isTrek(trail: Trek | undefined): boolean {
   return trail !== undefined && (trail.type ?? 'trek') === 'trek';
 }
 
-/** "altitude listed 4,130 m" for a trek. Nothing for any other kind of trip. */
+/** "Max altitude 4,130 m" for a trek. Nothing for any other kind of trip. */
 export function altitudeText(trail: Trek | undefined): string | undefined {
   if (!trail || !isTrek(trail)) return undefined;
-  return `altitude listed ${trail.altitude.replace(/\s*m$/, ' m')}`;
+  return `Max altitude ${trail.altitude.replace(/\s*m$/, ' m')}`;
 }
 
 export function dayLabel(days: number): string {

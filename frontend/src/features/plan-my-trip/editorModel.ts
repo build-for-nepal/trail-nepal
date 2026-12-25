@@ -80,7 +80,7 @@ export interface ElevationByDay {
 }
 
 /**
- * The altitude listed for each trip day, or null unless every one of the
+ * The catalogue's altitude for each trip day, or null unless every one of the
  * trips' own days has a figure. Added rest days have no figure and no bar.
  */
 export function elevationByDay(

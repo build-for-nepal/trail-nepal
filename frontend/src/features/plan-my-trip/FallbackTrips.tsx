@@ -63,7 +63,7 @@ export function FallbackTrips({
                 {trip.title}
               </h2>
               <p className="font-poppins text-xs text-ink-muted">
-                {trip.duration} · {trip.difficulty} · altitude listed{' '}
+                {trip.duration} · {trip.difficulty} · Max altitude{' '}
                 {trip.altitude}
               </p>
               <Button

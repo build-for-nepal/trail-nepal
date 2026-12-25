@@ -3,67 +3,62 @@
 import { useRef, useState, type RefObject } from 'react';
 import {
   ArrowDown,
-  ArrowLeft,
   ArrowUp,
-  CalendarPlus,
-  PanelLeftClose,
-  PanelLeftOpen,
+  CalendarDays,
+  Info,
+  Link2,
+  Map as MapIcon,
   Plus,
   Save,
-  StickyNote,
   Trash2,
   TriangleAlert,
-  Link2,
-  Sparkles,
 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
+import { TRAILS } from '@/static/trek';
 import { AddActivityDialog } from './AddActivityDialog';
 import { AddDayPanel, type NewDayKind } from './AddDayPanel';
-import { OUTLINE_BUTTON, SQUARE_BUTTON } from './buttonStyles';
+import { AltitudeAdvice, EDITOR_ALTITUDE_LINE } from './AltitudeAdvice';
 import { AddTripWindow } from './AddTripList';
-import {
-  catalogTrip,
-  daysUsedLine,
-  noDayListLine,
-  TYPE_LABELS,
-} from './tripAdd';
-import { planChoices, tripGroups } from './tripCards';
-import { TripOverview } from './TripOverview';
+import { OUTLINE_BUTTON } from './buttonStyles';
 import {
   MAX_ACTIVITIES_PER_SEGMENT,
   MAX_DAY_NOTE_LENGTH,
   MAX_PLAN_NOTE_LENGTH,
-  MAX_TRIP_NAME_LENGTH,
   MAX_TOTAL_DAYS,
+  MAX_TRIP_NAME_LENGTH,
 } from './constants';
-import { dayName, DayList } from './DayList';
+import { DayList } from './DayList';
 import { DayView } from './DayView';
 import { EditorChat } from './EditorChat';
-import { isRemovableSegment, lastRemovableDay, tripCount } from './editorModel';
+import { elevationByDay, isRemovableSegment, tripCount } from './editorModel';
 import { GuidancePanel } from './GuidancePanel';
-import { AltitudeAdvice, EDITOR_ALTITUDE_LINE } from './AltitudeAdvice';
 import { planGuidance } from './guidance';
 import {
   activitySlot,
   canAddDay,
   canAddDayActivity,
   canMove,
-  canRemove,
   entryActivities,
   movesWithTrip,
 } from './itinerary';
-import { EDITOR_TRAVEL_LINE } from './peakuCopy';
-import { MONTHS, type TripPreferences } from './preferences';
+import { NoteBar } from './NoteBar';
+import { defaultTitle } from './planSave';
+import type { TripPreferences } from './preferences';
 import { canAddRestDay } from './restDays';
 import { hasRoute, RouteMap } from './RouteMap';
 import { HUB_NAMES, segmentTitle } from './segmentLabels';
-import { defaultTitle } from './planSave';
+import { lastRemovableDayIn } from './singleTrip';
+import { ThisTripPanel } from './ThisTripPanel';
+import { TripAbout } from './TripAbout';
+import { noDayListLine } from './tripAdd';
+import { planChoices, tripGroups } from './tripCards';
+import { tripDetails } from './tripDetails';
 import { fullTitle } from './tripName';
+import { TripOverview } from './TripOverview';
+import { TripSidebar, type SidebarTab } from './TripSidebar';
 import {
   NameTripWindow,
   SaveFailedWindow,
@@ -73,7 +68,16 @@ import {
 import { usePlanEditor, type PlanEditorOptions } from './usePlanEditor';
 import type { PlanWarning } from './warnings';
 
-type View = 'day' | 'map' | 'packing';
+/** 'packing' has no tab: it opens from the sidebar. */
+type View = 'overview' | 'day' | 'map' | 'packing';
+
+const TRAILS_BY_ID = new Map(TRAILS.map((trail) => [trail.id, trail]));
+
+const VIEW_TAB =
+  'h-12 min-w-0 flex-1 gap-2 rounded-[14px] px-2 text-sm data-[state=active]:bg-action data-[state=active]:text-action-ink data-[state=active]:hover:text-action-ink';
+
+/** Left out on phones, where three labelled tabs need the room. */
+const TAB_ICON = 'hidden size-[17px] shrink-0 sm:block';
 
 function dayCount(days: number): string {
   return `${days} ${days === 1 ? 'day' : 'days'}`;
@@ -130,59 +134,10 @@ function WarningBanners({
   );
 }
 
-/** The note field with Save / Cancel. */
-function NoteForm({
-  initial,
-  onSubmit,
-  onCancel,
-}: {
-  initial: string;
-  onSubmit: (text: string) => void;
-  onCancel: () => void;
-}) {
-  const [text, setText] = useState(initial);
-  return (
-    <form
-      className="flex flex-col gap-2"
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (text.trim()) onSubmit(text);
-      }}
-    >
-      <Textarea
-        autoFocus
-        aria-label="Note"
-        placeholder="For example, carry warm layers"
-        value={text}
-        rows={3}
-        maxLength={MAX_DAY_NOTE_LENGTH}
-        onChange={(event) => setText(event.target.value)}
-      />
-      <p className="text-caption text-ink-muted">
-        {text.length} of {MAX_DAY_NOTE_LENGTH} characters
-      </p>
-      <div className="flex gap-2">
-        <Button
-          type="submit"
-          variant="neutral"
-          size="md"
-          className={OUTLINE_BUTTON}
-          disabled={!text.trim()}
-        >
-          Save note
-        </Button>
-        <Button type="button" variant="quiet" size="md" onClick={onCancel}>
-          Cancel
-        </Button>
-      </div>
-    </form>
-  );
-}
-
 /**
- * The day editor (boards P09 to P14): the days or Peaku on the left, the
- * selected day in the middle, what you can do with it on the right. Edits go to
- * a localStorage draft.
+ * The editor: the all-trips screen, and one trip's view with its days or Peaku
+ * on the left, Overview, Day by day or Map in the middle and "This trip" on the
+ * right. Edits go to a localStorage draft.
  */
 export function ItineraryEditor({
   onBack,
@@ -198,7 +153,6 @@ export function ItineraryEditor({
   const {
     doc,
     persisted,
-    reset,
     detailed,
     warnings,
     spans,
@@ -210,14 +164,14 @@ export function ItineraryEditor({
     setAdding,
     confirmRemove,
     setConfirmRemove,
-    showPacking,
-    setShowPacking,
+    trekDays,
     plan,
     recover,
     saveLabel,
     saveDisabled,
+    saveBlocked,
     saveStatus,
-    handleSave,
+    saveSoon,
     handleShareFailure,
     shareDisabled,
     handleShare,
@@ -237,6 +191,7 @@ export function ItineraryEditor({
     clearNote,
     handleRemoveAddedRest,
     removeExtraDay,
+    reset: resetPlan,
     undoOffered,
     removeTrip,
     undoRemoveTrip,
@@ -253,11 +208,12 @@ export function ItineraryEditor({
   // A plan with several trips opens on all of them; "Open trip" shows one.
   const [beforeYouGo, setBeforeYouGo] = useState<string[]>([]);
 
-  const [showMap, setShowMap] = useState(false);
-  const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [sidebarTab, setSidebarTab] = useState<'timeline' | 'peaku'>(
-    'timeline',
-  );
+  const [viewTab, setViewTab] = useState<View>('overview');
+  const [panelOpen, setPanelOpen] = useState(true);
+  // A plan with one trip opens on it; "All trips" shows the list.
+  const [showAll, setShowAll] = useState(false);
+  const [renaming, setRenaming] = useState(false);
+  const [sidebarTab, setSidebarTab] = useState<SidebarTab>('timeline');
   const [addingDay, setAddingDay] = useState(false);
   // The "Add a trip" window, and whether Peaku was asked for a suggestion.
   const [tripList, setTripList] = useState(false);
@@ -287,22 +243,53 @@ export function ItineraryEditor({
     );
   };
   const showMain = () => showOnNarrow(mainRef);
+  // A day picked beside the map stays on the map.
   const openDay = (day: number) => {
     selectDay(day);
+    setViewTab((tab) => (tab === 'map' ? 'map' : 'day'));
     showMain();
   };
 
+  // Typed text in the note box counts as something to save.
+  const flushNote = useRef<(() => void) | null>(null);
+  const [notePending, setNotePending] = useState(false);
   const saveButton = (
     <Button
       variant="brand"
       size="md"
-      className="h-12"
-      disabled={saveDisabled}
+      className="h-12 w-full"
+      disabled={notePending ? saveBlocked : saveDisabled}
       aria-describedby="plan-save-status"
-      onClick={() => void handleSave()}
+      // Keeps the focus in the note box, so nothing moves under the press.
+      onMouseDown={(event) => event.preventDefault()}
+      onClick={() => {
+        flushNote.current?.();
+        saveSoon();
+      }}
     >
-      <Save /> {saveLabel}
+      <Save />{' '}
+      {notePending && saveLabel === 'Saved' ? 'Save changes' : saveLabel}
     </Button>
+  );
+
+  // "Trip removed. Undo", also on the screen left when no days remain.
+  const undoNotice = undoOffered && (
+    <div
+      role="status"
+      className="fixed bottom-4 left-1/2 z-50 flex -translate-x-1/2 items-center gap-3 rounded-control border border-line bg-surface py-2 pr-2 pl-4 whitespace-nowrap shadow-soft print:hidden"
+    >
+      <span className="text-body text-ink">
+        {undoAdded ? 'Trip added.' : 'Trip removed.'}
+      </span>
+      <Button
+        variant="neutral"
+        size="md"
+        className={OUTLINE_BUTTON}
+        onClick={undoRemoveTrip}
+      >
+        Undo
+      </Button>
+    </div>
   );
 
   const tripWindow =
@@ -347,18 +334,19 @@ export function ItineraryEditor({
             variant="neutral"
             size="md"
             className={OUTLINE_BUTTON}
-            onClick={reset}
+            onClick={resetPlan}
           >
             Start again
           </Button>
           <Button variant="quiet" size="md" className="h-12" onClick={onBack}>
             Back to options
           </Button>
-          {saveButton}
+          <div>{saveButton}</div>
         </div>
         <p id="plan-save-status" className="mt-2 text-caption text-ink-muted">
           {status}
         </p>
+        {undoNotice}
         {tripWindow}
       </section>
     );
@@ -371,24 +359,14 @@ export function ItineraryEditor({
   const several = tripCount(doc) > 1;
   // The trips in the plan now, or the traveller's own name.
   const heading = plan.ownTitle || fullTitle(doc);
-  const request = options.request;
   // Days and month, also known for a saved plan from its own record. Every
   // screen, Peaku included, takes them from here.
   const choices = planChoices(plan.request);
   const asked = choices.days;
-  const meta = [
-    dayCount(doc.totalDays),
-    // The request holds the month as 1 to 12.
-    request && MONTHS[Number(request.month) - 1],
-    request &&
-      request.difficulty.charAt(0).toUpperCase() + request.difficulty.slice(1),
-  ]
-    .filter(Boolean)
-    .join(' · ');
 
-  // In a plan with several trips, this view holds the selected day's trip only:
-  // its own days, map, packing and warnings.
-  // The open trip; if it has gone (an undone add, say), the selected day's one.
+  // In a plan with several trips, this view holds the open trip only: its own
+  // days, map, packing and warnings. If it has gone (an undone add, say), the
+  // selected day's trip is shown.
   const groups = several ? tripGroups(spans) : [];
   const group =
     groups.find((item) => item.trip.segment.id === openTripId) ??
@@ -403,6 +381,17 @@ export function ItineraryEditor({
   const shownDoc = group
     ? { ...doc, segments: shownSpans.map((item) => item.segment) }
     : doc;
+  const highAltitude = planGuidance(shownDoc).highTrips.length > 0;
+
+  // The trip on screen, and what the site holds about it.
+  const tripSegment = (group?.trip ?? trips[0])?.segment;
+  const trail = tripSegment?.slug
+    ? TRAILS_BY_ID.get(tripSegment.slug)
+    : undefined;
+  const details = tripSegment
+    ? tripDetails(tripSegment, trail, detailed, trekDays)
+    : null;
+  const name = group ? segmentTitle(group.trip.segment) : heading;
 
   // The Map tab shows when a trip in view has a route. On a trip's day the
   // map is that trip's own, or none if it has no route (a culture trip, say).
@@ -415,36 +404,16 @@ export function ItineraryEditor({
   const mapTrip = isTrip
     ? routed.find((item) => item.segment.id === segment.id)
     : (routed.find((item) => item.firstDay > current.day) ?? routed.at(-1));
-  // "Days 1 to 3 of 7 · Culture" above the day, in a plan with several trips.
-  const type = catalogTrip(segment.slug)?.type;
-  const tripHeader =
-    several && isTrip
-      ? {
-          days: [
-            span.firstDay === span.lastDay
-              ? `Day ${span.firstDay} of ${doc.totalDays}`
-              : `Days ${span.firstDay} to ${span.lastDay} of ${doc.totalDays}`,
-            type && TYPE_LABELS[type],
-          ]
-            .filter(Boolean)
-            .join(' · '),
-          name: segmentTitle(segment),
-        }
-      : undefined;
 
-  const view: View = showPacking
-    ? 'packing'
-    : showMap && hasMap
-      ? 'map'
-      : 'day';
-  const changeView = (next: string) => {
-    setShowPacking(next === 'packing');
-    setShowMap(next === 'map');
+  const view: View = viewTab === 'map' && !hasMap ? 'day' : viewTab;
+  const changeView = (next: View) => {
+    setViewTab(next);
     showMain();
   };
 
-  const altitudeWarnings = warnings.filter((w) => w.type === 'rest');
-  const warnedIds = new Set(altitudeWarnings.map((w) => w.segmentId));
+  const warnedIds = new Set(
+    warnings.filter((w) => w.type === 'rest').map((w) => w.segmentId),
+  );
 
   // Removing: an added rest day inside a trip, or a removable day on its own.
   const removeKey = `${segment.id}:${offset}`;
@@ -468,114 +437,26 @@ export function ItineraryEditor({
     else if (restInTrip) addRestInBlock();
     else addRestAfterSegment();
     setAddingDay(false);
+    setViewTab('day');
   };
   const addAfter = restInTrip ? current.day : span.lastDay;
 
   const over = asked !== undefined && doc.totalDays > asked;
-  const extraDay = over ? lastRemovableDay(doc) : null;
+  const extraDay = over ? lastRemovableDayIn(doc, shownIds) : null;
 
-  const header = (
-    <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line-subtle bg-surface px-4 py-3 lg:px-6">
-      <div className="flex min-w-0 items-center gap-3.5">
-        {several ? (
-          <Button
-            variant="neutral"
-            size="md"
-            className={OUTLINE_BUTTON}
-            onClick={() => {
-              setOpenTripId(null);
-              setAdding(null);
-              window.scrollTo({ top: 0 });
-            }}
-          >
-            <ArrowLeft /> All trips
-          </Button>
-        ) : (
-          <Button
-            variant="neutral"
-            size="icon"
-            aria-label="Back to options"
-            className={SQUARE_BUTTON}
-            onClick={onBack}
-          >
-            <ArrowLeft />
-          </Button>
-        )}
-        <div className="min-w-0">
-          <h1
-            title={heading}
-            className="line-clamp-2 font-fraunces text-h2 break-words text-ink"
-          >
-            {heading}
-          </h1>
-          <p className="text-caption text-ink-muted">{meta}</p>
-        </div>
-      </div>
-      <div className="flex flex-wrap items-center gap-3">
-        <Tabs value={view} onValueChange={changeView}>
-          <TabsList aria-label="Plan view">
-            <TabsTrigger value="day" className="text-[13px]">
-              Day
-            </TabsTrigger>
-            {hasMap && (
-              <TabsTrigger value="map" className="text-[13px]">
-                Map
-              </TabsTrigger>
-            )}
-            <TabsTrigger value="packing" className="text-[13px]">
-              Packing
-            </TabsTrigger>
-          </TabsList>
-        </Tabs>
-        <p id="plan-save-status" className="text-caption text-ink-muted">
-          {status}
-          {!persisted && ' · Draft not kept on this browser'}
-        </p>
-        {saveButton}
-        <Button
-          variant="neutral"
-          size="md"
-          className={OUTLINE_BUTTON}
-          disabled={shareDisabled}
-          onClick={handleShare}
-        >
-          <Link2 /> Share
-        </Button>
-      </div>
-    </header>
-  );
-
-  const sidebar = sidebarOpen ? (
-    <aside className="flex min-h-0 flex-col gap-3 border-line-subtle bg-surface px-5 py-4 lg:border-r">
-      <div className="flex items-center gap-2.5">
-        <Tabs
-          className="flex-1"
-          value={sidebarTab}
-          onValueChange={(value) =>
-            setSidebarTab(value === 'peaku' ? 'peaku' : 'timeline')
-          }
-        >
-          <TabsList aria-label="Sidebar" className="w-full">
-            <TabsTrigger value="peaku" className="flex-1 text-[13px]">
-              Peaku
-            </TabsTrigger>
-            <TabsTrigger value="timeline" className="flex-1 text-[13px]">
-              Timeline
-            </TabsTrigger>
-          </TabsList>
-        </Tabs>
-        <Button
-          variant="neutral"
-          size="icon"
-          aria-label="Minimise sidebar"
-          className={SQUARE_BUTTON}
-          onClick={() => setSidebarOpen(false)}
-        >
-          <PanelLeftClose />
-        </Button>
-      </div>
-
-      {sidebarTab === 'peaku' ? (
+  const sidebar = (
+    <TripSidebar
+      tab={sidebarTab}
+      onTabChange={setSidebarTab}
+      onAllTrips={() => {
+        setOpenTripId(null);
+        setShowAll(true);
+        setAdding(null);
+        window.scrollTo({ top: 0 });
+      }}
+      name={name}
+      onRename={() => setRenaming(true)}
+      chat={
         <EditorChat
           doc={doc}
           filters={filters}
@@ -586,183 +467,103 @@ export function ItineraryEditor({
           onSuggest={() => setSuggesting(true)}
           onAddTrip={addTripAndShow}
         />
-      ) : (
-        <>
-          <DayList
-            spans={shownSpans}
-            entries={detailed}
-            selectedDay={current.day}
-            warnedIds={warnedIds}
-            onSelect={openDay}
-          />
-          <Button
-            variant="neutral"
-            size="md"
-            className={cn(OUTLINE_BUTTON, 'w-full')}
-            disabled={addingTrip}
-            onClick={() => setTripList(true)}
-          >
-            <Plus /> {addingTrip ? 'Adding trip…' : 'Add a trip'}
-          </Button>
-          <Button
-            variant="neutral"
-            size="md"
-            className={cn(OUTLINE_BUTTON, 'w-full')}
-            disabled={!canAddDay(doc)}
-            onClick={() => {
-              // Not changeView: the choices are what has to come into view.
-              setShowPacking(false);
-              setShowMap(false);
-              setAddingDay(true);
-              showOnNarrow(addDayRef);
-            }}
-          >
-            <CalendarPlus /> Add a day: rest or free
-          </Button>
-          <Button
-            variant="neutral"
-            size="md"
-            className="h-12 w-full border-action bg-tint text-tint-ink hover:bg-tint hover:text-tint-ink"
-            onClick={() => {
-              setSuggesting(true);
-              setSidebarTab('peaku');
-            }}
-          >
-            <Sparkles aria-hidden /> Ask Peaku to suggest a trip
-          </Button>
-          <p className="text-center text-caption text-ink-muted">
-            {daysUsedLine(doc, asked, warnedIds.size)}
-          </p>
-          {over && keptDays !== doc.totalDays && (
-            <div className="flex flex-col gap-2">
-              <p
-                role="status"
-                className="rounded-control border border-warn-line bg-warn-surface px-3 py-2.5 text-caption text-ink"
-              >
-                {dayCount(doc.totalDays)} planned. You have {asked}.
-              </p>
-              <Button
-                variant="neutral"
-                size="md"
-                className={OUTLINE_BUTTON}
-                onClick={() => setKeptDays(doc.totalDays)}
-              >
-                Keep {dayCount(doc.totalDays)}
-              </Button>
-              {extraDay && (
-                <Button
-                  variant="neutral"
-                  size="md"
-                  className={OUTLINE_BUTTON}
-                  onClick={() => removeExtraDay(extraDay)}
-                >
-                  {extraDay.label}
-                </Button>
-              )}
-            </div>
-          )}
-        </>
-      )}
-    </aside>
-  ) : (
-    <aside className="flex flex-row flex-wrap items-center gap-2.5 border-line-subtle bg-surface p-3 lg:flex-col lg:flex-nowrap lg:border-r">
-      <Button
-        variant="neutral"
-        size="icon"
-        aria-label="Open sidebar"
-        className={SQUARE_BUTTON}
-        onClick={() => setSidebarOpen(true)}
-      >
-        <PanelLeftOpen />
-      </Button>
-      {shownEntries.map((entry) => (
-        <button
-          key={entry.day}
-          type="button"
-          aria-label={`Day ${entry.day}: ${dayName(entry)}`}
-          aria-current={entry.day === current.day ? 'true' : undefined}
-          onClick={() => openDay(entry.day)}
-          className={cn(
-            'flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full border-2 text-[13px] font-semibold',
-            entry.day === current.day
-              ? 'border-action bg-action text-action-ink'
-              : 'border-action bg-surface text-[#333]',
-          )}
-        >
-          {entry.day}
-        </button>
-      ))}
-    </aside>
-  );
-
-  const actions = (
-    <aside className="flex min-w-0 flex-col gap-3 border-line-subtle bg-surface px-5 py-4 lg:col-start-2 xl:col-start-3 xl:border-l">
-      <div>
-        <h2 className="font-fraunces text-[19px] leading-[1.3] text-ink">
-          Day {current.day} actions
-        </h2>
-        <p className="text-caption text-ink-muted">
-          Change this day without leaving the editor.
-        </p>
-      </div>
-
-      {adding === 'note' ? (
-        <NoteForm
-          key={removeKey}
-          initial={note ?? ''}
-          onSubmit={submitNote}
-          onCancel={() => setAdding(null)}
+      }
+      days={
+        <DayList
+          spans={shownSpans}
+          entries={detailed}
+          selectedDay={current.day}
+          warnedIds={warnedIds}
+          onSelect={openDay}
         />
-      ) : (
-        <div className="flex flex-wrap gap-2.5">
-          {canRecord && (
-            <Button
-              variant="neutral"
-              size="md"
-              className={OUTLINE_BUTTON}
-              disabled={!canAddDayActivity(segment, offset)}
-              onClick={() => setAdding('activity')}
-            >
-              <Plus /> Add activity
-            </Button>
-          )}
+      }
+      canAddDay={canAddDay(doc)}
+      onAddDay={() => {
+        setAddingDay(true);
+        showOnNarrow(addDayRef);
+      }}
+    >
+      {addingDay && canAddDay(doc) && (
+        <div ref={addDayRef} className="scroll-mt-[70px]">
+          <AddDayPanel
+            restAfter={addAfter}
+            freeAfter={span.lastDay}
+            onAdd={addDay}
+            onCancel={() => setAddingDay(false)}
+          />
+        </div>
+      )}
+      {!canAddDay(doc) && (
+        <p className="text-caption text-ink-muted">
+          A trip can have up to {MAX_TOTAL_DAYS} days. Remove a day to add
+          another.
+        </p>
+      )}
+      {over && keptDays !== doc.totalDays && (
+        <div className="flex flex-col gap-2">
+          <p
+            role="status"
+            className="rounded-control border border-warn-line bg-warn-surface px-3 py-2.5 text-caption text-ink"
+          >
+            {dayCount(doc.totalDays)} planned. You have {asked}.
+          </p>
           <Button
             variant="neutral"
             size="md"
             className={OUTLINE_BUTTON}
-            onClick={() => setAdding('note')}
+            onClick={() => setKeptDays(doc.totalDays)}
           >
-            <StickyNote /> {note ? 'Edit note' : 'Add note'}
+            Keep {dayCount(doc.totalDays)}
           </Button>
-          <Button
-            variant="neutral"
-            size="md"
-            className={OUTLINE_BUTTON}
-            disabled={!canAddDay(doc)}
-            onClick={() => setAddingDay(true)}
-          >
-            <CalendarPlus /> Add a day
-          </Button>
-          {removable && !(confirmRemove === removeKey && hasContent) && (
+          {extraDay && (
             <Button
               variant="neutral"
               size="md"
               className={OUTLINE_BUTTON}
-              onClick={() =>
-                hasContent ? setConfirmRemove(removeKey) : removeDay()
-              }
+              onClick={() => removeExtraDay(extraDay)}
             >
-              <Trash2 />{' '}
-              {isRest
-                ? 'Remove rest day'
-                : segment.days > 1
-                  ? `Remove these ${segment.days} days`
-                  : 'Remove day'}
+              {extraDay.label}
             </Button>
           )}
         </div>
       )}
+      <div className="mt-auto flex flex-wrap justify-between gap-2 pt-2">
+        <Button
+          variant="quiet"
+          size="md"
+          className="px-0"
+          aria-pressed={view === 'packing'}
+          onClick={() => changeView('packing')}
+        >
+          Packing and safety
+        </Button>
+        <Button variant="quiet" size="md" className="px-0" onClick={resetPlan}>
+          Start again
+        </Button>
+      </div>
+    </TripSidebar>
+  );
 
+  // The day's other controls, inside "Plan for the day".
+  const planActions = (
+    <>
+      {removable && !(confirmRemove === removeKey && hasContent) && (
+        <Button
+          variant="neutral"
+          size="md"
+          className={cn(OUTLINE_BUTTON, 'self-start')}
+          onClick={() =>
+            hasContent ? setConfirmRemove(removeKey) : removeDay()
+          }
+        >
+          <Trash2 />{' '}
+          {isRest
+            ? 'Remove rest day'
+            : segment.days > 1
+              ? `Remove these ${segment.days} days`
+              : 'Remove day'}
+        </Button>
+      )}
       {removable && confirmRemove === removeKey && hasContent && (
         <div
           role="alert"
@@ -791,21 +592,31 @@ export function ItineraryEditor({
           </div>
         </div>
       )}
-
-      {addingDay && canAddDay(doc) && (
-        <div ref={addDayRef} className="scroll-mt-[70px]">
-          <AddDayPanel
-            restAfter={addAfter}
-            freeAfter={span.lastDay}
-            onAdd={addDay}
-            onCancel={() => setAddingDay(false)}
-          />
-        </div>
-      )}
-      {!canAddDay(doc) && (
+      {!isTrip &&
+        (canMove(doc, segment.id, -1) || canMove(doc, segment.id, 1)) && (
+          <div className="flex flex-wrap gap-2">
+            {(
+              [
+                [-1, 'Move earlier', ArrowUp],
+                [1, 'Move later', ArrowDown],
+              ] as const
+            ).map(([direction, label, Icon]) => (
+              <Button
+                key={direction}
+                variant="neutral"
+                size="md"
+                className={OUTLINE_BUTTON}
+                disabled={!canMove(doc, segment.id, direction)}
+                onClick={() => handleMove(segment.id, direction)}
+              >
+                <Icon aria-hidden /> {label}
+              </Button>
+            ))}
+          </div>
+        )}
+      {movesWithTrip(doc, segment.id) && (
         <p className="text-caption text-ink-muted">
-          A trip can have up to {MAX_TOTAL_DAYS} days. Remove a day to add
-          another.
+          This rest day moves with its trip.
         </p>
       )}
       {isTrip && !canRecord && (
@@ -817,152 +628,81 @@ export function ItineraryEditor({
           Remove one to add another.
         </p>
       )}
-
-      {several && isTrip && canRemove(segment) && (
-        <Button
-          variant="neutral"
-          size="md"
-          className={cn(OUTLINE_BUTTON, 'self-start text-red-700')}
-          onClick={() => {
-            removeTrip(segment.id);
-            setOpenTripId(null);
-          }}
-        >
-          <Trash2 /> Remove trip
-        </Button>
-      )}
-      {movesWithTrip(doc, segment.id) && (
-        <p className="text-caption text-ink-muted">
-          This rest day moves with its trip.
-        </p>
-      )}
-      {!isTrip &&
-      (canMove(doc, segment.id, -1) || canMove(doc, segment.id, 1)) ? (
-        <div className="flex flex-wrap gap-2">
-          {(
-            [
-              [-1, 'Move earlier', ArrowUp],
-              [1, 'Move later', ArrowDown],
-            ] as const
-          ).map(([direction, label, Icon]) => (
-            <Button
-              key={direction}
-              variant="neutral"
-              size="md"
-              className={OUTLINE_BUTTON}
-              disabled={!canMove(doc, segment.id, direction)}
-              onClick={() => handleMove(segment.id, direction)}
-            >
-              <Icon aria-hidden /> {label}
-            </Button>
-          ))}
-        </div>
-      ) : null}
-
-      <label className="block text-caption text-ink-muted">
-        Trip name
-        <Input
-          value={plan.title}
-          maxLength={MAX_TRIP_NAME_LENGTH}
-          onChange={(event) => {
-            dropUndo();
-            plan.setTitle(event.target.value);
-          }}
-          onBlur={plan.settleTitle}
-          className="mt-1"
-        />
-      </label>
-      <label className="block text-caption text-ink-muted">
-        Note for this trip
-        <Textarea
-          value={plan.note}
-          maxLength={MAX_PLAN_NOTE_LENGTH}
-          rows={2}
-          onChange={(event) => {
-            dropUndo();
-            plan.setNote(event.target.value);
-          }}
-          className="mt-1"
-        />
-        <span className="mt-1 block">
-          {plan.note.length} of {MAX_PLAN_NOTE_LENGTH} characters
-        </span>
-      </label>
-      <Button variant="quiet" size="md" className="self-start" onClick={reset}>
-        Start again
-      </Button>
-    </aside>
+    </>
   );
 
-  const problemBanner = (placing: string) =>
-    plan.problem && (
-      <div
-        role="alert"
-        className={cn(
-          placing,
-          'flex flex-wrap items-center gap-3 rounded-control border px-4 py-3',
-          plan.problem.kind === 'conflict' ||
-            plan.problem.kind === 'diverged' ||
-            plan.problem.kind === 'limit' ||
-            plan.problem.kind === 'missing'
-            ? 'border-warn-line bg-warn-surface'
-            : 'border-error-line bg-error-surface',
-        )}
-      >
-        <TriangleAlert aria-hidden className="size-5 shrink-0 text-ink" />
-        <p className="min-w-0 flex-1 text-body text-ink">
-          {plan.problem.message}
-        </p>
-        {(plan.problem.kind === 'conflict' ||
-          plan.problem.kind === 'diverged') && (
-          <div className="flex flex-wrap gap-2">
-            <Button
-              variant="neutral"
-              size="md"
-              className={OUTLINE_BUTTON}
-              disabled={plan.saving}
-              onClick={() => void recover(plan.keepMine)}
-            >
-              Keep my edits
-            </Button>
-            <Button
-              variant="neutral"
-              size="md"
-              className={OUTLINE_BUTTON}
-              disabled={plan.saving}
-              onClick={() => {
-                dropUndo();
-                void recover(plan.reload);
-              }}
-            >
-              Use the saved version
-            </Button>
-          </div>
-        )}
-      </div>
-    );
-
-  // The "Undo" notice and the windows, on either screen.
-  const overlays = (
-    <>
-      {undoOffered && (
-        <div
-          role="status"
-          className="fixed bottom-4 left-1/2 z-50 flex -translate-x-1/2 items-center gap-3 rounded-control border border-line bg-surface py-2 pr-2 pl-4 whitespace-nowrap shadow-soft print:hidden"
-        >
-          <span className="text-body text-ink">
-            {undoAdded ? 'Trip added.' : 'Trip removed.'}
-          </span>
+  const problemBanner = plan.problem && (
+    <div
+      role="alert"
+      className={cn(
+        'flex flex-wrap items-center gap-3 rounded-control border px-4 py-3',
+        plan.problem.kind === 'conflict' ||
+          plan.problem.kind === 'diverged' ||
+          plan.problem.kind === 'limit' ||
+          plan.problem.kind === 'missing'
+          ? 'border-warn-line bg-warn-surface'
+          : 'border-error-line bg-error-surface',
+      )}
+    >
+      <TriangleAlert aria-hidden className="size-5 shrink-0 text-ink" />
+      <p className="min-w-0 flex-1 text-body text-ink">
+        {plan.problem.message}
+      </p>
+      {(plan.problem.kind === 'conflict' ||
+        plan.problem.kind === 'diverged') && (
+        <div className="flex flex-wrap gap-2">
           <Button
             variant="neutral"
             size="md"
             className={OUTLINE_BUTTON}
-            onClick={undoRemoveTrip}
+            disabled={plan.saving}
+            onClick={() => void recover(plan.keepMine)}
           >
-            Undo
+            Keep my edits
+          </Button>
+          <Button
+            variant="neutral"
+            size="md"
+            className={OUTLINE_BUTTON}
+            disabled={plan.saving}
+            onClick={() => {
+              dropUndo();
+              void recover(plan.reload);
+            }}
+          >
+            Use the saved version
           </Button>
         </div>
       )}
+    </div>
+  );
+
+  const shareButton = (
+    <Button
+      variant="neutral"
+      size="md"
+      className={cn(OUTLINE_BUTTON, 'w-full')}
+      disabled={shareDisabled}
+      onClick={handleShare}
+    >
+      <Link2 /> Share link
+    </Button>
+  );
+  const saveActions = (
+    <>
+      {saveButton}
+      {shareButton}
+      <p id="plan-save-status" className="text-caption text-ink-muted">
+        {status}
+        {!persisted && ' · Draft not kept on this browser'}
+      </p>
+    </>
+  );
+
+  // The "Undo" notice and the windows, on either screen.
+  const overlays = (
+    <>
+      {undoNotice}
       {tripList && (
         <AddTripWindow
           doc={doc}
@@ -976,7 +716,7 @@ export function ItineraryEditor({
     </>
   );
 
-  if (several && openTripId === null) {
+  if (openTripId === null && (several || showAll)) {
     return (
       <section className="flex min-w-0 animate-rise flex-col motion-reduce:animate-fade">
         <TripOverview
@@ -1003,7 +743,7 @@ export function ItineraryEditor({
           }
           notices={
             <>
-              {problemBanner('')}
+              {problemBanner}
               {planGuidance(doc).highTrips.length > 0 && (
                 <AltitudeAdvice text={EDITOR_ALTITUDE_LINE} />
               )}
@@ -1014,24 +754,7 @@ export function ItineraryEditor({
               />
             </>
           }
-          saveActions={
-            <>
-              {saveButton}
-              <Button
-                variant="neutral"
-                size="md"
-                className={OUTLINE_BUTTON}
-                disabled={shareDisabled}
-                onClick={handleShare}
-              >
-                <Link2 /> Share link
-              </Button>
-              <p id="plan-save-status" className="text-caption text-ink-muted">
-                {status}
-                {!persisted && ' · Draft not kept on this browser'}
-              </p>
-            </>
-          }
+          saveActions={saveActions}
           highlightId={lastAdded}
           adding={addingTrip}
           packed={beforeYouGo}
@@ -1039,8 +762,8 @@ export function ItineraryEditor({
           onBack={onBack}
           onOpen={(firstDay) => {
             selectDay(firstDay);
-            setShowPacking(false);
-            setShowMap(false);
+            setViewTab('overview');
+            setShowAll(false);
             setOpenTripId(
               groups.find((item) =>
                 item.spans.some(
@@ -1062,89 +785,163 @@ export function ItineraryEditor({
 
   return (
     <section className="flex min-w-0 animate-rise flex-col motion-reduce:animate-fade">
-      {header}
-
-      {problemBanner('mx-4 mt-3')}
-
       <div
         className={cn(
-          'grid grid-cols-1 items-stretch lg:min-h-[calc(100vh-160px)]',
-          sidebarOpen
-            ? 'lg:grid-cols-[340px_minmax(0,1fr)] xl:grid-cols-[400px_minmax(0,1fr)_340px]'
-            : 'lg:grid-cols-[64px_minmax(0,1fr)] xl:grid-cols-[64px_minmax(0,1fr)_340px]',
+          'grid grid-cols-1 items-stretch lg:min-h-[calc(100vh-70px)] lg:grid-cols-[300px_minmax(0,1fr)]',
+          panelOpen
+            ? 'xl:grid-cols-[400px_minmax(0,1fr)_300px]'
+            : 'xl:grid-cols-[400px_minmax(0,1fr)_64px]',
         )}
       >
-        {/* Stays on screen beside a long day, so Peaku's replies are in view. */}
-        <div className="plan-scrollbar flex flex-col bg-surface lg:sticky lg:top-[70px] lg:row-span-2 lg:h-[calc(100vh-70px)] lg:self-start lg:overflow-y-auto xl:row-span-1 [&>aside]:flex-1">
-          {sidebar}
-        </div>
+        {sidebar}
 
         <div
           ref={mainRef}
-          className={cn(
-            'flex min-w-0 scroll-mt-[70px] flex-col gap-3.5 bg-page px-4 py-5 lg:px-7',
-            view !== 'day' && 'xl:col-span-2',
-          )}
+          className="flex min-w-0 scroll-mt-[70px] flex-col gap-3 bg-page px-4 py-[18px] lg:col-start-2 lg:px-5"
         >
-          {planGuidance(shownDoc).highTrips.length > 0 && (
+          <Tabs
+            value={view}
+            onValueChange={(value) => changeView(value as View)}
+          >
+            <TabsList
+              aria-label="Plan view"
+              className="w-full gap-1 rounded-[18px] border border-line-subtle bg-surface p-1.5 shadow-soft"
+            >
+              <TabsTrigger value="overview" className={VIEW_TAB}>
+                <Info aria-hidden className={TAB_ICON} />
+                Overview
+              </TabsTrigger>
+              <TabsTrigger value="day" className={VIEW_TAB}>
+                <CalendarDays aria-hidden className={TAB_ICON} />
+                Day by day
+              </TabsTrigger>
+              {hasMap && (
+                <TabsTrigger value="map" className={VIEW_TAB}>
+                  <MapIcon aria-hidden className={TAB_ICON} />
+                  Map
+                </TabsTrigger>
+              )}
+            </TabsList>
+          </Tabs>
+
+          {problemBanner}
+          {view !== 'packing' && (
+            <WarningBanners
+              warnings={warnings.filter((w) => shownIds.has(w.segmentId))}
+              canAdd={canAddDay(doc)}
+              onAdd={addWarningDay}
+            />
+          )}
+          {/* Overview and Day by day show the line inside their own cards. */}
+          {highAltitude && (view === 'map' || view === 'packing') && (
             <AltitudeAdvice text={EDITOR_ALTITUDE_LINE} />
           )}
+
           {view === 'packing' ? (
             <GuidancePanel doc={shownDoc} />
-          ) : (
+          ) : view === 'overview' ? (
             <>
-              <WarningBanners
-                warnings={warnings.filter((w) => shownIds.has(w.segmentId))}
-                canAdd={canAddDay(doc)}
-                onAdd={addWarningDay}
+              <TripAbout
+                name={name}
+                trail={trail}
+                details={details}
+                month={choices.month}
+                highAltitude={highAltitude}
               />
-              {view === 'map' && !mapTrip ? (
-                <p className="rounded-panel border border-line-subtle bg-surface p-5 text-body text-ink-muted">
-                  There is no map for this trip. Pick a trek or hike day to see
-                  its map.
-                </p>
-              ) : view === 'map' && mapTrip ? (
-                <div>
-                  <RouteMap
-                    key={mapTrip.segment.slug}
-                    slug={mapTrip.segment.slug!}
-                    entries={detailed.slice(
-                      mapTrip.firstDay - 1,
-                      mapTrip.lastDay,
-                    )}
-                    selectedDay={selectedDay}
-                    onSelectDay={selectDay}
-                  />
-                </div>
-              ) : (
-                <DayView
-                  entry={detail}
-                  entries={detailed}
-                  totalDays={doc.totalDays}
-                  tripHeader={tripHeader}
-                  onRemoveActivity={removeActivityAt}
-                  onRemoveDayActivity={removeDayActivityAt}
-                  onRemoveNote={clearNote}
-                  onEditActivity={editActivityAt}
-                  onEditNote={submitNote}
-                />
-              )}
+              <NoteBar
+                key="plan"
+                label={
+                  several
+                    ? 'Write a note about your whole plan'
+                    : 'Write a note about this trip'
+                }
+                saved={plan.note}
+                flushRef={flushNote}
+                onPendingChange={setNotePending}
+                maxLength={MAX_PLAN_NOTE_LENGTH}
+                onSubmit={(text) => {
+                  dropUndo();
+                  plan.setNote(text);
+                }}
+              />
             </>
+          ) : view === 'day' ? (
+            <>
+              <DayView
+                entry={detail}
+                totalDays={doc.totalDays}
+                highAltitude={highAltitude}
+                onAddActivity={
+                  canRecord && canAddDayActivity(segment, offset)
+                    ? () => setAdding('activity')
+                    : undefined
+                }
+                planActions={planActions}
+                onRemoveActivity={removeActivityAt}
+                onRemoveDayActivity={removeDayActivityAt}
+                onRemoveNote={clearNote}
+                onEditActivity={editActivityAt}
+                onEditNote={submitNote}
+              />
+              <NoteBar
+                key={removeKey}
+                label={`Write a note for Day ${current.day}`}
+                saved={note ?? ''}
+                flushRef={flushNote}
+                onPendingChange={setNotePending}
+                maxLength={MAX_DAY_NOTE_LENGTH}
+                onSubmit={submitNote}
+              />
+            </>
+          ) : mapTrip ? (
+            <div>
+              <RouteMap
+                key={mapTrip.segment.slug}
+                slug={mapTrip.segment.slug!}
+                entries={detailed.slice(mapTrip.firstDay - 1, mapTrip.lastDay)}
+                selectedDay={selectedDay}
+                onSelectDay={selectDay}
+              />
+            </div>
+          ) : (
+            <p className="rounded-panel border border-line-subtle bg-surface p-5 text-body text-ink-muted">
+              There is no map for this trip. Pick a trek or hike day to see its
+              map.
+            </p>
           )}
         </div>
 
-        {view === 'day' && actions}
+        <ThisTripPanel
+          open={panelOpen}
+          onToggle={() => setPanelOpen((value) => !value)}
+          name={name}
+          details={details}
+          points={elevationByDay(shownEntries)}
+          actions={saveActions}
+        />
       </div>
-
-      <p className="border-t border-line-subtle bg-surface px-4 py-3 text-center text-caption text-ink-muted">
-        {EDITOR_TRAVEL_LINE}
-      </p>
 
       {adding === 'activity' && canRecord && (
         <AddActivityDialog
           title={`Add to day ${current.day}`}
           onSubmit={submitActivity}
           onClose={() => setAdding(null)}
+        />
+      )}
+      {renaming && (
+        <AddActivityDialog
+          title="Rename your plan"
+          label="Trip name"
+          submitLabel="Save name"
+          initial={plan.title.trim() || heading}
+          maxLength={MAX_TRIP_NAME_LENGTH}
+          description="This is the name your plan is saved under."
+          onSubmit={(text) => {
+            dropUndo();
+            plan.nameTrip(text);
+            setRenaming(false);
+          }}
+          onClose={() => setRenaming(false)}
         />
       )}
       {overlays}

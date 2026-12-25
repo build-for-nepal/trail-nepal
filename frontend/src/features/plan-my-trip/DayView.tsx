@@ -1,24 +1,26 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import Image from 'next/image';
-import { Clock, MapPin, Mountain, StickyNote, X } from 'lucide-react';
+import { Clock, MapPin, Mountain, Plus, StickyNote, X } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { TRAILS } from '@/static/trek';
 import { AddActivityDialog } from './AddActivityDialog';
+import { AltitudeAdvice, EDITOR_ALTITUDE_LINE } from './AltitudeAdvice';
+import { OUTLINE_BUTTON } from './buttonStyles';
 import { MAX_DAY_NOTE_LENGTH } from './constants';
 import { dayName } from './DayList';
 import { DayRow } from './DayRow';
-import { ElevationChart } from './ElevationChart';
-import { chartPoints } from './editorModel';
+import { FactTiles } from './FactTiles';
 import { entryActivities, type DetailedDayEntry } from './itinerary';
 import { segmentTitle } from './segmentLabels';
 import { catalogTrip } from './tripAdd';
 
 const TRAILS_BY_ID = new Map(TRAILS.map((trail) => [trail.id, trail]));
 
-const CARD = 'rounded-panel border border-line-subtle bg-surface p-5';
+const CARD = 'rounded-[12px] border border-line-subtle bg-surface px-5 py-4';
+const HEADING = 'font-fraunces text-base font-semibold text-ink';
 
 /** Where a trip day's text comes from, by the trip's type. */
 const SOURCES = {
@@ -30,7 +32,12 @@ const SOURCES = {
 /** A line or note being edited. */
 type Editing =
   | { type: 'note'; text: string }
-  | { type: 'activity'; where: 'segment' | 'entry'; index: number; text: string };
+  | {
+      type: 'activity';
+      where: 'segment' | 'entry';
+      index: number;
+      text: string;
+    };
 
 /** Who added a day that is not part of a trip. */
 function addedBy(entry: DetailedDayEntry): string | null {
@@ -42,12 +49,13 @@ function addedBy(entry: DetailedDayEntry): string | null {
   return 'Added by the planner';
 }
 
-/** The selected day (boards P09 and P12): only what the plan and data hold. */
+/** The selected day: only what the plan and data hold. */
 export function DayView({
   entry,
-  entries,
   totalDays,
-  tripHeader,
+  highAltitude,
+  onAddActivity,
+  planActions,
   onRemoveActivity,
   onRemoveDayActivity,
   onRemoveNote,
@@ -55,10 +63,13 @@ export function DayView({
   onEditNote,
 }: {
   entry: DetailedDayEntry;
-  entries: DetailedDayEntry[];
   totalDays: number;
-  /** In a plan with several trips: the trip this day belongs to. */
-  tripHeader?: { days: string; name: string };
+  /** A trip on screen goes high enough for our altitude advice. */
+  highAltitude: boolean;
+  /** Absent when this day cannot take another line. */
+  onAddActivity?: () => void;
+  /** The day's other controls, under its plan. */
+  planActions?: ReactNode;
   /** A line saved on the segment. */
   onRemoveActivity: (index: number) => void;
   /** A line saved on this one day. */
@@ -79,17 +90,11 @@ export function DayView({
       : undefined;
   const hasData = entry.catalogDayNumber !== null;
   const note = segment.notes?.[offset];
-  const facts = [
-    ['Time', entry.durationText],
-    ['Distance', entry.distanceText],
-    [
-      'Altitude listed',
-      entry.listedAltitudeMeters === null
-        ? null
-        : `${entry.listedAltitudeMeters.toLocaleString('en-US')} m`,
-    ],
-  ].filter((fact): fact is [string, string] => !!fact[1]);
-  const points = chartPoints(entries, segment.id);
+  const altitude =
+    entry.listedAltitudeMeters === null
+      ? null
+      : `${entry.listedAltitudeMeters.toLocaleString('en-US')} m`;
+  const hasFacts = !!(entry.durationText || entry.distanceText || altitude);
   const type =
     segment.kind === 'block' && !entry.addedRest
       ? catalogTrip(segment.slug)?.type
@@ -126,17 +131,15 @@ export function DayView({
           : 'Activity'
       }
       label="Added by you"
-      onEdit={() =>
-        setEditing({ type: 'activity', where, index, text: line })
-      }
+      onEdit={() => setEditing({ type: 'activity', where, index, text: line })}
     >
       {remove(`Remove ${line}`, onRemove)}
     </DayRow>
   );
 
   return (
-    <div className="flex min-w-0 flex-col gap-3.5">
-      <div className="relative flex min-h-[200px] flex-col justify-end overflow-hidden rounded-[22px] bg-gradient-to-tr from-[#1f3a63] to-[#376bb6] p-6 text-white">
+    <div className="flex min-w-0 flex-col gap-3">
+      <div className="relative flex min-h-[180px] flex-col justify-end overflow-hidden rounded-[12px] bg-gradient-to-tr from-[#1f3a63] to-[#376bb6] px-[18px] py-3.5 text-white">
         {trail && (
           <>
             <Image
@@ -146,33 +149,20 @@ export function DayView({
               sizes="(min-width: 1280px) 700px, 100vw"
               className="object-cover"
             />
-            <div className="absolute inset-0 bg-gradient-to-b from-transparent from-25% to-[rgba(10,20,40,0.78)]" />
+            <div className="absolute inset-0 bg-gradient-to-b from-transparent from-30% to-[rgba(15,23,42,0.75)]" />
           </>
         )}
-        <p className="relative text-caption font-semibold uppercase">
-          {tripHeader?.days ?? `Day ${entry.day} of ${totalDays}`}
+        <p className="relative text-xs font-semibold">
+          Day {entry.day} of {totalDays}
         </p>
-        <h2 className="relative font-fraunces text-[30px] leading-[1.125] font-semibold">
-          {tripHeader?.name ?? dayName(entry)}
+        <h2 className="relative font-fraunces text-[26px] leading-[34px] font-semibold break-words">
+          {dayName(entry)}
         </h2>
       </div>
 
-      {facts.length > 0 && (
-        <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          {facts.map(([label, value]) => (
-            <div key={label} className="rounded-2xl bg-surface px-4 py-3">
-              <dt className="text-caption text-ink-muted">{label}</dt>
-              <dd className="text-base font-semibold text-ink">{value}</dd>
-            </div>
-          ))}
-        </dl>
-      )}
-
       <article className={CARD}>
-        <h3 className="font-fraunces text-[19px] leading-[1.3] text-ink">
-          {tripHeader ? `Plan for day ${entry.day}` : 'Plan for the day'}
-        </h3>
-        <ul className="mt-3 flex flex-col gap-2">
+        <h3 className={HEADING}>Plan for the day</h3>
+        <ul className="mt-2.5 flex flex-col gap-2">
           <DayRow
             icon={routeDay ? Mountain : MapPin}
             title={dayName(entry)}
@@ -199,17 +189,43 @@ export function DayView({
             </DayRow>
           )}
         </ul>
-        {entry.description && (
-          <div className="mt-4">
-            <h4 className="text-[14px] font-semibold text-ink">
-              About this day
-            </h4>
-            <p className="mt-1 text-[13px] whitespace-pre-line text-ink-muted">
+        <div className="mt-3 flex flex-col gap-2.5">
+          {onAddActivity && (
+            <Button
+              variant="neutral"
+              size="md"
+              className={`${OUTLINE_BUTTON} self-start`}
+              onClick={onAddActivity}
+            >
+              <Plus /> Add activity
+            </Button>
+          )}
+          {planActions}
+        </div>
+      </article>
+
+      {(hasFacts || entry.description || highAltitude) && (
+        <article className={CARD}>
+          <h3 className={HEADING}>About this day</h3>
+          <FactTiles
+            className="mt-2.5 sm:grid-cols-3"
+            facts={[
+              ['Time', entry.durationText],
+              ['Distance', entry.distanceText],
+              // The one figure the catalogue lists for the day.
+              ['Altitude', altitude],
+            ]}
+          />
+          {entry.description && (
+            <p className="mt-2.5 text-[13px] whitespace-pre-line text-ink-muted">
               {entry.description}
             </p>
-          </div>
-        )}
-      </article>
+          )}
+          {highAltitude && (
+            <AltitudeAdvice text={EDITOR_ALTITUDE_LINE} className="mt-2.5" />
+          )}
+        </article>
+      )}
 
       {editing && (
         <AddActivityDialog
@@ -223,9 +239,7 @@ export function DayView({
               : undefined
           }
           label={editing.type === 'note' ? 'Note' : 'What will you do?'}
-          maxLength={
-            editing.type === 'note' ? MAX_DAY_NOTE_LENGTH : undefined
-          }
+          maxLength={editing.type === 'note' ? MAX_DAY_NOTE_LENGTH : undefined}
           onClose={() => setEditing(null)}
           onSubmit={(text) => {
             if (editing.type === 'note') onEditNote(text);
@@ -234,8 +248,6 @@ export function DayView({
           }}
         />
       )}
-
-      {points && <ElevationChart points={points} selectedDay={entry.day} />}
     </div>
   );
 }

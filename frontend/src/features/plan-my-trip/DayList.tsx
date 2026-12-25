@@ -15,17 +15,17 @@ export function dayName(entry: DetailedDayEntry): string {
   return `${segmentTitle(segment)}, Day ${offset + 1} of ${segment.days}`;
 }
 
-/** The line behind the circles: 15px in from a circle's left edge. */
-const LINE = 'pointer-events-none absolute left-[26px] z-[1] w-0.5 bg-action';
+/** The line behind the circles: 17px in from a circle's left edge. */
+const LINE = 'pointer-events-none absolute left-[28px] z-[1] w-0.5 bg-action';
 
-/** Only what the data holds: who added the day, time, altitude listed. */
+/** Only what the data holds: who added the day, time, altitude. */
 function subLine(entry: DetailedDayEntry): string {
   if (entry.addedRest) return 'Added by you';
   if (entry.segment.kind === 'arrival') return 'Locked';
   return [
     entry.durationText,
     entry.listedAltitudeMeters !== null &&
-      `altitude listed ${entry.listedAltitudeMeters.toLocaleString('en-US')} m`,
+      `Altitude ${entry.listedAltitudeMeters.toLocaleString('en-US')} m`,
   ]
     .filter(Boolean)
     .join(' · ');
@@ -68,7 +68,7 @@ function DayRow({
         <span
           className={cn(
             // Above the line, which is above the row's background.
-            'relative z-[2] flex size-8 shrink-0 items-center justify-center rounded-full border-2 text-[13px] font-semibold',
+            'relative z-[2] flex size-9 shrink-0 items-center justify-center rounded-full border-2 text-[13px] font-semibold',
             selected
               ? 'border-action bg-action text-action-ink'
               : 'border-action bg-surface text-[#333]',

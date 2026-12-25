@@ -313,11 +313,11 @@ export function stripParts(
   return parts;
 }
 
-/** "12 days · altitude listed 5,545 m". The altitude is shown for treks only. */
+/** "12 days · Max altitude 5,545 m". The altitude is shown for treks only. */
 export function tripFacts(trip: CatalogTrip): string {
   const days = `${trip.days} ${trip.days === 1 ? 'day' : 'days'}`;
   return trip.type === 'trek'
-    ? `${days} · altitude listed ${trip.altitudeMeters.toLocaleString('en-US')} m`
+    ? `${days} · Max altitude ${trip.altitudeMeters.toLocaleString('en-US')} m`
     : days;
 }
 

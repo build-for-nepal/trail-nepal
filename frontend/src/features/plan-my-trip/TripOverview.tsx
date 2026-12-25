@@ -138,7 +138,7 @@ export function TripOverview({
               {title}
             </h1>
             <p className="text-xs text-ink-muted">
-              {`${trips.length} trips · ${total} · Travel between trips isn't counted.`}
+              {`${trips.length} ${trips.length === 1 ? 'trip' : 'trips'} · ${total} · Travel between trips isn't counted.`}
             </p>
             {extras && (
               <p className="text-xs text-ink-muted">Includes {extras}.</p>
@@ -155,10 +155,12 @@ export function TripOverview({
             />
           ))}
         </ul>
-        <p className="text-xs text-ink-muted">
-          Check how you&apos;ll get from one trip to the next, and leave time
-          for it.
-        </p>
+        {trips.length > 1 && (
+          <p className="text-xs text-ink-muted">
+            Check how you&apos;ll get from one trip to the next, and leave time
+            for it.
+          </p>
+        )}
       </div>
 
       <TripSummaryPanel

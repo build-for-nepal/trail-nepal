@@ -27,6 +27,7 @@ import {
   editActivity,
 } from './itinerary';
 import { removeTripAndRest, type RemovableDay } from './editorModel';
+import { addedDay } from './singleTrip';
 import { canUndo, startUndoTimer, type TripRemoval } from './tripUndo';
 import { dayAfterChange, moveTripTo } from './tripCards';
 import { addRestDay, removeAddedRestDay } from './restDays';
@@ -108,7 +109,6 @@ export function usePlanEditor({
   const [adding, setAdding] = useState<'activity' | 'note' | null>(null);
   // The added rest day the traveller is being asked to confirm removing.
   const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
-  const [showPacking, setShowPacking] = useState(false);
   // The last trip removal, while "Undo" is on offer.
   const [removal, setRemoval] = useState<TripRemoval | null>(null);
   useEffect(() => {
@@ -241,6 +241,11 @@ export function usePlanEditor({
     return () => clearTimeout(timer);
   }, [resumeSave, user]);
 
+  /** Save after a change made in the same press has been taken in. */
+  const saveSoon = () => {
+    setTimeout(() => void saveRef.current(), 0);
+  };
+
   // Share: a 401 reopens sign-in (the draft is kept); a 404 is the same
   // "no longer in your account" handling a save uses.
   const handleShareFailure = (error: ApiError) => {
@@ -259,14 +264,16 @@ export function usePlanEditor({
       : plan.dirty
         ? 'Save changes'
         : 'Saved';
-  const saveDisabled =
+  // Whether Save could run at all, and whether there is nothing new to save.
+  const saveBlocked =
     !available ||
     !!blocked ||
     plan.saving ||
     authStatus === 'loading' ||
     plan.problem?.kind === 'conflict' ||
-    plan.problem?.kind === 'diverged' ||
-    (!!plan.link && !plan.dirty);
+    plan.problem?.kind === 'diverged';
+  const upToDate = !!plan.link && !plan.dirty;
+  const saveDisabled = saveBlocked || upToDate;
   const saveStatus = !available
     ? SAVE_UNAVAILABLE_LINE
     : blocked
@@ -425,9 +432,12 @@ export function usePlanEditor({
 
   /** "Add free day after day n". */
   const addFreeAfterSegment = () => {
-    if (!current || !span) return;
-    change((value) => addExtraDay(value, current.segment.id, 'free'));
-    setSelectedDay(span.lastDay + 1);
+    if (!current) return;
+    const after = addExtraDay(doc, current.segment.id, 'free');
+    change(() => after);
+    // It lands past any rest day of the trip, so it is looked up.
+    const day = addedDay(doc, after);
+    if (day !== null) setSelectedDay(day);
   };
 
   const submitActivity = (text: string) => {
@@ -547,15 +557,17 @@ export function usePlanEditor({
     setAdding,
     confirmRemove,
     setConfirmRemove,
-    showPacking,
-    setShowPacking,
+    // The catalogue's days of the trips in the plan.
+    trekDays,
     // Save and share.
     plan,
     recover,
     saveLabel,
     saveDisabled,
+    saveBlocked,
     saveStatus,
     handleSave,
+    saveSoon,
     handleShareFailure,
     shareDisabled,
     handleShare,

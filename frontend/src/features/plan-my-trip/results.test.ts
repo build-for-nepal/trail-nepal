@@ -66,7 +66,7 @@ describe('plannedTrips', () => {
 describe('altitudeText', () => {
   it('is shown for treks only', () => {
     expect(altitudeText(plannedTrips(trek)[0]!.trail)).toBe(
-      'altitude listed 4,130 m',
+      'Max altitude 4,130 m',
     );
     expect(altitudeText(plannedTrips(culture)[0]!.trail)).toBeUndefined();
   });

@@ -121,7 +121,7 @@ function PlanBody({ doc }: { doc: ItineraryDoc }) {
         </h2>
         {points && (
           <p className="text-[13px] text-ink-muted">
-            altitude listed{' '}
+            Max altitude{' '}
             {metres(Math.max(...points.map((point) => point.meters)))}
           </p>
         )}
@@ -182,7 +182,7 @@ function PlanBody({ doc }: { doc: ItineraryDoc }) {
                 </div>
                 {entry.listedAltitudeMeters !== null && (
                   <span className="flex-none text-[13px] font-semibold text-ink">
-                    <span className="sr-only">altitude listed </span>
+                    <span className="sr-only">Altitude </span>
                     {metres(entry.listedAltitudeMeters)}
                   </span>
                 )}

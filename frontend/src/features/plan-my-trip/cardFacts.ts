@@ -153,7 +153,7 @@ export function cardDays(
             detail: [
               entry.durationText,
               altitude !== null &&
-                `altitude listed ${altitude.toLocaleString('en-US')} m`,
+                `Altitude ${altitude.toLocaleString('en-US')} m`,
             ]
               .filter(Boolean)
               .join(' · '),

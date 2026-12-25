@@ -36,7 +36,7 @@ describe('cardDays', () => {
       {
         day: 2,
         place: 'Phakding',
-        detail: '3-4 hours · altitude listed 2,610 m',
+        detail: '3-4 hours · Altitude 2,610 m',
       },
       { day: 3, place: 'Namche', detail: '3-4 hours' },
     ]);
