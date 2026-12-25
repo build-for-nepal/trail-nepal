@@ -64,6 +64,10 @@ repo-level context it lacks.
 - Days inside a trip are fixed. Only rest days the user added inside a trip can
   be removed. A whole trip can be removed or moved as one unit; it is never
   split.
+- The app never adds or asks for a rest day; the user adds them.
+- Two high treks (4,000 m or more) with fewer than 2 non-trekking days between
+  them show a warning in the editor, with no button: "These two high treks are
+  close together. Leave 2 days without trekking between them."
 
 ## Gate (run before saying a step is done)
 
