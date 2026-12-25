@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Pencil } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -35,7 +35,17 @@ export function TripOverview({
   onMove,
   onRemove,
   onAdd,
+  onRename,
+  underTimeline,
+  packing,
+  onPacking,
 }: {
+  /** "Packing and safety", shown in place of the trips; null while closed. */
+  packing: ReactNode;
+  onPacking: (open: boolean) => void;
+  onRename: () => void;
+  /** Under the list of trips on the Timeline side. */
+  underTimeline: ReactNode;
   doc: ItineraryDoc;
   asked?: number;
   month?: TripMonth;
@@ -110,15 +120,18 @@ export function TripOverview({
             {chat}
           </>
         ) : (
-          <TripTimeline
-            trips={trips}
-            highlightId={highlightId}
-            adding={adding}
-            onOpen={onOpen}
-            onMove={onMove}
-            onRemove={onRemove}
-            onAdd={onAdd}
-          />
+          <>
+            <TripTimeline
+              trips={trips}
+              highlightId={highlightId}
+              adding={adding}
+              onOpen={onOpen}
+              onMove={onMove}
+              onRemove={onRemove}
+              onAdd={onAdd}
+            />
+            {underTimeline}
+          </>
         )}
       </aside>
 
@@ -134,9 +147,20 @@ export function TripOverview({
             <ArrowLeft />
           </Button>
           <div className="min-w-0">
-            <h1 className="font-fraunces text-[22px] leading-7 font-semibold break-words text-ink">
-              {title}
-            </h1>
+            <div className="flex items-start gap-1">
+              <h1 className="min-w-0 font-fraunces text-[22px] leading-7 font-semibold break-words text-ink">
+                {title}
+              </h1>
+              <Button
+                variant="quiet"
+                size="icon-sm"
+                className="rounded-[var(--radius-button)] print:hidden"
+                aria-label="Rename your plan"
+                onClick={onRename}
+              >
+                <Pencil />
+              </Button>
+            </div>
             <p className="text-xs text-ink-muted">
               {`${trips.length} ${trips.length === 1 ? 'trip' : 'trips'} · ${total} · Travel between trips isn't counted.`}
             </p>
@@ -146,20 +170,36 @@ export function TripOverview({
           </div>
         </header>
         {notices}
-        <ul className="flex flex-col gap-3">
-          {trips.map((trip) => (
-            <TripOverviewCard
-              key={trip.id}
-              trip={trip}
-              onOpen={() => onOpen(trip.firstDay)}
-            />
-          ))}
-        </ul>
-        {trips.length > 1 && (
-          <p className="text-xs text-ink-muted">
-            Check how you&apos;ll get from one trip to the next, and leave time
-            for it.
-          </p>
+        {packing ? (
+          <>
+            <Button
+              variant="quiet"
+              size="md"
+              className="h-11 self-start px-0 print:hidden"
+              onClick={() => onPacking(false)}
+            >
+              <ArrowLeft aria-hidden /> Back to trips
+            </Button>
+            {packing}
+          </>
+        ) : (
+          <>
+            <ul className="flex flex-col gap-3">
+              {trips.map((trip) => (
+                <TripOverviewCard
+                  key={trip.id}
+                  trip={trip}
+                  onOpen={() => onOpen(trip.firstDay)}
+                />
+              ))}
+            </ul>
+            {trips.length > 1 && (
+              <p className="text-xs text-ink-muted">
+                Check how you&apos;ll get from one trip to the next, and leave
+                time for it.
+              </p>
+            )}
+          </>
         )}
       </div>
 
@@ -173,6 +213,7 @@ export function TripOverview({
         saveActions={saveActions}
         packed={packed}
         onPackedChange={onPackedChange}
+        onPacking={() => onPacking(true)}
       />
     </div>
   );

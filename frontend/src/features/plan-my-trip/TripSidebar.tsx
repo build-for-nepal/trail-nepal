@@ -33,7 +33,7 @@ export function TripSidebar({
   days: ReactNode;
   canAddDay: boolean;
   onAddDay: () => void;
-  /** Under "Add a day", on the Timeline tab. */
+  /** The new-day panel and day limit, under "Add a day". */
   children: ReactNode;
 }) {
   return (

@@ -4,11 +4,12 @@
 //
 // How a day is modelled
 // ---------------------
-// * Day 1 is an ARRIVAL day: a `free` block at index 0 in KATHMANDU. rules.ts
-//   already treats index 0 as the arrival day (it never counts as an empty day).
-// * Short requests (SHORT_TRIP_MAX_DAYS or fewer) may instead put a 1-day
-//   whole-day trip straight on day 1 (R1). Both variants are generated and the
-//   scores decide.
+// * No arrival day is added (GENERATE_ARRIVAL_DAY is off): the first trip starts
+//   on day 1.
+// * With it on, day 1 is an ARRIVAL day: a `free` block at index 0 in KATHMANDU.
+//   rules.ts treats index 0 as the arrival day (it never counts as an empty
+//   day), and short requests (SHORT_TRIP_MAX_DAYS or fewer) may instead put a
+//   1-day whole-day trip straight on day 1 (R1).
 // * The engine never pads a plan: no free days and no part-day trips are added
 //   to fill leftover days. Part-day trips are not placed by the engine at all.
 // * Leftover days are used to stretch flexible blocks within [minDays, maxDays]
@@ -23,6 +24,7 @@ import { freeDay, type PlanBlock, type TripBlock } from './blocks.js';
 import type { HubId } from './hubs.js';
 import {
   ARRIVAL_HUB,
+  GENERATE_ARRIVAL_DAY,
   GENERATE_TRANSFER_DAYS,
   SHORT_TRIP_DAY_ONE_BLOCK_DAYS,
   SHORT_TRIP_MAX_DAYS,
@@ -225,10 +227,14 @@ interface Context {
   request: PlanRequest;
   /** Insert connecting travel days between hubs (GENERATE_TRANSFER_DAYS). */
   transfers: boolean;
+  /** Reserve day 1 for arriving (GENERATE_ARRIVAL_DAY). */
+  arrivalDay: boolean;
 }
 
 /** Optional settings for `generatePlans`. */
 export interface PlanOptions {
+  /** Keep day 1 for arriving. Defaults to GENERATE_ARRIVAL_DAY. */
+  generateArrivalDay?: boolean;
   /**
    * Insert connecting travel days between trips in different hubs. Defaults to
    * GENERATE_TRANSFER_DAYS. When false, no transfer is added and the hub rules
@@ -284,6 +290,7 @@ function assemble(
     totalDays: total,
     requestedDifficulty: ctx.request.difficulty,
     skipHubRules: !ctx.transfers,
+    skipArrivalRule: !ctx.arrivalDay,
   });
   if (!check.valid) return null;
   return seq;
@@ -578,6 +585,7 @@ export function generatePlans(
   const ctx: Context = {
     request,
     transfers,
+    arrivalDay: planOptions.generateArrivalDay ?? GENERATE_ARRIVAL_DAY,
   };
   const dayOneAllowed = request.days <= SHORT_TRIP_MAX_DAYS;
 
@@ -585,11 +593,13 @@ export function generatePlans(
   const nearMisses: NearMiss[] = [];
 
   for (const anchor of wholeDay) {
-    // Arrival-day variant always; trip-on-day-1 variant only where R1 allows.
-    const variants =
-      dayOneAllowed &&
-      anchor.startHub === ARRIVAL_HUB &&
-      anchor.minDays <= SHORT_TRIP_DAY_ONE_BLOCK_DAYS
+    // With no arrival day the trip starts on day 1. Otherwise: the arrival-day
+    // variant always, and trip-on-day-1 only where R1 allows.
+    const variants = !ctx.arrivalDay
+      ? [true]
+      : dayOneAllowed &&
+          anchor.startHub === ARRIVAL_HUB &&
+          anchor.minDays <= SHORT_TRIP_DAY_ONE_BLOCK_DAYS
         ? [false, true]
         : [false];
     let built = false;

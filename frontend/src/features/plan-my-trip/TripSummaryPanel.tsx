@@ -1,7 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { PanelRightClose, PanelRightOpen, Printer } from 'lucide-react';
+import { Backpack, PanelRightClose, PanelRightOpen } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -108,7 +108,13 @@ function Summary({
   );
 }
 
-/** The collapsible right panel of the all-trips screen. */
+/** The month's weather matters when something in the plan is walked outdoors. */
+const needsMonthNote = (trips: PlannedTrip[]) =>
+  trips.some(
+    (trip) => !['cultural', 'craft'].includes(trip.trail?.type ?? 'trek'),
+  );
+
+/** The collapsible right panel: the whole plan, on every screen of it. */
 export function TripSummaryPanel({
   open,
   onToggle,
@@ -119,7 +125,10 @@ export function TripSummaryPanel({
   saveActions,
   packed,
   onPackedChange,
+  onPacking,
 }: {
+  /** Opens "Packing and safety"; absent where there is no such view. */
+  onPacking?: () => void;
   open: boolean;
   onToggle: () => void;
   totalDays: number;
@@ -139,23 +148,32 @@ export function TripSummaryPanel({
       <aside
         aria-label="Trip summary, minimised"
         className={cn(
-          'flex items-center gap-3 p-2.5 xl:flex-col xl:py-4 print:hidden',
+          'flex justify-end gap-2 p-2.5 xl:flex-col xl:items-center xl:justify-start xl:py-4 print:hidden',
           place,
         )}
       >
         <Button
           variant="neutral"
           size="icon"
-          className="size-11 rounded-[12px]"
+          className="size-11 rounded-[var(--radius-button)]"
           aria-label="Show trip summary"
           aria-expanded={false}
           onClick={onToggle}
         >
           <PanelRightOpen />
         </Button>
-        <span className="font-fraunces text-[15px] font-semibold text-ink xl:[writing-mode:vertical-rl]">
-          Trip summary
-        </span>
+        {onPacking && (
+          <Button
+            variant="neutral"
+            size="icon"
+            className="size-11 rounded-[var(--radius-button)]"
+            aria-label="Packing and safety"
+            title="Packing and safety"
+            onClick={onPacking}
+          >
+            <Backpack />
+          </Button>
+        )}
       </aside>
     );
   }
@@ -167,31 +185,25 @@ export function TripSummaryPanel({
       <Button
         variant="neutral"
         size="icon"
-        className="size-11 self-end rounded-[12px] print:hidden"
+        className="size-11 self-end rounded-[var(--radius-button)] print:hidden"
         aria-label="Minimise trip summary"
         aria-expanded
         onClick={onToggle}
       >
         <PanelRightClose />
       </Button>
-      {month && <MonthNoteCard month={month} className="w-full" />}
+      <div className={cn(CARD, 'flex flex-col gap-2 print:hidden')}>
+        {saveActions}
+      </div>
       <Summary
         totalDays={totalDays}
         asked={asked}
         month={month}
         trips={trips}
       />
-      <div className={cn(CARD, 'flex flex-col gap-2 print:hidden')}>
-        {saveActions}
-        <Button
-          variant="quiet"
-          size="md"
-          className="self-start"
-          onClick={() => window.print()}
-        >
-          <Printer /> Print
-        </Button>
-      </div>
+      {month && needsMonthNote(trips) && (
+        <MonthNoteCard month={month} className="w-full" />
+      )}
       <section className={CARD}>
         <h2 className={HEADING}>Before you go</h2>
         <ul className="mt-1.5">
@@ -215,6 +227,16 @@ export function TripSummaryPanel({
           ))}
         </ul>
       </section>
+      {onPacking && (
+        <Button
+          variant="neutral"
+          size="md"
+          className="h-12 w-full print:hidden"
+          onClick={onPacking}
+        >
+          Packing and safety
+        </Button>
+      )}
     </aside>
   );
 }

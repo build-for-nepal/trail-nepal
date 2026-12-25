@@ -38,6 +38,11 @@ export const GENERATE_TRANSFER_DAYS = false;
 // Thresholds. Every number the rules use is here. expert must confirm.
 // ---------------------------------------------------------------------------
 
+/**
+ * R1: whether the planner reserves day 1 for arriving. Off: the traveller adds
+ * an arrival day themselves. Product decision, not expert advice.
+ */
+export const GENERATE_ARRIVAL_DAY = false;
 /** R1: day 1 is an arrival day here. expert must confirm */
 export const ARRIVAL_HUB: HubId = 'KATHMANDU';
 /** R1: trips of this many days or fewer may put a 1-day block on day 1. expert must confirm */
@@ -415,6 +420,8 @@ export interface ValidateOptions {
    * and every other rule are unaffected.
    */
   skipHubRules?: boolean;
+  /** Skip R1: day 1 may hold a trip of any length. */
+  skipArrivalRule?: boolean;
 }
 
 export interface ValidationResult {
@@ -514,8 +521,10 @@ export function validateSequence(
   const violations: Violation[] = [...flow];
   const totalDays = options.totalDays ?? countDays(blocks);
 
-  const r1 = checkArrivalDay(blocks[0], totalDays);
-  if (!r1.ok) violations.push(r1.violation);
+  if (!options.skipArrivalRule) {
+    const r1 = checkArrivalDay(blocks[0], totalDays);
+    if (!r1.ok) violations.push(r1.violation);
+  }
 
   if (blocks.length > 0 && !skipHubRules) {
     const last = endHubOf(blocks[blocks.length - 1]!);

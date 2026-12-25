@@ -7,6 +7,7 @@ import {
   mainTrip,
   matchingNearMisses,
   matchingOptions,
+  needsDaysLine,
   noInSeasonTrek,
   parseNearMiss,
   plannedTrips,
@@ -15,6 +16,19 @@ import {
   spareDays,
 } from './results';
 import type { PlanOption, Segment } from './types';
+
+describe('needsDaysLine', () => {
+  const name = 'Ghorepani Poon Hill Trek';
+
+  it('mentions the days around a trip only when there are some', () => {
+    expect(needsDaysLine(3, 6, name, true)).toBe(
+      'You have 3 days. With the days around it, this trek takes 6.',
+    );
+    expect(needsDaysLine(3, 5, name, true)).toBe(
+      'You have 3 days. This trek takes 5.',
+    );
+  });
+});
 
 const arrival: Segment = { id: 'a', kind: 'arrival', days: 1 };
 const block = (id: string, slug: string, days: number): Segment => ({

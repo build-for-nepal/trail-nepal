@@ -24,7 +24,6 @@ import { AltitudeAdvice, EDITOR_ALTITUDE_LINE } from './AltitudeAdvice';
 import { AddTripWindow } from './AddTripList';
 import { OUTLINE_BUTTON } from './buttonStyles';
 import {
-  MAX_ACTIVITIES_PER_SEGMENT,
   MAX_DAY_NOTE_LENGTH,
   MAX_PLAN_NOTE_LENGTH,
   MAX_TOTAL_DAYS,
@@ -33,13 +32,12 @@ import {
 import { DayList } from './DayList';
 import { DayView } from './DayView';
 import { EditorChat } from './EditorChat';
-import { elevationByDay, isRemovableSegment, tripCount } from './editorModel';
+import { isRemovableSegment, startsOnATrip, tripCount } from './editorModel';
 import { GuidancePanel } from './GuidancePanel';
 import { planGuidance } from './guidance';
 import {
   activitySlot,
   canAddDay,
-  canAddDayActivity,
   canMove,
   entryActivities,
   movesWithTrip,
@@ -51,7 +49,8 @@ import { canAddRestDay } from './restDays';
 import { hasRoute, RouteMap } from './RouteMap';
 import { HUB_NAMES, segmentTitle } from './segmentLabels';
 import { lastRemovableDayIn } from './singleTrip';
-import { ThisTripPanel } from './ThisTripPanel';
+import { plannedTrips } from './results';
+import { TripSummaryPanel } from './TripSummaryPanel';
 import { TripAbout } from './TripAbout';
 import { noDayListLine } from './tripAdd';
 import { planChoices, tripGroups } from './tripCards';
@@ -160,8 +159,6 @@ export function ItineraryEditor({
     span,
     selectedDay,
     select,
-    adding,
-    setAdding,
     confirmRemove,
     setConfirmRemove,
     trekDays,
@@ -183,7 +180,6 @@ export function ItineraryEditor({
     addRestAfterSegment,
     addRestInBlock,
     addFreeAfterSegment,
-    submitActivity,
     submitNote,
     removeActivityAt,
     removeDayActivityAt,
@@ -375,9 +371,6 @@ export function ItineraryEditor({
     );
   const shownSpans = group?.spans ?? spans;
   const shownIds = new Set(shownSpans.map((item) => item.segment.id));
-  const shownEntries = detailed.filter((entry) =>
-    shownIds.has(entry.segment.id),
-  );
   const shownDoc = group
     ? { ...doc, segments: shownSpans.map((item) => item.segment) }
     : doc;
@@ -424,7 +417,6 @@ export function ItineraryEditor({
     : Object.keys(segment.notes ?? {}).length > 0 ||
       !!segment.activities?.length ||
       !!segment.dayList?.some((item) => item.activities?.length);
-  const canRecord = activitySlot(segment, offset) !== null;
   const removeDay = () =>
     detail.addedRest ? handleRemoveAddedRest() : handleRemove(segment.id);
   const isRest = detail.addedRest || segment.kind === 'rest';
@@ -441,8 +433,49 @@ export function ItineraryEditor({
   };
   const addAfter = restInTrip ? current.day : span.lastDay;
 
+  // The all-trips screen says when the plan is longer than the days asked for.
   const over = asked !== undefined && doc.totalDays > asked;
-  const extraDay = over ? lastRemovableDayIn(doc, shownIds) : null;
+  const extraDay = over
+    ? lastRemovableDayIn(doc, new Set(spans.map((item) => item.segment.id)))
+    : null;
+  const underTimeline = (
+    <>
+      {over && keptDays !== doc.totalDays && (
+        <div className="flex flex-col gap-2">
+          <p
+            role="status"
+            className="rounded-control border border-warn-line bg-warn-surface px-3 py-2.5 text-caption text-ink"
+          >
+            {dayCount(doc.totalDays)} planned. You have {asked}.
+          </p>
+          <Button
+            variant="neutral"
+            size="md"
+            className={OUTLINE_BUTTON}
+            onClick={() => setKeptDays(doc.totalDays)}
+          >
+            Keep {dayCount(doc.totalDays)}
+          </Button>
+          {extraDay && (
+            <Button
+              variant="neutral"
+              size="md"
+              className={OUTLINE_BUTTON}
+              onClick={() => removeExtraDay(extraDay)}
+            >
+              {extraDay.label}
+            </Button>
+          )}
+        </div>
+      )}
+      {startsOnATrip(doc) && canAddDay(doc) && (
+        <p className="text-caption text-ink-muted">
+          We don&apos;t add an arrival day. To plan one, open your first trip,
+          add a free day and move it earlier.
+        </p>
+      )}
+    </>
+  );
 
   const sidebar = (
     <TripSidebar
@@ -451,7 +484,7 @@ export function ItineraryEditor({
       onAllTrips={() => {
         setOpenTripId(null);
         setShowAll(true);
-        setAdding(null);
+        setViewTab('overview');
         window.scrollTo({ top: 0 });
       }}
       name={name}
@@ -499,48 +532,6 @@ export function ItineraryEditor({
           another.
         </p>
       )}
-      {over && keptDays !== doc.totalDays && (
-        <div className="flex flex-col gap-2">
-          <p
-            role="status"
-            className="rounded-control border border-warn-line bg-warn-surface px-3 py-2.5 text-caption text-ink"
-          >
-            {dayCount(doc.totalDays)} planned. You have {asked}.
-          </p>
-          <Button
-            variant="neutral"
-            size="md"
-            className={OUTLINE_BUTTON}
-            onClick={() => setKeptDays(doc.totalDays)}
-          >
-            Keep {dayCount(doc.totalDays)}
-          </Button>
-          {extraDay && (
-            <Button
-              variant="neutral"
-              size="md"
-              className={OUTLINE_BUTTON}
-              onClick={() => removeExtraDay(extraDay)}
-            >
-              {extraDay.label}
-            </Button>
-          )}
-        </div>
-      )}
-      <div className="mt-auto flex flex-wrap justify-between gap-2 pt-2">
-        <Button
-          variant="quiet"
-          size="md"
-          className="px-0"
-          aria-pressed={view === 'packing'}
-          onClick={() => changeView('packing')}
-        >
-          Packing and safety
-        </Button>
-        <Button variant="quiet" size="md" className="px-0" onClick={resetPlan}>
-          Start again
-        </Button>
-      </div>
     </TripSidebar>
   );
 
@@ -619,15 +610,14 @@ export function ItineraryEditor({
           This rest day moves with its trip.
         </p>
       )}
-      {isTrip && !canRecord && (
-        <p className="text-caption text-ink-muted">{noDayListLine(segment)}</p>
-      )}
-      {canRecord && !canAddDayActivity(segment, offset) && (
-        <p className="text-caption text-ink-muted">
-          This day has {MAX_ACTIVITIES_PER_SEGMENT} lines, the most I can save.
-          Remove one to add another.
-        </p>
-      )}
+      {/* A trip added here whose day-by-day data did not load. */}
+      {isTrip &&
+        segment.id.startsWith('trip-') &&
+        activitySlot(segment, offset) === null && (
+          <p className="text-caption text-ink-muted">
+            {noDayListLine(segment)}
+          </p>
+        )}
     </>
   );
 
@@ -702,6 +692,22 @@ export function ItineraryEditor({
   // The "Undo" notice and the windows, on either screen.
   const overlays = (
     <>
+      {renaming && (
+        <AddActivityDialog
+          title="Rename your plan"
+          label="Trip name"
+          submitLabel="Save name"
+          initial={plan.title.trim() || heading}
+          maxLength={MAX_TRIP_NAME_LENGTH}
+          description="This is the name your plan is saved under."
+          onSubmit={(text) => {
+            dropUndo();
+            plan.nameTrip(text);
+            setRenaming(false);
+          }}
+          onClose={() => setRenaming(false)}
+        />
+      )}
       {undoNotice}
       {tripList && (
         <AddTripWindow
@@ -777,6 +783,10 @@ export function ItineraryEditor({
           onMove={moveTrip}
           onRemove={removeTrip}
           onAdd={() => setTripList(true)}
+          onRename={() => setRenaming(true)}
+          underTimeline={underTimeline}
+          packing={viewTab === 'packing' ? <GuidancePanel doc={doc} /> : null}
+          onPacking={(open) => setViewTab(open ? 'packing' : 'overview')}
         />
         {overlays}
       </section>
@@ -845,7 +855,6 @@ export function ItineraryEditor({
                 name={name}
                 trail={trail}
                 details={details}
-                month={choices.month}
                 highAltitude={highAltitude}
               />
               <NoteBar
@@ -871,11 +880,6 @@ export function ItineraryEditor({
                 entry={detail}
                 totalDays={doc.totalDays}
                 highAltitude={highAltitude}
-                onAddActivity={
-                  canRecord && canAddDayActivity(segment, offset)
-                    ? () => setAdding('activity')
-                    : undefined
-                }
                 planActions={planActions}
                 onRemoveActivity={removeActivityAt}
                 onRemoveDayActivity={removeDayActivityAt}
@@ -911,39 +915,20 @@ export function ItineraryEditor({
           )}
         </div>
 
-        <ThisTripPanel
+        <TripSummaryPanel
           open={panelOpen}
           onToggle={() => setPanelOpen((value) => !value)}
-          name={name}
-          details={details}
-          points={elevationByDay(shownEntries)}
-          actions={saveActions}
+          totalDays={doc.totalDays}
+          asked={choices.days}
+          month={choices.month}
+          trips={plannedTrips({ doc })}
+          saveActions={saveActions}
+          packed={beforeYouGo}
+          onPackedChange={setBeforeYouGo}
+          onPacking={() => changeView('packing')}
         />
       </div>
 
-      {adding === 'activity' && canRecord && (
-        <AddActivityDialog
-          title={`Add to day ${current.day}`}
-          onSubmit={submitActivity}
-          onClose={() => setAdding(null)}
-        />
-      )}
-      {renaming && (
-        <AddActivityDialog
-          title="Rename your plan"
-          label="Trip name"
-          submitLabel="Save name"
-          initial={plan.title.trim() || heading}
-          maxLength={MAX_TRIP_NAME_LENGTH}
-          description="This is the name your plan is saved under."
-          onSubmit={(text) => {
-            dropUndo();
-            plan.nameTrip(text);
-            setRenaming(false);
-          }}
-          onClose={() => setRenaming(false)}
-        />
-      )}
       {overlays}
     </section>
   );

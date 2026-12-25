@@ -72,6 +72,23 @@ export function joinNames(names: string[]): string {
   return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
 }
 
+/**
+ * The "needs more days" box. "Days around it" is said only when the plan needs
+ * more than the trip's own length, e.g. for its rest day.
+ */
+export function needsDaysLine(
+  asked: number,
+  needs: number,
+  name: string,
+  trek: boolean,
+): string {
+  const own = Number.parseInt(TRAILS_BY_TITLE.get(name)?.duration ?? '', 10);
+  const what = trek ? 'trek' : 'trip';
+  return `You have ${dayLabel(asked)}. ${
+    needs > own ? `With the days around it, this ${what}` : `This ${what}`
+  } takes ${needs}.`;
+}
+
 /** "1 arrival day, 1 rest day" for the days of a plan that are not trips. */
 export function extrasSummary(option: Pick<PlanOption, 'doc'>): string {
   const counts = new Map<SegmentKind, number>();

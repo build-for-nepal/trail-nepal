@@ -7,6 +7,11 @@ import {
 } from './itinerary';
 import type { ItineraryDoc, Segment } from './types';
 
+/** True while day 1 is a trip, so the traveller has planned no arrival day. */
+export function startsOnATrip(doc: ItineraryDoc): boolean {
+  return doc.segments[0]?.kind === 'block';
+}
+
 /**
  * What the day editor reads out of a plan. Pure functions: nothing here adds a
  * day or a number the plan and the catalogue do not hold.

@@ -74,6 +74,41 @@ const sumDays = (r: GeneratedPlans, i: number) =>
 const blockSlugs = (r: GeneratedPlans, i: number) =>
   r.options[i]!.doc.segments.filter((s) => s.kind === 'block').map((s) => s.slug!);
 
+const ARRIVAL = { generateArrivalDay: true } as const;
+
+describe('no arrival day is added (GENERATE_ARRIVAL_DAY off)', () => {
+  it('starts every plan with a trip and never adds an arrival segment', () => {
+    for (let days = 1; days <= 30; days++) {
+      const r = generatePlans(BLOCKS, req({ days }));
+      for (const o of r.options) {
+        expect(o.doc.segments[0]!.kind).toBe('block');
+        expect(o.doc.segments.some((s) => s.kind === 'arrival')).toBe(false);
+        expect(o.doc.totalDays).toBeLessThanOrEqual(days);
+      }
+    }
+  });
+
+  it('keeps the rest day after a long high trip', () => {
+    let checked = 0;
+    for (const o of generatePlans(BLOCKS, req({ days: 20 })).options) {
+      o.doc.segments.forEach((s, k) => {
+        if (!s.restAfterRequired) return;
+        checked++;
+        expect(o.doc.segments[k + 1]!.kind).toBe('rest');
+      });
+    }
+    expect(checked).toBeGreaterThan(0);
+  });
+
+  it('fits a trip in one day less', () => {
+    const fixed = synth({ slug: 'fixed', days: 4, minDays: 4, maxDays: 4 });
+    expect(generatePlans([fixed], req({ days: 4 })).options).toHaveLength(1);
+    expect(generatePlans([fixed], req({ days: 3 })).nearMisses[0]).toMatchObject(
+      { slug: 'fixed', needsMoreDays: 1 },
+    );
+  });
+});
+
 describe('a normal 12-day request', () => {
   const result = generatePlans(BLOCKS, req());
 
@@ -86,11 +121,12 @@ describe('a normal 12-day request', () => {
     expect(percents).toEqual([...percents].sort((a, b) => b - a));
   });
 
-  it('uses at most 12 days, never pads, and starts with an arrival day', () => {
-    result.options.forEach((o, i) => {
+  it('uses at most 12 days, never pads, and starts with an arrival day when on', () => {
+    const arriving = generatePlans(BLOCKS, req(), ARRIVAL);
+    arriving.options.forEach((o, i) => {
       expect(o.doc.schemaVersion).toBe(1);
       expect(o.doc.totalDays).toBeLessThanOrEqual(12);
-      expect(sumDays(result, i)).toBe(o.doc.totalDays);
+      expect(sumDays(arriving, i)).toBe(o.doc.totalDays);
       // No padding: the only free day is the arrival day.
       expect(o.doc.segments.filter((s) => s.kind === 'free')).toEqual([]);
       expect(o.doc.segments[0]!.kind).toBe('arrival');
@@ -119,6 +155,7 @@ describe('rules hold in every output (safety tests 1 to 6)', () => {
           // switch is turned back on.
           const r = generatePlans(BLOCKS, req({ days, difficulty, interests }), {
             generateTransfers: true,
+            ...ARRIVAL,
           });
           r.options.forEach((o, i) => {
             checked++;
@@ -340,7 +377,11 @@ describe('part-day blocks and flexible blocks', () => {
       workshop('w2'),
       workshop('w3'),
     ];
-    const r = generatePlans(blocks, req({ days: 5, interests: ['arts-crafts'] }));
+    const r = generatePlans(
+      blocks,
+      req({ days: 5, interests: ['arts-crafts'] }),
+      ARRIVAL,
+    );
     expect(r.options.length).toBe(1);
     const segs = r.options[0]!.doc.segments;
     expect(sumDays(r, 0)).toBeLessThanOrEqual(5);
@@ -367,7 +408,7 @@ describe('part-day blocks and flexible blocks', () => {
       flexible: true,
       tags: ['hiking'],
     });
-    const r = generatePlans([flex], req({ days: 5, interests: ['hiking'] }));
+    const r = generatePlans([flex], req({ days: 5, interests: ['hiking'] }), ARRIVAL);
     const block = r.options[0]!.doc.segments.find((s) => s.kind === 'block')!;
     expect(block.days).toBe(3);
     expect(block.fixed).toBe(false);
@@ -384,14 +425,14 @@ describe('part-day blocks and flexible blocks', () => {
       flexible: true,
       tags: ['hiking'],
     });
-    const r = generatePlans([flex], req({ days: 3, interests: ['hiking'] }));
+    const r = generatePlans([flex], req({ days: 3, interests: ['hiking'] }), ARRIVAL);
     const block = r.options[0]!.doc.segments.find((s) => s.kind === 'block')!;
     expect(block.days).toBe(2);
   });
 
   it('never shortens a fixed block to fit', () => {
     const fixed = synth({ slug: 'fixed', days: 4, minDays: 4, maxDays: 4 });
-    const r = generatePlans([fixed], req({ days: 3 }));
+    const r = generatePlans([fixed], req({ days: 3 }), ARRIVAL);
     expect(r.options).toEqual([]);
     expect(r.nearMisses[0]).toMatchObject({ slug: 'fixed', needsMoreDays: 2 });
   });
@@ -568,8 +609,8 @@ describe('travel days are not generated (GENERATE_TRANSFER_DAYS off)', () => {
     const request = req({ days: 10, interests: ['trekking'] });
     const has = (r: GeneratedPlans) => r.options.some((o) => blockSlugs(r, o.rank - 1).includes('abc-trek'));
     // arrival + 7 + rest = 9 days off; with two transfers it needs 11.
-    expect(has(generatePlans(BLOCKS, request, OFF))).toBe(true);
-    expect(has(generatePlans(BLOCKS, request, ON))).toBe(false);
+    expect(has(generatePlans(BLOCKS, request, { ...OFF, ...ARRIVAL }))).toBe(true);
+    expect(has(generatePlans(BLOCKS, request, { ...ON, ...ARRIVAL }))).toBe(false);
   });
 
   it('(c) day totals never exceed the request and match the segments', () => {

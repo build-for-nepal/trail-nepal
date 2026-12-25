@@ -17,6 +17,7 @@ import { TRIP_KINDS, type TripPreferences } from './preferences';
 import {
   dayLabel,
   levelIsTheMismatch,
+  needsDaysLine,
   noInSeasonTrek,
   resultsState,
   showsTrekWarning,
@@ -53,13 +54,17 @@ function Banner({
   children?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-start gap-3.5 rounded-control border border-warn-line bg-warn-surface px-5 py-4">
-      <TriangleAlert className="size-6 shrink-0 text-ink" aria-hidden />
-      <div className="min-w-[220px] flex-1">
-        <h1 className="font-fraunces text-xl font-semibold text-ink">
+    // Drawn like the month note, with a warning sign because it matters.
+    <div className="flex flex-wrap items-center gap-3.5 rounded-control border border-plan-line bg-plan-field px-4 py-3">
+      <div className="flex min-w-[220px] flex-1 flex-col gap-1">
+        <h1 className="flex items-start gap-2 font-poppins text-sm text-plan-text">
+          <TriangleAlert
+            className="size-[18px] shrink-0 text-warning"
+            aria-hidden
+          />
           {title}
         </h1>
-        <p className="font-poppins text-sm text-ink">{body}</p>
+        <p className="font-poppins text-caption text-plan-muted">{body}</p>
       </div>
       {children && (
         <div className="flex flex-wrap gap-2.5 self-center">{children}</div>
@@ -164,7 +169,7 @@ export function ResultsView({
         <>
           <Banner
             title={`${state.name} needs ${dayLabel(state.needs - asked).replace(' ', ' more ')}`}
-            body={`You have ${dayLabel(asked)}. With the days around it, this ${state.isTrek ? 'trek' : 'trip'} takes ${state.needs}.`}
+            body={needsDaysLine(asked, state.needs, state.name, state.isTrek)}
           >
             {state.needs <= MAX_TRIP_DAYS && (
               <Button

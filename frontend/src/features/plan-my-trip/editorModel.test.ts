@@ -5,6 +5,7 @@ import {
   isRemovableSegment,
   lastRemovableDay,
   removeTripAndRest,
+  startsOnATrip,
 } from './editorModel';
 import {
   addExtraDay,
@@ -16,6 +17,23 @@ import {
 import { canUndo, startUndoTimer, UNDO_MS } from './tripUndo';
 import type { ItineraryDoc, Segment } from './types';
 import { planWarnings } from './warnings';
+
+describe('startsOnATrip', () => {
+  const trip: Segment = { id: 'seg-1', kind: 'block', days: 2, slug: 'a' };
+  const plan: ItineraryDoc = {
+    schemaVersion: 1,
+    totalDays: 2,
+    segments: [trip],
+  };
+
+  it('stops once a free day is moved to the start', () => {
+    expect(startsOnATrip(plan)).toBe(true);
+    const added = addExtraDay(plan, 'seg-1', 'free');
+    expect(startsOnATrip(added)).toBe(true);
+    const moved = moveSegment(added, added.segments[1]!.id, -1);
+    expect(startsOnATrip(moved)).toBe(false);
+  });
+});
 
 const arrival: Segment = { id: 'seg-1', kind: 'arrival', days: 1 };
 const trek: Segment = {

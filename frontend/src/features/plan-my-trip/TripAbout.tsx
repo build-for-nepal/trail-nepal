@@ -3,9 +3,6 @@ import Image from 'next/image';
 import type { Trek } from '@/types/trek';
 import { AltitudeAdvice, EDITOR_ALTITUDE_LINE } from './AltitudeAdvice';
 import { FactTiles } from './FactTiles';
-import { MonthNoteCard } from './MonthNoteCard';
-import { EDITOR_TRAVEL_LINE } from './peakuCopy';
-import type { TripMonth } from './preferences';
 import type { TripDetails } from './tripDetails';
 
 const CARD = 'rounded-[12px] border border-line-subtle bg-surface px-5 py-4';
@@ -16,13 +13,11 @@ export function TripAbout({
   name,
   trail,
   details,
-  month,
   highAltitude,
 }: {
   name: string;
   trail?: Trek;
   details: TripDetails | null;
-  month?: TripMonth;
   highAltitude: boolean;
 }) {
   const advice = highAltitude && <AltitudeAdvice text={EDITOR_ALTITUDE_LINE} />;
@@ -83,18 +78,7 @@ export function TripAbout({
           </div>
         </>
       )}
-      {month ? (
-        <div className="flex flex-col gap-2">
-          <MonthNoteCard
-            month={month}
-            className="w-full rounded-[12px] bg-surface px-5 py-4 [&>p:first-child]:font-fraunces [&>p:first-child]:text-base [&>p:first-child]:font-semibold"
-          />
-          {advice}
-        </div>
-      ) : (
-        advice
-      )}
-      <p className="text-xs text-ink-muted">{EDITOR_TRAVEL_LINE}</p>
+      {advice}
     </div>
   );
 }

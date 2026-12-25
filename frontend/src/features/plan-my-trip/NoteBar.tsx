@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type RefObject } from 'react';
+import { StickyNote } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -61,7 +62,7 @@ export function NoteBar({
 
   return (
     <form
-      className="flex flex-col gap-1"
+      className="flex flex-col gap-2.5 rounded-[12px] border border-line-subtle bg-surface px-5 py-4"
       onSubmit={(event) => {
         event.preventDefault();
         if (!changed) return;
@@ -70,24 +71,37 @@ export function NoteBar({
         setDraft(null);
       }}
     >
-      <div className="flex items-end gap-2 rounded-[12px] border border-[#d1d5db] bg-surface p-1.5 pl-2">
-        <Textarea
-          aria-label={label}
-          placeholder={label}
-          rows={1}
-          maxLength={maxLength}
-          value={text}
-          onChange={(event) => {
-            held.type(event.target.value);
-            setDraft(event.target.value);
-          }}
-          onBlur={(event) => {
-            // The button beside the box adds the text itself.
-            if (event.currentTarget.form?.contains(event.relatedTarget)) return;
-            flush();
-          }}
-          className="min-h-12 min-w-0 flex-1 resize-none border-0 py-3 text-sm md:text-sm"
-        />
+      <p className="flex items-center gap-2 font-fraunces text-base font-semibold text-ink">
+        <StickyNote aria-hidden className="size-[18px] shrink-0 text-action" />
+        Your note
+      </p>
+      <Textarea
+        aria-label={label}
+        placeholder={label}
+        rows={3}
+        maxLength={maxLength}
+        value={text}
+        onChange={(event) => {
+          held.type(event.target.value);
+          setDraft(event.target.value);
+        }}
+        onBlur={(event) => {
+          // The button under the box adds the text itself.
+          if (event.currentTarget.form?.contains(event.relatedTarget)) return;
+          flush();
+        }}
+        className="min-h-20 resize-none rounded-[12px] border-[#d1d5db] px-3 py-2.5 text-sm md:text-sm"
+      />
+      <div className="flex items-center justify-between gap-3">
+        {/* Always takes its place, so nothing moves when the text is added. */}
+        <p
+          className={cn(
+            'text-xs text-ink-muted',
+            draft === null && 'invisible',
+          )}
+        >
+          {text.length} of {maxLength} characters
+        </p>
         <Button
           type="submit"
           variant="brand"
@@ -98,15 +112,6 @@ export function NoteBar({
           {saved ? 'Save note' : 'Add note'}
         </Button>
       </div>
-      {/* Always takes its line, so nothing moves when the text is added. */}
-      <p
-        className={cn(
-          'text-right text-xs text-ink-muted',
-          draft === null && 'invisible',
-        )}
-      >
-        {text.length} of {maxLength} characters
-      </p>
     </form>
   );
 }

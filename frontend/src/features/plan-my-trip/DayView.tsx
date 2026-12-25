@@ -2,13 +2,12 @@
 
 import { useState, type ReactNode } from 'react';
 import Image from 'next/image';
-import { Clock, MapPin, Mountain, Plus, StickyNote, X } from 'lucide-react';
+import { Clock, MapPin, Mountain, StickyNote, X } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { TRAILS } from '@/static/trek';
 import { AddActivityDialog } from './AddActivityDialog';
 import { AltitudeAdvice, EDITOR_ALTITUDE_LINE } from './AltitudeAdvice';
-import { OUTLINE_BUTTON } from './buttonStyles';
 import { MAX_DAY_NOTE_LENGTH } from './constants';
 import { dayName } from './DayList';
 import { DayRow } from './DayRow';
@@ -54,7 +53,6 @@ export function DayView({
   entry,
   totalDays,
   highAltitude,
-  onAddActivity,
   planActions,
   onRemoveActivity,
   onRemoveDayActivity,
@@ -66,8 +64,6 @@ export function DayView({
   totalDays: number;
   /** A trip on screen goes high enough for our altitude advice. */
   highAltitude: boolean;
-  /** Absent when this day cannot take another line. */
-  onAddActivity?: () => void;
   /** The day's other controls, under its plan. */
   planActions?: ReactNode;
   /** A line saved on the segment. */
@@ -189,19 +185,7 @@ export function DayView({
             </DayRow>
           )}
         </ul>
-        <div className="mt-3 flex flex-col gap-2.5">
-          {onAddActivity && (
-            <Button
-              variant="neutral"
-              size="md"
-              className={`${OUTLINE_BUTTON} self-start`}
-              onClick={onAddActivity}
-            >
-              <Plus /> Add activity
-            </Button>
-          )}
-          {planActions}
-        </div>
+        <div className="mt-3 flex flex-col gap-2.5">{planActions}</div>
       </article>
 
       {(hasFacts || entry.description || highAltitude) && (
