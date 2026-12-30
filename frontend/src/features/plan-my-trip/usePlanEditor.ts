@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 
 import type { ApiError } from '@/lib/api/client';
 import {
@@ -47,6 +48,7 @@ import {
 import {
   DIVERGED_MESSAGE,
   MISSING_MESSAGE,
+  titleToSend,
   type SaveMeta,
   type SaveProblemKind,
 } from './planSave';
@@ -130,6 +132,7 @@ export function usePlanEditor({
   // That save has finished, so the share window makes the link it was asked for.
   const [createLink, setCreateLink] = useState(false);
 
+  const router = useRouter();
   const user = useAuthStore((state) => state.user);
   const authStatus = useAuthStore((state) => state.status);
   const adoptDoc = useCallback(
@@ -181,8 +184,13 @@ export function usePlanEditor({
         setTripWindow('share');
       } else {
         useToastStore.getState().showToast({
-          title: 'Saved',
-          description: 'Your trip is saved to your account.',
+          title: `Saved as "${name ?? titleToSend(plan.title, doc)}"`,
+          description: 'Find it any time in Saved Trips.',
+          picture: '/images/mascot/peaku save.png',
+          action: {
+            label: 'See saved trips',
+            onClick: () => router.push('/saved-trips/'),
+          },
         });
       }
     }
@@ -232,16 +240,26 @@ export function usePlanEditor({
   }, [user]);
 
   // A save that was waiting on sign-in finishes once the traveller is back.
+  // "Sign in and save" already asked for it, so it saves at once: a new trip
+  // takes its own or the suggested name, which can be changed afterwards.
+  const finishWaitingSave = async () => {
+    if (!available || blocked) return;
+    shareAfterSave.current = false;
+    setCreateLink(false);
+    await finishSave();
+  };
   const saveRef = useRef(handleSave);
+  const resumeRef = useRef(finishWaitingSave);
   useEffect(() => {
     saveRef.current = handleSave;
+    resumeRef.current = finishWaitingSave;
   });
   const resumed = useRef(false);
   useEffect(() => {
     if (!resumeSave || !user || resumed.current) return;
     const timer = setTimeout(() => {
       resumed.current = true;
-      void saveRef.current();
+      void resumeRef.current();
     }, 0);
     return () => clearTimeout(timer);
   }, [resumeSave, user]);
@@ -400,6 +418,8 @@ export function usePlanEditor({
     }
     setAdding(null);
     setConfirmRemove(null);
+    // What was added and how long the plan is now, for the "n days?" window.
+    return added && { id: added.segment.id, totalDays: after.totalDays };
   };
 
   const undoRemoveTrip = () => {
@@ -539,6 +559,8 @@ export function usePlanEditor({
     // The draft.
     doc,
     persisted,
+    /** Where this browser keeps the draft. */
+    storageKey: key,
     reset,
     undoOffered: canUndo(removal, doc),
     undoAdded: !!removal?.added,
@@ -587,6 +609,8 @@ export function usePlanEditor({
       retry: () => void finishSave(),
       needsSave,
       blocked,
+      /** Saving is not possible, and `saveStatus` says why. */
+      unavailable: !available || !!blocked,
       createLink,
       saveAndShare,
     },

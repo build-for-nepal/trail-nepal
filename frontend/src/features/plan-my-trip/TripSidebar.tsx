@@ -1,7 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { ArrowLeft, Pencil, Plus } from 'lucide-react';
+import { ArrowLeft, Plus } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -9,13 +9,12 @@ import { PeakuAvatar } from './PeakuChat';
 
 export type SidebarTab = 'timeline' | 'peaku';
 
-/** The left side of one trip: Peaku or the days, under "All trips". */
+/** The left side of one trip: Peaku or the days, under "Back". */
 export function TripSidebar({
   tab,
   onTabChange,
   onAllTrips,
   name,
-  onRename,
   chat,
   days,
   canAddDay,
@@ -25,8 +24,8 @@ export function TripSidebar({
   tab: SidebarTab;
   onTabChange: (tab: SidebarTab) => void;
   onAllTrips: () => void;
+  /** The open trip's own name, not the plan's. */
   name: string;
-  onRename: () => void;
   /** Peaku's side. */
   chat: ReactNode;
   /** The numbered day list. */
@@ -73,27 +72,14 @@ export function TripSidebar({
         variant="quiet"
         size="md"
         className="h-11 self-start px-0"
+        aria-label="Back to all trips"
         onClick={onAllTrips}
       >
-        <ArrowLeft aria-hidden /> All trips
+        <ArrowLeft aria-hidden /> Back
       </Button>
-      <div className="flex items-start justify-between gap-2">
-        <h1
-          title={name}
-          className="min-w-0 font-fraunces text-lg font-semibold break-words text-ink"
-        >
-          {name}
-        </h1>
-        <Button
-          variant="quiet"
-          size="icon-sm"
-          className="rounded-[var(--radius-button)]"
-          aria-label="Rename your plan"
-          onClick={onRename}
-        >
-          <Pencil />
-        </Button>
-      </div>
+      <h1 className="font-fraunces text-[17px] leading-6 font-semibold break-words text-ink">
+        {name}
+      </h1>
       {tab === 'peaku' ? (
         chat
       ) : (

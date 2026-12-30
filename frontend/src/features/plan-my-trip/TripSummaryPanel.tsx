@@ -1,7 +1,15 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { Backpack, PanelRightClose, PanelRightOpen } from 'lucide-react';
+import {
+  Backpack,
+  CalendarDays,
+  Gauge,
+  Mountain,
+  PanelRightOpen,
+  Route,
+  X,
+} from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -10,6 +18,7 @@ import { difficultyText } from './cardFacts';
 import { MonthNoteCard } from './MonthNoteCard';
 import type { TripMonth } from './preferences';
 import type { PlannedTrip } from './results';
+import { SeasonNote } from './SeasonNote';
 
 const BEFORE_YOU_GO = [
   'Nepal visa',
@@ -20,6 +29,8 @@ const BEFORE_YOU_GO = [
 
 const CARD = 'rounded-[12px] border border-line-subtle bg-surface p-4';
 const HEADING = 'font-fraunces text-[15px] font-semibold text-ink';
+const LINK =
+  'min-h-9 cursor-pointer rounded-md px-1 text-[13px] font-medium text-ink';
 
 const days = (count: number) => `${count} ${count === 1 ? 'day' : 'days'}`;
 
@@ -40,15 +51,16 @@ function Summary({
       Number(trip.trail?.altitude.replace(/\D/g, '') ?? 0),
     ),
   );
-  const tiles = [
-    ['Trips', String(trips.length)],
-    ['Month', month],
-    ['Difficulty', difficultyText(trips)],
-    [
-      'Max altitude',
-      highest > 0 ? `${highest.toLocaleString('en-US')} m` : undefined,
-    ],
-  ].filter((tile): tile is [string, string] => Boolean(tile[1]));
+  const facts = [
+    { icon: Route, label: 'Trips', value: String(trips.length) },
+    { icon: CalendarDays, label: 'Month', value: month },
+    { icon: Gauge, label: 'Difficulty', value: difficultyText(trips) },
+    {
+      icon: Mountain,
+      label: 'Max altitude',
+      value: highest > 0 ? `${highest.toLocaleString('en-US')} m` : undefined,
+    },
+  ].filter((fact) => fact.value);
 
   const over = asked === undefined ? 0 : totalDays - asked;
   return (
@@ -94,11 +106,14 @@ function Summary({
           />
         </div>
       )}
-      <dl className="mt-3 grid grid-cols-2 gap-2">
-        {tiles.map(([label, value]) => (
-          <div key={label} className="rounded-lg bg-[#f9fafc] px-2.5 py-2">
-            <dt className="text-xs text-ink-muted">{label}</dt>
-            <dd className="text-sm font-semibold break-words text-ink">
+      <dl className="mt-2 divide-y divide-line-subtle">
+        {facts.map(({ icon: Icon, label, value }) => (
+          <div key={label} className="flex items-start gap-2 py-2">
+            <dt className="flex shrink-0 items-center gap-2 text-xs leading-5 text-ink-muted">
+              <Icon className="size-4 shrink-0 text-plan-faint" aria-hidden />
+              {label}
+            </dt>
+            <dd className="min-w-0 flex-1 text-right text-[13px] leading-5 font-semibold break-words text-ink">
               {value}
             </dd>
           </div>
@@ -126,12 +141,15 @@ export function TripSummaryPanel({
   packed,
   onPackedChange,
   onPacking,
+  onPrint,
   overlay = false,
 }: {
   /** Lies over the map rather than taking a column beside the content. */
   overlay?: boolean;
-  /** Opens "Packing and safety"; absent where there is no such view. */
+  /** Opens the packing list; absent where there is no such view. */
   onPacking?: () => void;
+  /** Opens the page to print (board D15). */
+  onPrint?: () => void;
   open: boolean;
   onToggle: () => void;
   totalDays: number;
@@ -174,8 +192,8 @@ export function TripSummaryPanel({
             variant="neutral"
             size="icon"
             className="size-11 rounded-[var(--radius-button)]"
-            aria-label="Packing and safety"
-            title="Packing and safety"
+            aria-label="Packing list"
+            title="Packing list"
             onClick={onPacking}
           >
             <Backpack />
@@ -194,28 +212,55 @@ export function TripSummaryPanel({
         place,
       )}
     >
+      {/* The cross sits above the card, not beside Save. */}
       <Button
-        variant="neutral"
+        variant="quiet"
         size="icon"
-        className="size-11 self-end rounded-[var(--radius-button)] print:hidden"
-        aria-label="Minimise trip summary"
+        className="-mt-2 -mr-1.5 -mb-2 size-9 shrink-0 self-end rounded-[var(--radius-button)] print:hidden"
+        aria-label="Close trip summary"
         aria-expanded
         onClick={onToggle}
       >
-        <PanelRightClose />
+        <X />
       </Button>
       <div className={cn(CARD, 'flex flex-col gap-2 print:hidden')}>
         {saveActions}
+        {(onPrint || onPacking) && (
+          <div className="flex justify-between">
+            {onPrint && (
+              <button type="button" className={LINK} onClick={onPrint}>
+                Print
+              </button>
+            )}
+            {onPacking && (
+              <button
+                type="button"
+                className={cn(LINK, 'underline')}
+                onClick={onPacking}
+              >
+                Packing list
+              </button>
+            )}
+          </div>
+        )}
       </div>
+      {month && needsMonthNote(trips) && (
+        <MonthNoteCard month={month} className="w-full" />
+      )}
       <Summary
         totalDays={totalDays}
         asked={asked}
         month={month}
         trips={trips}
       />
-      {month && needsMonthNote(trips) && (
-        <MonthNoteCard month={month} className="w-full" />
-      )}
+      {trips.map(({ id, firstDay, name, trail }) => (
+        <SeasonNote
+          key={`${id}-${firstDay}`}
+          name={name}
+          season={trail?.season}
+          month={month}
+        />
+      ))}
       <section className={CARD}>
         <h2 className={HEADING}>Before you go</h2>
         <ul className="mt-1.5">
@@ -239,16 +284,6 @@ export function TripSummaryPanel({
           ))}
         </ul>
       </section>
-      {onPacking && (
-        <Button
-          variant="neutral"
-          size="md"
-          className="h-12 w-full print:hidden"
-          onClick={onPacking}
-        >
-          Packing and safety
-        </Button>
-      )}
     </aside>
   );
 }

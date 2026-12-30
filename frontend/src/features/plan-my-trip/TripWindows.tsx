@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { TriangleAlert } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -21,7 +20,6 @@ import {
   SHARE_COPIED_LINE,
   SHARE_COPY_MANUAL_LINE,
   SHARE_PEAKU_LINE,
-  SHARE_SAVE_FIRST_LINE,
   SHARE_STOPPED_LINE,
   SHARE_WARNING_LINE,
 } from './peakuCopy';
@@ -30,19 +28,24 @@ import { shareView } from './shareView';
 import { useShareLink } from './useShareLink';
 
 /**
- * The windows behind "Save trip" and "Share link": sign in (P25), name your
- * trip (P26), share (P21) and could not save (P22).
+ * The windows behind "Save trip" and "Share link": sign in (D02), name your
+ * trip (D03), share (D05) and could not save (D08). All have the same shape:
+ * Peaku, a title and a line in the middle, then wide buttons.
  */
 
 const WIDE_BUTTON = 'h-12 w-full';
 
 function Window({
+  title,
+  line,
   onClose,
   className,
   children,
 }: {
+  title: string;
+  line: ReactNode;
   onClose: () => void;
-  className: string;
+  className?: string;
   children: ReactNode;
 }) {
   return (
@@ -50,18 +53,30 @@ function Window({
       <DialogContent
         showCloseButton={false}
         className={cn(
-          'flex max-h-[calc(100dvh-2rem)] flex-col gap-4 overflow-y-auto rounded-3xl bg-white px-7 py-6 font-poppins text-ink',
+          'flex max-h-[calc(100dvh-2rem)] flex-col gap-4 overflow-y-auto rounded-3xl bg-white px-7 py-6 font-poppins text-ink sm:max-w-[480px]',
           className,
         )}
       >
+        <div className="flex flex-col items-center gap-1.5 text-center">
+          <Image
+            src="/images/mascot/peaku save.png"
+            alt=""
+            width={96}
+            height={96}
+            className="size-24 object-contain"
+          />
+          <DialogTitle className="font-fraunces text-[22px] leading-snug font-semibold text-ink">
+            {title}
+          </DialogTitle>
+          <DialogDescription className="text-sm leading-normal text-ink-muted">
+            {line}
+          </DialogDescription>
+        </div>
         {children}
       </DialogContent>
     </Dialog>
   );
 }
-
-const TITLE = 'font-fraunces text-2xl font-semibold leading-snug text-ink';
-const LINE = 'text-[13px] leading-normal text-ink-muted';
 
 export function SignInWindow({
   forShare,
@@ -86,53 +101,44 @@ export function SignInWindow({
     onLogIn();
     onClose();
   };
-  // Creating an account by email only works where email sign-in is on; the
-  // sites use Google, from the sign-in page.
-  const primary = EMAIL_AUTH_ENABLED
-    ? {
-        href: '/signup/',
-        label: forShare ? 'Create account' : 'Create account and save',
-      }
-    : { href: '/login/', label: forShare ? 'Sign in' : 'Sign in and save' };
 
   return (
-    <Window onClose={stay} className="sm:max-w-[500px]">
-      <DialogTitle className={TITLE}>
-        {forShare ? 'Sign in to share your trip' : 'Sign in to save your trip'}
-      </DialogTitle>
-      <DialogDescription className={LINE}>
-        {sessionEnded && 'Your session has ended. '}
-        Saving and sharing need an account, so your trip is kept safe and the
-        share link always shows your latest saved trip. Planning and editing
-        never need one.
-      </DialogDescription>
+    <Window
+      onClose={stay}
+      title={forShare ? 'Share your trip' : 'Save your trip'}
+      line={
+        <>
+          {sessionEnded && 'Your session has ended. '}
+          {forShare
+            ? 'Sign in to share this trip with a link.'
+            : 'Sign in to save this trip, so you can come back and continue planning any time.'}
+        </>
+      }
+    >
       <div className="flex flex-col gap-2.5">
         <Button asChild variant="brand" size="md" className={WIDE_BUTTON}>
-          <Link href={primary.href} onClick={leave}>
-            {primary.label}
+          <Link href="/login/" onClick={leave}>
+            Sign in
           </Link>
         </Button>
+        {/* Creating an account by email only works where email sign-in is on;
+            the sites use Google, from the sign-in page. */}
+        {EMAIL_AUTH_ENABLED && (
+          <Button asChild variant="neutral" size="md" className={WIDE_BUTTON}>
+            <Link href="/signup/" onClick={leave}>
+              Create an account
+            </Link>
+          </Button>
+        )}
         <Button
-          variant="neutral"
+          variant="quiet"
           size="md"
           className={WIDE_BUTTON}
           onClick={stay}
         >
-          Not now, keep editing
+          Not now
         </Button>
       </div>
-      {EMAIL_AUTH_ENABLED && (
-        <p className="text-center text-caption text-ink-muted">
-          Already have an account?{' '}
-          <Link
-            href="/login/"
-            onClick={leave}
-            className="font-semibold text-[#5f7c0d] underline"
-          >
-            Sign in
-          </Link>
-        </p>
-      )}
     </Window>
   );
 }
@@ -151,13 +157,11 @@ export function NameTripWindow({
   );
 
   return (
-    <Window onClose={onClose} className="sm:max-w-[500px]">
-      <div>
-        <DialogTitle className={TITLE}>Name your trip</DialogTitle>
-        <DialogDescription className={LINE}>
-          This name appears on your saved trip and on the link you share.
-        </DialogDescription>
-      </div>
+    <Window
+      onClose={onClose}
+      title="Name your trip"
+      line="Give it a name you'll remember this adventure by."
+    >
       <form
         className="flex flex-col gap-4"
         onSubmit={(event) => {
@@ -175,7 +179,6 @@ export function NameTripWindow({
               value={name}
               maxLength={MAX_TRIP_NAME_LENGTH}
               onChange={(event) => setName(event.target.value)}
-              aria-describedby="trip-name-help"
               className="h-12 rounded-xl pr-20"
             />
             <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-caption text-ink-muted">
@@ -183,10 +186,6 @@ export function NameTripWindow({
             </span>
           </div>
         </div>
-        <p id="trip-name-help" className="text-caption text-ink-muted">
-          Suggested from your trip. Keep it, or write your own. If you leave it
-          empty, we use the suggested name.
-        </p>
         <div className="flex flex-col gap-2.5">
           <Button
             type="submit"
@@ -266,24 +265,16 @@ export function ShareWindow({
   };
 
   return (
-    <Window onClose={onClose} className="sm:max-w-[540px]">
-      <div className="flex items-center gap-3.5">
-        <Image
-          src="/images/mascot/peaku save.png"
-          alt=""
-          width={84}
-          height={84}
-          className="size-[84px] object-contain"
-        />
-        <div>
-          <DialogTitle className={TITLE}>Share your trip</DialogTitle>
-          <DialogDescription className={LINE}>
-            Anyone with the link can view it. They cannot change it.
-          </DialogDescription>
-        </div>
-      </div>
-
-      <p role="status" className="text-caption text-ink-muted empty:hidden">
+    <Window
+      onClose={onClose}
+      className="sm:max-w-[540px]"
+      title="Share your trip"
+      line={SHARE_WARNING_LINE}
+    >
+      <p
+        role="status"
+        className="text-center text-caption text-ink-muted empty:hidden"
+      >
         {share.message ?? status}
       </p>
 
@@ -310,13 +301,14 @@ export function ShareWindow({
               Copy link
             </Button>
           </div>
+          <p className="text-caption text-ink-muted">{SHARE_PEAKU_LINE}</p>
         </div>
       ) : view.state === 'checking' ? (
-        <p role="status" className="text-caption text-ink-muted">
+        <p role="status" className="text-center text-caption text-ink-muted">
           Checking for a link…
         </p>
       ) : view.state === 'unknown' ? (
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center justify-center gap-2.5">
           <p role="alert" className="text-caption text-ink-muted">
             {LINK_UNCHECKED_LINE}
           </p>
@@ -326,7 +318,6 @@ export function ShareWindow({
         </div>
       ) : (
         <div className="flex flex-col gap-2">
-          <p className="text-[13px] text-ink">{SHARE_WARNING_LINE}</p>
           <Button
             variant="brand"
             size="md"
@@ -350,20 +341,13 @@ export function ShareWindow({
         </div>
       )}
 
-      {view.state === 'public' && (
-        <p className="text-caption text-ink-muted">
-          {SHARE_PEAKU_LINE}
-          {needsSave && ` ${SHARE_SAVE_FIRST_LINE}`}
-        </p>
-      )}
-
       <div className="flex flex-wrap items-center justify-end gap-2.5">
         {view.state === 'public' && (
           <>
             <Button
               variant="quiet"
               size="md"
-              className="mr-auto"
+              className="mr-auto px-0 underline"
               disabled={share.busy}
               onClick={async () => {
                 setStatus(null);
@@ -374,13 +358,73 @@ export function ShareWindow({
             </Button>
             <Button asChild variant="neutral" size="md" className="h-12">
               <a href={share.url} target="_blank" rel="noopener noreferrer">
-                Preview shared view
+                See what they see
               </a>
             </Button>
           </>
         )}
         <Button variant="neutral" size="md" className="h-12" onClick={onClose}>
           Done
+        </Button>
+      </div>
+    </Window>
+  );
+}
+
+/**
+ * Asks before a plan longer than the days searched for counts as the trip:
+ * after a trip is added, and again on Save or Share while it is unanswered.
+ */
+export function ConfirmDaysWindow({
+  days,
+  asked,
+  tripName,
+  action,
+  onConfirm,
+  onRemove,
+  onClose,
+}: {
+  days: number;
+  asked: number;
+  /** The trip just added, when that is what raised the question. */
+  tripName?: string;
+  /** What was pressed, when Save or Share raised it. */
+  action?: 'save' | 'share';
+  onConfirm: () => void;
+  /** Takes the added trip out again. */
+  onRemove?: () => void;
+  onClose: () => void;
+}) {
+  return (
+    <Window
+      onClose={onClose}
+      title={
+        action
+          ? `Your ${days}-day trip isn't confirmed yet`
+          : `Make this a ${days}-day trip?`
+      }
+      line={
+        action
+          ? `You asked for ${asked} days. Confirm ${days} days first, then you can ${action} your trip.`
+          : `You asked for ${asked} days. With ${tripName}, your trip is ${days} days.`
+      }
+    >
+      <div className="flex flex-col gap-2.5">
+        <Button
+          variant="brand"
+          size="md"
+          className={WIDE_BUTTON}
+          onClick={onConfirm}
+        >
+          Yes, make it {days} days
+        </Button>
+        <Button
+          variant="neutral"
+          size="md"
+          className={WIDE_BUTTON}
+          onClick={onRemove ?? onClose}
+        >
+          {onRemove ? 'No, remove this trip' : 'Not yet'}
         </Button>
       </div>
     </Window>
@@ -395,24 +439,27 @@ export function SaveFailedWindow({
   onClose: () => void;
 }) {
   return (
-    <Window onClose={onClose} className="sm:max-w-[480px]">
-      <div className="flex items-center gap-3">
-        <span className="flex size-11 flex-none items-center justify-center rounded-[14px] border border-error-line bg-error-surface">
-          <TriangleAlert aria-hidden className="size-5 text-[#c23b3c]" />
-        </span>
-        <DialogTitle className={cn(TITLE, 'text-[22px]')}>
-          We couldn’t save your trip
-        </DialogTitle>
-      </div>
-      <DialogDescription className="text-sm text-ink">
-        Network error. Please try again.
-      </DialogDescription>
-      <div className="flex flex-wrap justify-end gap-2.5">
-        <Button variant="neutral" size="md" onClick={onClose}>
-          Back to trip
-        </Button>
-        <Button variant="brand" size="md" onClick={onRetry}>
+    <Window
+      onClose={onClose}
+      title="We couldn't save your trip"
+      line="Check your internet connection and try again. Keep this page open so you don't lose your trip."
+    >
+      <div className="flex flex-col gap-2.5">
+        <Button
+          variant="brand"
+          size="md"
+          className={WIDE_BUTTON}
+          onClick={onRetry}
+        >
           Try again
+        </Button>
+        <Button
+          variant="neutral"
+          size="md"
+          className={WIDE_BUTTON}
+          onClick={onClose}
+        >
+          Back to trip
         </Button>
       </div>
     </Window>

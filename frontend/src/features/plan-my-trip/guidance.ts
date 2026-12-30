@@ -18,7 +18,7 @@ import type { ItineraryDoc } from './types';
  * guide's HAPE and HACE tips). Sleeping altitude per night is not in our data, so
  * the code uses the trip's maximum elevation (`altitude` in `static/trek.ts`)
  * as a stand-in. They are not the same: a trip can reach 3,000 m on a day hike
- * or pass and sleep lower. Expert must confirm this stand-in.
+ * or pass and sleep lower. The 3,000 m figure is our own decision.
  */
 export const ALTITUDE_GUIDANCE_FROM_M = 3000;
 

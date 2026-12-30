@@ -84,10 +84,6 @@ export function loadingSteps(request: PeakuRequest): string[] {
   ];
 }
 
-/** The "Ask Peaku" reply while searching, where the button reads "Edit filters". */
-export const CHAT_REPLY_LOOKING_LINE =
-  "I can't answer messages yet. Press Edit filters to change your choices.";
-
 /** The same reply in the day editor. */
 export const CHAT_REPLY_EDITOR_LINE =
   "I can't answer messages yet. Use the buttons to change your trip.";
@@ -167,10 +163,10 @@ export const SIGN_IN_TO_SHARE_LINE = 'Sign in to share this trip.';
 
 /** Share link (step 23b). */
 export const SHARE_WARNING_LINE =
-  'Anyone with the link can see this trip, including your notes.';
-/** Under the link: the window's title already says who can see it. */
+  'Anyone with the link can see this trip, including your notes. They cannot change it.';
+/** Under the link: the line above already says who can see it. */
 export const SHARE_PEAKU_LINE =
-  'It shows your latest saved trip, including your notes.';
+  'The link shows your latest saved trip. Save again after you make changes.';
 export const SHARE_FAILED_LINE =
   "I couldn't reach Trails Nepal, so nothing was changed. Please try again.";
 export const SHARE_SAVE_FIRST_LINE =
@@ -187,6 +183,6 @@ export const SHARE_COPY_MANUAL_LINE =
 /** Read-only shared page. */
 export const SHARED_PLAN_GONE_TITLE = 'This trip link does not work';
 export const SHARED_PLAN_GONE_LINE =
-  'Check that you copied the whole link, or ask the sender for a new one.';
+  'Check that you copied the whole link, or ask the sender for a new one. They may have stopped sharing it.';
 export const SHARED_PLAN_PREVIEW_LINE =
   "Shared trips aren't available on this preview.";

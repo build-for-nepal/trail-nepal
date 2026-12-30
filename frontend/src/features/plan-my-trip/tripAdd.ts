@@ -5,7 +5,7 @@ import { inSeason } from './catalogMatch';
 import { MAX_SEGMENT_DAYS, MAX_TOTAL_DAYS } from './constants';
 import { MONTHS, type RecommendationRequest } from './preferences';
 import { planChoices } from './tripCards';
-import type { ItineraryDoc, Segment } from './types';
+import type { ItineraryDoc, PlanOption, Segment } from './types';
 
 /**
  * Adding a whole trip to a plan. The list is the site's own treks, hikes and
@@ -33,8 +33,7 @@ export interface CatalogTrip {
 }
 
 // These mirror `backend/src/modules/planner/internal/rules.ts` and `hubs.ts`.
-// If a rule changes there, change it here too. An expert must confirm all of
-// them.
+// If a rule changes there, change it here too.
 const MOUNTAIN_FLIGHT_SLUGS = new Set([
   'ebc-trek',
   'gokyo-valley-trek',
@@ -156,6 +155,41 @@ export function addTrip(
   };
 }
 
+const PLAN_LEVELS: Record<
+  Trek['difficulty'],
+  NonNullable<PlanOption['level']>
+> = {
+  Easy: 'easy',
+  Moderate: 'moderate',
+  Challenging: 'challenging',
+  Difficult: 'challenging',
+  Strenuous: 'challenging',
+};
+
+/**
+ * A plan holding one trip picked from the site's list (boards D10 and D11). It
+ * was not scored, so it carries no match. Null when there is no such trip.
+ */
+export function singleTripPlan(
+  slug: string,
+  dayNumbers: number[] | null,
+): PlanOption | null {
+  const trip = catalogTrip(slug);
+  const empty: ItineraryDoc = { schemaVersion: 1, totalDays: 0, segments: [] };
+  const doc = addTrip(empty, slug, dayNumbers);
+  if (!trip || doc === empty) return null;
+  return {
+    // The server's options start at 1, so this one has its own draft.
+    rank: 0,
+    criteria: [],
+    why: [],
+    misses: [],
+    nearMisses: [],
+    doc,
+    level: PLAN_LEVELS[trip.difficulty],
+  };
+}
+
 /**
  * Why a trip with no day list takes no activities. A trip added here (its id
  * starts "trip-") lacks one because its details could not load; any other is
@@ -215,8 +249,9 @@ const MAX_SUGGESTIONS = 3;
 
 /**
  * Peaku's suggestions: trips that fit the spare days, with any rest and spare
- * day they need. Out of season, above the level asked, or a high trek too soon
- * after another is never suggested. Longest first.
+ * day they need. Above the level asked, or a high trek too soon after another,
+ * is never suggested. In season first, then longest first; a trip out of season
+ * is shown with a warning.
  */
 export function suggestTrips(
   doc: ItineraryDoc,
@@ -229,11 +264,12 @@ export function suggestTrips(
     request.difficulty as 'easy' | 'moderate' | 'challenging'
   ];
   const noHighTrek = tooSoonForHighTrek(doc);
+  const offSeason = (trip: CatalogTrip) =>
+    Number(!inSeason(trip.season, month));
   return TRIP_CATALOG.filter(
     (trip) =>
       !addProblem(doc, trip) &&
       trip.days + (MOUNTAIN_FLIGHT_SLUGS.has(trip.slug) ? 1 : 0) <= spare &&
-      inSeason(trip.season, month) &&
       LEVEL_RANK[trip.difficulty] <= (maxLevel ?? 3) &&
       !(
         noHighTrek &&
@@ -241,7 +277,7 @@ export function suggestTrips(
         trip.altitudeMeters >= HIGH_ELEVATION_M
       ),
   )
-    .sort((a, b) => b.days - a.days)
+    .sort((a, b) => offSeason(a) - offSeason(b) || b.days - a.days)
     .slice(0, MAX_SUGGESTIONS);
 }
 

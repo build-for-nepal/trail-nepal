@@ -43,12 +43,13 @@ function useTrack(slug: string): TrackPoint[] | null {
 
 /**
  * The trip's route with its stops, the selected day's stretch of it and the
- * elevation card. Trek stops are numbered by plan day; a hike keeps its route
- * sections. It fills the box it is put in.
+ * elevation card. Trek stops are numbered like the day list; a hike keeps its
+ * route sections. It fills the box it is put in.
  */
 export function RouteMap({
   slug,
   entries,
+  daysBefore,
   selectedDay,
   onSelectDay,
   panelOpen,
@@ -56,6 +57,8 @@ export function RouteMap({
   slug: string;
   /** The plan days of this trip only. */
   entries: DetailedDayEntry[];
+  /** Plan days before the ones on screen: taken off every number shown. */
+  daysBefore: number;
   selectedDay: number;
   onSelectDay: (day: number) => void;
   /** The summary panel lies over the right of the map. */
@@ -85,13 +88,13 @@ export function RouteMap({
       byIndex[index] = planDay;
       return {
         ...day,
-        day: planDay === undefined ? day.day : String(planDay),
+        day: planDay === undefined ? day.day : String(planDay - daysBefore),
         // 'section' popups carry no "Day" label and no elevation cell.
         variant: 'section' as const,
       };
     });
     return { waypoints, byIndex };
-  }, [slug, key, hike, hikeDay]);
+  }, [slug, key, hike, hikeDay, daysBefore]);
 
   const loaded = useTrack(slug);
   const track = loaded ?? NO_TRACK;
@@ -171,7 +174,7 @@ export function RouteMap({
         <MapElevationCard
           track={track}
           maxAltitude={trail && altitudeValue(trail)}
-          day={tripDay ? selectedDay : undefined}
+          day={tripDay ? selectedDay - daysBefore : undefined}
           section={section}
         />
       </div>

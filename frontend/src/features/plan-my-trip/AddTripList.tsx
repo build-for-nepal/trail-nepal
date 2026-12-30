@@ -12,6 +12,8 @@ import {
 import { Input } from '@/components/ui/input';
 import { TRAILS } from '@/static/trek';
 import { altitudeValue, kindName } from './cardFacts';
+import type { TripMonth } from './preferences';
+import { SeasonNote } from './SeasonNote';
 import {
   addProblem,
   isInPlan,
@@ -30,11 +32,14 @@ const days = (count: number) => `${count} ${count === 1 ? 'day' : 'days'}`;
 /** One of Peaku's suggestions in the sidebar. */
 export function TripRow({
   trip,
+  month,
   problem,
   busy,
   onAdd,
 }: {
   trip: CatalogTrip;
+  /** The plan's month, when known. */
+  month?: TripMonth;
   /** Why it cannot be added, or null. */
   problem: string | null;
   busy: boolean;
@@ -47,6 +52,7 @@ export function TripRow({
           {trip.name}
         </p>
         <p className="text-caption text-ink-muted">{tripFacts(trip)}</p>
+        <SeasonNote season={trip.season} month={month} />
         {problem && <p className="text-caption text-ink-muted">{problem}.</p>}
       </div>
       <span className="rounded-full border border-line px-2.5 py-1 text-caption text-ink">
@@ -71,12 +77,14 @@ function WindowRow({
   trip,
   doc,
   asked,
+  month,
   busy,
   onAdd,
 }: {
   trip: CatalogTrip;
   doc: ItineraryDoc;
   asked?: number;
+  month?: TripMonth;
   busy: boolean;
   onAdd: (slug: string) => void;
 }) {
@@ -112,6 +120,7 @@ function WindowRow({
         {trail?.description && (
           <p className="text-[13px] text-ink-muted">{trail.description}</p>
         )}
+        <SeasonNote season={trip.season} month={month} />
         {problem && <p className="text-xs text-ink-muted">{problem}.</p>}
       </div>
       <div className="ml-auto flex items-center gap-3">
@@ -138,6 +147,7 @@ function WindowRow({
 export function AddTripWindow({
   doc,
   asked,
+  month,
   busy,
   onAdd,
   onClose,
@@ -145,6 +155,8 @@ export function AddTripWindow({
   doc: ItineraryDoc;
   /** The days the traveller has, when known. */
   asked?: number;
+  /** The plan's month, when known. */
+  month?: TripMonth;
   busy: boolean;
   onAdd: (slug: string) => void;
   onClose: () => void;
@@ -189,6 +201,7 @@ export function AddTripWindow({
               trip={trip}
               doc={doc}
               asked={asked}
+              month={month}
               busy={busy}
               onAdd={onAdd}
             />

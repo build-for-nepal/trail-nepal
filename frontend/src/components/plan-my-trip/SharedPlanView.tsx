@@ -4,10 +4,13 @@ import { useEffect, useState } from 'react';
 import Image from 'next/image';
 
 import { Button } from '@/components/ui/button';
-import { elevationByDay } from '@/features/plan-my-trip/editorModel';
-import { ElevationChart } from '@/features/plan-my-trip/ElevationChart';
-import { AltitudeAdvice } from '@/features/plan-my-trip/AltitudeAdvice';
-import { planGuidance } from '@/features/plan-my-trip/guidance';
+import { altitudeValue, kindName } from '@/features/plan-my-trip/cardFacts';
+import {
+  dayLabel,
+  plannedTrips,
+  type PlannedTrip,
+} from '@/features/plan-my-trip/results';
+import { dayRangeText } from '@/features/plan-my-trip/tripCards';
 import {
   SHARED_PLAN_GONE_LINE,
   SHARED_PLAN_GONE_TITLE,
@@ -18,6 +21,7 @@ import {
   catalogPosition,
   entryActivities,
   listDaysDetailed,
+  segmentSpans,
 } from '@/features/plan-my-trip/itinerary';
 import { useTrekDays } from '@/features/plan-my-trip/useTrekDays';
 import { segmentTitle } from '@/features/plan-my-trip/segmentLabels';
@@ -47,12 +51,6 @@ function TravellerTag() {
   );
 }
 
-const metres = (value: number) => `${value.toLocaleString('en-US')} m`;
-
-function dayCount(days: number): string {
-  return `${days} ${days === 1 ? 'day' : 'days'}`;
-}
-
 function PlanMyOwn() {
   return (
     // A plain link on purpose: a full page load starts a new analytics
@@ -76,16 +74,157 @@ function Unavailable({ title, message }: { title: string; message: string }) {
       <Image
         src="/images/mascot/peaku binoculars.png"
         alt=""
-        width={220}
-        height={220}
-        className="size-[220px] object-contain"
+        width={200}
+        height={200}
+        className="size-[200px] object-contain"
       />
-      <h1 className="font-fraunces text-[30px] font-semibold leading-tight text-ink">
+      <h1 className="font-fraunces text-[28px] font-semibold leading-tight text-ink">
         {title}
       </h1>
       <p className="max-w-[420px] text-body text-ink-muted">{message}</p>
       <PlanMyOwn />
     </section>
+  );
+}
+
+type Entry = ReturnType<typeof listDaysDetailed>[number];
+
+/** The day rows of one trip, or of one arrival, travel or rest day. */
+function DayRows({ entries }: { entries: Entry[] }) {
+  return (
+    <ol>
+      {entries.map((entry) => {
+        const { day, segment, offset, kind, hasFlight, addedRest } = entry;
+        const title = entry.title ?? segmentTitle(segment);
+        const note = segment.notes?.[offset];
+        const activities = [
+          ...(segment.activities ?? []),
+          ...entryActivities(segment, offset),
+        ];
+        const position = catalogPosition(segment, offset);
+        const label = sharedDayLabel({
+          segmentKind: segment.kind,
+          tripType: (segment.slug && TRIP_TYPES.get(segment.slug)) || 'other',
+          isRest: addedRest || kind === 'rest',
+          hasFlight,
+          hasDayData: entry.catalogDayNumber !== null,
+          n: position.n,
+          total: position.total,
+        });
+        const facts = [
+          entry.durationText,
+          entry.listedAltitudeMeters !== null &&
+            `${entry.listedAltitudeMeters.toLocaleString('en-US')} m`,
+        ].filter(Boolean);
+        return (
+          <li
+            key={day}
+            className="flex flex-wrap gap-x-4 gap-y-1 border-t border-plan-line py-3 first:border-t-0"
+          >
+            <span className="w-14 shrink-0 text-[13px] font-medium text-plan-muted">
+              Day {day}
+            </span>
+            <div className="min-w-0 flex-1 basis-40">
+              <h3 className="font-poppins text-sm font-medium text-plan-text">
+                {title}
+              </h3>
+              {label !== title && (
+                <p className="text-xs text-plan-muted">{label}</p>
+              )}
+              {activities.length > 0 && (
+                <ul className="mt-1 list-disc pl-5 text-[13px] text-plan-text">
+                  {activities.map((line, index) => (
+                    <li key={index}>
+                      {line}
+                      <TravellerTag />
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {note && (
+                <p className="mt-1 text-[13px] whitespace-pre-wrap text-plan-muted">
+                  {note}
+                  <TravellerTag />
+                </p>
+              )}
+            </div>
+            {facts.length > 0 && (
+              <span className="text-[13px] text-plan-muted">
+                {facts.join(' · ')}
+              </span>
+            )}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+const CARD = 'rounded-control border border-plan-line bg-surface';
+
+function TripCard({
+  trip,
+  entries,
+  startsOpen,
+}: {
+  trip: PlannedTrip;
+  entries: Entry[];
+  startsOpen: boolean;
+}) {
+  const [open, setOpen] = useState(startsOpen);
+  const { trail } = trip;
+  const altitude = trail && altitudeValue(trail);
+  const daysId = `days-${trip.firstDay}`;
+  return (
+    <article className={cn(CARD, 'p-4')}>
+      <div className="flex flex-wrap items-center gap-4">
+        {trail?.imageUrl && (
+          <Image
+            src={trail.imageUrl}
+            alt=""
+            width={120}
+            height={84}
+            className="h-[84px] w-[120px] shrink-0 rounded-lg object-cover"
+          />
+        )}
+        <div className="min-w-0 flex-1 basis-48">
+          <p className="text-xs text-[#5f7c0d]">
+            {[
+              trail && kindName(trail),
+              dayRangeText(trip.firstDay, trip.lastDay),
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          </p>
+          <h2 className="font-fraunces text-[17px] leading-6 font-semibold break-words text-plan-text">
+            {trip.name}
+          </h2>
+          <p className="text-[13px] text-plan-muted">
+            {[trail?.difficulty, altitude && `Max altitude ${altitude}`]
+              .filter(Boolean)
+              .join(' · ')}
+          </p>
+        </div>
+        <Button
+          type="button"
+          variant="neutral"
+          size="md"
+          aria-expanded={open}
+          aria-controls={daysId}
+          aria-label={`${open ? 'Hide' : 'Show'} days: ${trip.name}`}
+          onClick={() => setOpen((value) => !value)}
+        >
+          {open ? 'Hide days' : 'Show days'}
+        </Button>
+      </div>
+      <div
+        id={daysId}
+        hidden={!open}
+        className="mt-3 border-t border-plan-line"
+      >
+        <DayRows entries={entries} />
+      </div>
+    </article>
   );
 }
 
@@ -100,99 +239,26 @@ function PlanBody({ doc }: { doc: ItineraryDoc }) {
   );
   const { trekDays } = useTrekDays(slugs);
   const entries = listDaysDetailed(doc, trekDays);
-  // Null unless every trip day has a figure: no chart and no top altitude then.
-  const points = elevationByDay(entries);
+  const trips = plannedTrips({ doc });
 
   return (
-    <div
-      className={cn(
-        'grid items-start gap-6',
-        points && 'lg:grid-cols-[minmax(0,560px)_minmax(0,1fr)]',
-      )}
-    >
-      <div
-        className={cn(
-          'min-w-0 rounded-panel bg-surface px-6 py-4',
-          !points && 'mx-auto w-full max-w-3xl',
-        )}
-      >
-        <h2 className="font-fraunces text-[22px] font-semibold text-ink">
-          {dayCount(doc.totalDays)}
-        </h2>
-        {points && (
-          <p className="text-[13px] text-ink-muted">
-            Max altitude{' '}
-            {metres(Math.max(...points.map((point) => point.meters)))}
-          </p>
-        )}
-        {planGuidance(doc).highTrips.length > 0 && (
-          <AltitudeAdvice className="mb-2.5" />
-        )}
-        <ol>
-          {entries.map((entry) => {
-            const { day, segment, offset, kind, hasFlight, addedRest } = entry;
-            const note = segment.notes?.[offset];
-            const activities = [
-              ...(segment.activities ?? []),
-              ...entryActivities(segment, offset),
-            ];
-            const position = catalogPosition(segment, offset);
-            const label = sharedDayLabel({
-              segmentKind: segment.kind,
-              tripType:
-                (segment.slug && TRIP_TYPES.get(segment.slug)) || 'other',
-              isRest: addedRest || kind === 'rest',
-              hasFlight,
-              hasDayData: entry.catalogDayNumber !== null,
-              n: position.n,
-              total: position.total,
-            });
-            return (
-              <li
-                key={day}
-                className="flex gap-3.5 border-t border-line-subtle py-3"
-              >
-                <span className="flex size-8 flex-none items-center justify-center rounded-full border-2 border-action bg-surface text-[13px] font-semibold text-[#333]">
-                  <span className="sr-only">Day </span>
-                  {day}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <h3 className="text-[13px] font-semibold text-ink">
-                    {entry.title ?? segmentTitle(segment)}
-                  </h3>
-                  <p className="text-caption text-ink-muted">
-                    {[label, entry.durationText].filter(Boolean).join(' · ')}
-                  </p>
-                  {activities.length > 0 && (
-                    <ul className="mt-1 list-disc pl-5 text-[13px] text-ink">
-                      {activities.map((line, index) => (
-                        <li key={index}>
-                          {line}
-                          <TravellerTag />
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                  {note && (
-                    <p className="mt-1 whitespace-pre-wrap text-[13px] text-ink-muted">
-                      {note}
-                      <TravellerTag />
-                    </p>
-                  )}
-                </div>
-                {entry.listedAltitudeMeters !== null && (
-                  <span className="flex-none text-[13px] font-semibold text-ink">
-                    <span className="sr-only">Altitude </span>
-                    {metres(entry.listedAltitudeMeters)}
-                  </span>
-                )}
-              </li>
-            );
-          })}
-        </ol>
-      </div>
-      {/* No day is picked here, so no bar is highlighted. */}
-      {points && <ElevationChart points={points} selectedDay={0} />}
+    <div className="flex flex-col gap-3">
+      {segmentSpans(doc).map(({ segment, firstDay, lastDay }) => {
+        const days = entries.slice(firstDay - 1, lastDay);
+        const trip = trips.find((item) => item.firstDay === firstDay);
+        return trip ? (
+          <TripCard
+            key={firstDay}
+            trip={trip}
+            entries={days}
+            startsOpen={trip === trips[0]}
+          />
+        ) : (
+          <div key={segment.id} className={cn(CARD, 'px-4')}>
+            <DayRows entries={days} />
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -268,15 +334,38 @@ export default function SharedPlanView({ token }: { token: string }) {
 
   const { doc } = result;
   const title = result.title?.trim() || defaultTitle(doc);
+  const trips = plannedTrips({ doc });
+  const highest = Math.max(
+    0,
+    ...trips.map((trip) =>
+      Number(trip.trail?.altitude.replace(/\D/g, '') ?? 0),
+    ),
+  );
 
   return (
-    <section className="mx-auto w-full max-w-6xl min-w-0">
-      <header className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-panel bg-surface px-6 py-4">
-        <div className="min-w-0">
-          <h1 className="break-words font-fraunces text-[21px] font-semibold text-ink">
+    <section className="mx-auto w-full max-w-[920px] min-w-0 font-poppins">
+      <header className="mb-5 flex flex-wrap items-center justify-between gap-4">
+        <div className="min-w-0 flex-1 basis-72">
+          <p className="text-[13px] font-medium text-plan-muted">
+            Shared trip · view only
+          </p>
+          <h1 className="font-fraunces text-[26px] leading-tight font-semibold break-words text-plan-text">
             {title}
           </h1>
-          <p className="text-caption text-ink-muted">Shared trip · view only</p>
+          <p className="mt-1 text-sm text-plan-muted">
+            {[
+              trips.length > 0 &&
+                `${trips.length} ${trips.length === 1 ? 'trip' : 'trips'}`,
+              dayLabel(doc.totalDays),
+              // Only when it is known for every trip.
+              highest > 0 &&
+                trips.every((trip) => trip.trail) &&
+                `Max altitude ${highest.toLocaleString('en-US')} m`,
+              trips.length > 1 && "Travel between trips isn't counted.",
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          </p>
         </div>
         <PlanMyOwn />
       </header>

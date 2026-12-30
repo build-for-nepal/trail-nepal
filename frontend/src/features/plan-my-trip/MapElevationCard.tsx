@@ -59,14 +59,14 @@ export function MapElevationCard({
   return (
     <section
       aria-label="Route elevation"
-      className="pointer-events-auto w-full max-w-[708px] rounded-2xl bg-surface/95 px-3.5 pt-2 pb-2.5 shadow-soft"
+      className="pointer-events-auto w-full max-w-[520px] rounded-2xl bg-surface/95 px-3 pt-1 pb-2 shadow-soft"
     >
       <div className="flex items-center gap-2">
-        <dl className="flex min-w-0 flex-1 flex-wrap gap-x-4 gap-y-1">
+        <dl className="flex min-w-0 flex-1 flex-wrap gap-x-3 gap-y-0.5">
           {tiles.map(([label, value, colour]) => (
             <div key={label}>
               <dt className="text-xs text-ink-muted">{label}</dt>
-              <dd className={cn('text-base font-semibold text-ink', colour)}>
+              <dd className={cn('text-[13px] font-semibold text-ink', colour)}>
                 {value}
               </dd>
             </div>
@@ -75,7 +75,7 @@ export function MapElevationCard({
         <Button
           variant="quiet"
           size="icon"
-          className="size-11 shrink-0 rounded-[var(--radius-button)]"
+          className="size-9 shrink-0 rounded-[var(--radius-button)]"
           aria-label={open ? 'Hide elevation graph' : 'Show elevation graph'}
           aria-expanded={open}
           onClick={() => setOpen((value) => !value)}

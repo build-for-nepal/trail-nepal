@@ -2,14 +2,6 @@ import type { ElevationByDay } from './editorModel';
 
 const metres = (value: number) => value.toLocaleString('en-US');
 
-/** Drawn at this size in the 300px panel, so 12px text stays 12px. */
-const WIDTH = 268;
-const HEIGHT = 124;
-const LEFT = 24;
-const RIGHT = 246;
-const TOP = 26;
-const BOTTOM = 92;
-
 /** Above this many days only the highest and lowest points are labelled. */
 const LABEL_ALL_UP_TO = 6;
 
@@ -62,7 +54,7 @@ export function TrackChart({
       aria-label={`Elevation along the route, ${metres(Math.round(Math.max(...elevations)))} m at its highest${shaded && day ? `. Day ${day} is highlighted` : ''}.`}
     >
       <div className="flex gap-2">
-        <div className="relative h-[108px] min-w-0 flex-1">
+        <div className="relative h-[72px] min-w-0 flex-1">
           <svg
             viewBox="0 0 100 100"
             preserveAspectRatio="none"
@@ -116,7 +108,10 @@ export function TrackChart({
           {shaded && day !== undefined && (
             <span
               aria-hidden
-              className="absolute bottom-0.5 -translate-x-1/2 text-xs font-semibold whitespace-nowrap text-[#4d6609]"
+              // Kept clear of the line: on top when the day is walked low.
+              className={`absolute -translate-x-1/2 text-xs font-semibold whitespace-nowrap text-[#4d6609] ${
+                y(track[shaded.from]!.e) > 50 ? 'top-0' : 'bottom-0.5'
+              }`}
               // Placed from the data, so only known while the page runs.
               style={{
                 left: `${Math.min(92, Math.max(8, from + width / 2))}%`,
@@ -126,7 +121,7 @@ export function TrackChart({
             </span>
           )}
         </div>
-        <div aria-hidden className="relative h-[108px] w-[52px] shrink-0">
+        <div aria-hidden className="relative h-[72px] w-[52px] shrink-0">
           {heights.map((e) => (
             <span
               key={e}
@@ -151,82 +146,86 @@ export function TrackChart({
 }
 
 /**
- * The line of each trip day's listed altitude. Shown only when every trip day
- * has a figure.
+ * The line of each trip day's listed altitude, on a trek's Overview (board B4).
+ * Shown only when every trip day has a figure. It stretches like `TrackChart`,
+ * so the labels are HTML here too.
  */
-export function ElevationChart({
-  points,
-  selectedDay,
-}: {
-  points: ElevationByDay[];
-  /** Drawn as a larger dot. */
-  selectedDay?: number;
-}) {
+export function ElevationChart({ points }: { points: ElevationByDay[] }) {
   const values = points.map((point) => point.meters);
   const highest = Math.max(...values);
   const lowest = Math.min(...values);
+  // In percent. The gaps at the sides and the top hold the labels.
   const x = (index: number) =>
-    LEFT + (index * (RIGHT - LEFT)) / Math.max(1, points.length - 1);
+    6 + (index * 88) / Math.max(1, points.length - 1);
   const y = (value: number) =>
-    BOTTOM -
-    ((value - lowest) / Math.max(1, highest - lowest)) * (BOTTOM - TOP);
+    92 - ((value - lowest) / Math.max(1, highest - lowest)) * 68;
   const line = points
     .map((point, i) => `${i ? 'L' : 'M'}${x(i)} ${y(point.meters)}`)
     .join(' ');
-  const few = points.length <= LABEL_ALL_UP_TO;
   const labelled = (index: number) =>
-    few ||
+    points.length <= LABEL_ALL_UP_TO ||
     index === values.indexOf(highest) ||
     index === values.indexOf(lowest);
-  // Every day number when they fit, else every second, third and so on.
-  const step = Math.ceil(points.length / 10);
+  // Every day when they fit, else every second, third and so on.
+  const step = Math.ceil(points.length / LABEL_ALL_UP_TO);
 
   return (
-    <figure className="rounded-[12px] border border-line-subtle pt-2.5 pb-1">
-      <figcaption className="px-3 text-[13px] font-semibold text-ink">
-        Elevation (m)
-      </figcaption>
-      <svg
-        viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-        role="img"
-        aria-label={`Elevation by day: ${points
-          .map((point) => `day ${point.day} ${metres(point.meters)} m`)
-          .join(', ')}`}
-        className="mx-auto block w-full max-w-[300px] font-poppins text-[12px]"
-      >
-        <path
-          d={`${line} L${x(points.length - 1)} 98 L${x(0)} 98 Z`}
-          className="fill-tint"
-        />
-        <path
-          d={line}
-          fill="none"
-          strokeWidth="2"
-          strokeLinejoin="round"
-          className="stroke-action"
-        />
+    <div
+      role="img"
+      aria-label={`Elevation by day: ${points
+        .map((point) => `day ${point.day} ${metres(point.meters)} m`)
+        .join(', ')}`}
+      className="font-poppins text-xs"
+    >
+      <div className="relative h-[110px]">
+        <svg
+          viewBox="0 0 100 100"
+          preserveAspectRatio="none"
+          aria-hidden
+          className="block size-full"
+        >
+          <path
+            d={`${line} L${x(points.length - 1)} 100 L${x(0)} 100 Z`}
+            className="fill-tint"
+          />
+          <path
+            d={line}
+            fill="none"
+            strokeWidth="2"
+            strokeLinejoin="round"
+            vectorEffect="non-scaling-stroke"
+            className="stroke-action"
+          />
+        </svg>
         {points.map((point, i) => (
-          <g key={point.day} textAnchor="middle">
-            <circle
-              cx={x(i)}
-              cy={y(point.meters)}
-              r={point.day === selectedDay ? 5 : 3}
-              className="fill-action"
-            />
+          <span
+            key={point.day}
+            className="absolute size-[7px] -translate-1/2 rounded-full bg-action"
+            // Placed from the data, so only known while the page runs.
+            style={{ left: `${x(i)}%`, top: `${y(point.meters)}%` }}
+          >
             {labelled(i) && (
-              <text x={x(i)} y={y(point.meters) - 9} className="fill-ink">
+              <span className="absolute bottom-2.5 left-1/2 -translate-x-1/2 text-ink">
                 {metres(point.meters)}
-              </text>
+              </span>
             )}
-            {i % step === 0 && (
-              <text x={x(i)} y="116" className="fill-ink-muted">
-                {point.day}
-              </text>
-            )}
-          </g>
+          </span>
         ))}
-      </svg>
-      <p className="px-3 text-center text-xs text-ink-muted">Day</p>
-    </figure>
+      </div>
+      <div className="relative mt-1 h-[18px] text-ink-muted">
+        {points.map(
+          (point, i) =>
+            i % step === 0 && (
+              <span
+                key={point.day}
+                className="absolute -translate-x-1/2 whitespace-nowrap"
+                style={{ left: `${x(i)}%` }}
+              >
+                Day {point.day}
+              </span>
+            ),
+        )}
+      </div>
+    </div>
   );
 }

@@ -16,6 +16,7 @@ import {
   tripFacts,
   type DayRowFacts,
 } from './cardFacts';
+import { ExampleAlert } from './ExampleAlert';
 import { LOW_MATCH_LINE } from './peakuCopy';
 import {
   dayLabel,
@@ -24,6 +25,8 @@ import {
   plannedTrips,
   type PlannedTrip,
 } from './results';
+import type { TripMonth } from './preferences';
+import { SeasonNote } from './SeasonNote';
 import { segmentTitle } from './segmentLabels';
 import type { PlanOption } from './types';
 import { useTrekDays } from './useTrekDays';
@@ -146,6 +149,8 @@ type Props = {
   only?: boolean;
   /** Days the traveller asked for. */
   asked: number;
+  /** The month searched for: a trip outside its best season says so. */
+  month: TripMonth;
   /** A live plan the server flagged as a weak fit. */
   lowMatch?: boolean;
   buttonLabel?: string;
@@ -158,6 +163,7 @@ export function OptionCard({
   best,
   only = false,
   asked,
+  month,
   lowMatch = false,
   buttonLabel = 'Plan this trip',
   onPlan,
@@ -241,6 +247,15 @@ export function OptionCard({
           {tripFacts(first, true)}
         </p>
       )}
+      {trips.map((trip) => (
+        <SeasonNote
+          key={`${trip.id}-${trip.firstDay}`}
+          name={single ? undefined : trip.name}
+          season={trip.trail?.season}
+          month={month}
+        />
+      ))}
+      {single && !best && first.trail && <ExampleAlert slug={first.trail.id} />}
       {!single && (
         <ul
           className={cn(
@@ -331,7 +346,7 @@ export function OptionCard({
         <div className="min-w-0">
           <p className="text-sm text-plan-muted">{dayNote(option, asked)}</p>
           <p className="text-xs font-medium text-plan-faint">
-            Day-by-day plan and packing list you can edit
+            Day-by-day plan you can edit, plus a packing list
           </p>
         </div>
         <Button

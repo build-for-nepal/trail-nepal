@@ -13,18 +13,27 @@ export function startsOnATrip(doc: ItineraryDoc): boolean {
   return doc.segments[0]?.kind === 'block';
 }
 
+/**
+ * The days a plan is measured against: what was searched for, or the longer
+ * length the traveller has since confirmed. A plan that gets shorter again is
+ * measured against its own length, never below what was searched for.
+ */
+export function acceptedDays(
+  asked: number | undefined,
+  confirmed: number | undefined,
+  total: number,
+): number | undefined {
+  if (asked === undefined) return undefined;
+  return Math.max(asked, Math.min(total, confirmed ?? 0));
+}
+
 /** Which of the plan's two notices apply, on every screen that shows them. */
 export function planNotices(
   doc: ItineraryDoc,
   asked: number | undefined,
-  keptDays: number | null,
 ): { overDays: boolean; arrival: boolean } {
   return {
-    // Answered with "Keep n days" until the length changes again.
-    overDays:
-      asked !== undefined &&
-      doc.totalDays > asked &&
-      keptDays !== doc.totalDays,
+    overDays: asked !== undefined && doc.totalDays > asked,
     arrival: startsOnATrip(doc) && canAddDay(doc),
   };
 }

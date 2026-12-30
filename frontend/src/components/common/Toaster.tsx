@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import Image from 'next/image';
 import { Check, TriangleAlert, XIcon } from 'lucide-react';
 import { useToastStore } from '@/store/toastStore';
 
@@ -31,16 +32,26 @@ export function Toaster() {
       key={toast.id}
       className="fixed bottom-6 right-4 z-[1000] flex w-[calc(100%-2rem)] max-w-[420px] sm:right-6 items-start gap-3 rounded-2xl bg-white p-4 shadow-xl ring-1 ring-[#D9DCD3] animate-in fade-in slide-in-from-bottom-4 motion-reduce:animate-none"
     >
-      <span
-        aria-hidden="true"
-        className={`flex size-8 shrink-0 items-center justify-center rounded-full text-white ${isError ? 'bg-red-500' : 'bg-[#8cc63f]'}`}
-      >
-        {isError ? (
-          <TriangleAlert className="size-4" />
-        ) : (
-          <Check className="size-4" strokeWidth={3} />
-        )}
-      </span>
+      {toast.picture ? (
+        <Image
+          src={toast.picture}
+          alt=""
+          width={56}
+          height={56}
+          className="size-14 shrink-0 object-contain"
+        />
+      ) : (
+        <span
+          aria-hidden="true"
+          className={`flex size-8 shrink-0 items-center justify-center rounded-full text-white ${isError ? 'bg-red-500' : 'bg-[#8cc63f]'}`}
+        >
+          {isError ? (
+            <TriangleAlert className="size-4" />
+          ) : (
+            <Check className="size-4" strokeWidth={3} />
+          )}
+        </span>
+      )}
 
       <div className="min-w-0 flex-1">
         <p className="font-fraunces text-base font-semibold leading-tight text-[#2D2F27]">

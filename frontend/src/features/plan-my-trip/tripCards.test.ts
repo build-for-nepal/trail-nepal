@@ -6,6 +6,7 @@ import {
   dayRangeText,
   moveTripTo,
   planChoices,
+  shownDays,
   tripGroups,
 } from './tripCards';
 import type { ItineraryDoc, Segment } from './types';
@@ -41,6 +42,22 @@ describe('trip groups', () => {
         group.spans.map((span) => span.segment.id).join('+'),
       ),
     ).toEqual(['arrival+a+seg-rest', 'b', 'c+free-1']);
+  });
+});
+
+describe('day numbers on screen', () => {
+  it('start from 1 in each trip and count only its days', () => {
+    expect(
+      tripGroups(segmentSpans(doc)).map((group) => shownDays(group.spans)),
+    ).toEqual([
+      { before: 0, total: 7 },
+      { before: 7, total: 3 },
+      { before: 10, total: 2 },
+    ]);
+  });
+
+  it('are the plan days when the whole plan is shown', () => {
+    expect(shownDays(segmentSpans(doc))).toEqual({ before: 0, total: 12 });
   });
 });
 

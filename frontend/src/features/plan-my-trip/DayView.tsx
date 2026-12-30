@@ -51,6 +51,7 @@ function addedBy(entry: DetailedDayEntry): string | null {
 /** The selected day: only what the plan and data hold. */
 export function DayView({
   entry,
+  dayNumber,
   totalDays,
   highAltitude,
   planActions,
@@ -61,6 +62,8 @@ export function DayView({
   onEditNote,
 }: {
   entry: DetailedDayEntry;
+  /** The day's number and the day count, both for the days on screen. */
+  dayNumber: number;
   totalDays: number;
   /** A trip on screen goes high enough for our altitude advice. */
   highAltitude: boolean;
@@ -149,7 +152,7 @@ export function DayView({
           </>
         )}
         <p className="relative text-xs font-semibold">
-          Day {entry.day} of {totalDays}
+          Day {dayNumber} of {totalDays}
         </p>
         <h2 className="relative font-fraunces text-[26px] leading-[34px] font-semibold break-words">
           {dayName(entry)}

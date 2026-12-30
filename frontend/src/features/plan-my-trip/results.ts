@@ -1,7 +1,7 @@
 // Relative imports: the test runner has no "@/" alias.
 import { TRAILS } from '../../static/trek';
 import type { Trek } from '../../types/trek';
-import { fitsChoices } from './catalogMatch';
+import { fitsChoices, inSeason, treksThatFit } from './catalogMatch';
 import type { TripPreferences } from './preferences';
 import type { EmptyReason, PlanOption, SegmentKind } from './types';
 
@@ -72,21 +72,56 @@ export function joinNames(names: string[]): string {
   return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
 }
 
-/**
- * The "needs more days" box. "Days around it" is said only when the plan needs
- * more than the trip's own length, e.g. for its rest day.
- */
-export function needsDaysLine(
+/** A trip that fits once there are more days. */
+export interface LongerTrip {
+  trail: Trek;
+  /** Days it needs in all, and how many more than were asked for. */
+  needs: number;
+  more: number;
+}
+
+/** The server's "needs more days" lines as trips, the shortest wait first. */
+export function longerTrips(
   asked: number,
-  needs: number,
-  name: string,
-  trek: boolean,
-): string {
-  const own = Number.parseInt(TRAILS_BY_TITLE.get(name)?.duration ?? '', 10);
-  const what = trek ? 'trek' : 'trip';
-  return `You have ${dayLabel(asked)}. ${
-    needs > own ? `With the days around it, this ${what}` : `This ${what}`
-  } takes ${needs}.`;
+  nearMisses: string[],
+  treksOnly: boolean,
+): LongerTrip[] {
+  return nearMisses
+    .flatMap((line) => {
+      const miss = parseNearMiss(line);
+      const trail = miss && TRAILS_BY_TITLE.get(miss.name);
+      return miss && trail && (!treksOnly || isTrek(trail))
+        ? [{ trail, needs: asked + miss.more, more: miss.more }]
+        : [];
+    })
+    .sort((a, b) => a.more - b.more);
+}
+
+/** "2 more days". */
+export const moreDays = (count: number) =>
+  `${count} more ${count === 1 ? 'day' : 'days'}`;
+
+/** The title and line of the "not enough days" card (board D10). */
+export function tooShortCopy(
+  { difficulty }: Pick<TripPreferences, 'difficulty'>,
+  asked: number,
+  trips: LongerTrip[],
+  treksOnly: boolean,
+): { title: string; body: string } {
+  const noun = [
+    difficulty === 'All' ? '' : `${difficulty.toLowerCase()} `,
+    treksOnly ? 'trek' : 'trip',
+  ].join('');
+  const { needs = 0, more = 0 } = trips[0] ?? {};
+  const several = trips.filter((trip) => trip.needs === needs).length > 1;
+  // A shorter trip of another kind may exist, so "that matches" is said then.
+  const shortest = several
+    ? `${noun}s${treksOnly ? '' : ' that match'} take`
+    : `${noun}${treksOnly ? '' : ' that matches'} takes`;
+  return {
+    title: `No ${noun} fits in ${dayLabel(asked)}`,
+    body: `Our shortest ${shortest} ${dayLabel(needs)}. Add ${dayLabel(more)}, or pick another kind of trip.`,
+  };
 }
 
 /** "1 arrival day, 1 rest day" for the days of a plan that are not trips. */
@@ -125,31 +160,6 @@ export function trekOutOfSeason(option: PlanOption): boolean {
       isTrek(TRAILS_BY_ID.get(segment.slug)) &&
       option.misses.includes(`season:${segment.slug}`),
   );
-}
-
-/**
- * The results warning is about treks: it shows when Trekking is chosen, or All
- * with a trek in the results. Never for Hiking, Natural or Cultural alone.
- */
-export function showsTrekWarning(
-  interests: TripPreferences['interests'],
-  options: PlanOption[],
-): boolean {
-  if (interests.includes('trekking')) return true;
-  return (
-    interests.includes('mix') &&
-    options.some((option) =>
-      plannedTrips(option).some((trip) => isTrek(trip.trail)),
-    )
-  );
-}
-
-/** True when there are trek results and none of them is in season. */
-export function noInSeasonTrek(options: PlanOption[]): boolean {
-  const withTrek = options.filter((option) =>
-    plannedTrips(option).some((trip) => isTrek(trip.trail)),
-  );
-  return withTrek.length > 0 && withTrek.every(trekOutOfSeason);
 }
 
 /** Reads the server's "{Trip} needs {n} more days." line. */
@@ -223,7 +233,7 @@ export function matchingNearMisses(
 export type ResultsState =
   /** P05: the trip wanted does not fit in the days. */
   | { kind: 'short'; name: string; needs: number; isTrek: boolean }
-  /** P06: the treks that fit are out of season. */
+  /** D11: treks were asked for, and those that fit are out of season. */
   | { kind: 'season' }
   /** P08: only culture was asked for and it takes several trips. */
   | { kind: 'culture' }
@@ -263,10 +273,14 @@ export function resultsState(
     };
   }
 
+  // Under All, each card carries its own warning instead (D14).
   if (
+    wantsTrek &&
     withTrek.length > 0 &&
-    (wantsTrek || withTrek.length === options.length) &&
-    withTrek.every(trekOutOfSeason)
+    withTrek.every(trekOutOfSeason) &&
+    treksThatFit(searched).every(
+      (trail) => !inSeason(trail.season, searched.month),
+    )
   ) {
     return { kind: 'season' };
   }

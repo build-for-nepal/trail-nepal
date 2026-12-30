@@ -10,13 +10,10 @@ export const ALTITUDE_ADVICE =
 export const EDITOR_ALTITUDE_LINE =
   "Going high? Go slowly. Feeling unwell? Don't climb higher.";
 
-/** The results page's short line. */
-export const RESULTS_ALTITUDE_LINE =
-  'Going high? Go slowly, and head down if you feel unwell.';
-
 /** The editor's warning for two high treks with too few days between them. */
+export const CLOSE_HIGH_TREKS_TITLE = 'These two high treks are close together';
 export const CLOSE_HIGH_TREKS_LINE =
-  'These two high treks are close together. Leave 2 days without trekking between them.';
+  'Leave 2 days without trekking between them.';
 
 /**
  * Show once per screen, and only when a trip on it reaches

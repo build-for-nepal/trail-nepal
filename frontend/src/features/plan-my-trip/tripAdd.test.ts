@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { inSeason } from './catalogMatch';
 import { chartPoints, removeTripAndRest } from './editorModel';
 import { addExtraDay, listDaysDetailed, removeSegment } from './itinerary';
 import { planProblems } from './planRules';
@@ -139,13 +140,18 @@ describe('suggestTrips', () => {
     ).toEqual([]);
   });
 
-  it('offers only trips in season that month', () => {
-    const inMonth = (month: number) =>
-      suggestTrips(arrival, { ...request(30), month }).map((t) => t.type);
+  it('offers trips in season first, then the others', () => {
+    const inMonth = (days: number, month: number) =>
+      suggestTrips(arrival, { ...request(days), month });
     // Treks on the site run Mar-May and Sep-Nov, not December.
-    expect(inMonth(10)).toContain('trek');
-    expect(inMonth(12).length).toBeGreaterThan(0);
-    expect(inMonth(12)).not.toContain('trek');
+    expect(inMonth(30, 10).map((t) => t.type)).toContain('trek');
+    for (const month of [7, 12]) {
+      const seasons = inMonth(30, month).map((t) =>
+        inSeason(t.season, month === 7 ? 'July' : 'December'),
+      );
+      expect(seasons.length).toBeGreaterThan(0);
+      expect(seasons).toEqual([...seasons].sort((a, b) => +b - +a));
+    }
   });
 
   it('offers nothing with no spare days, or when the days are unknown', () => {

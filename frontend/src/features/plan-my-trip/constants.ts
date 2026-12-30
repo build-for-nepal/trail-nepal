@@ -36,6 +36,12 @@ export const MAX_TRIP_NAME_LENGTH = 60;
  */
 export const SHOW_SEASON_COUNTS = false;
 
+/**
+ * Shows the made-up road and flood alerts on the results cards. For the
+ * prototype only: set to false before launch unless real data is in place.
+ */
+export const SHOW_EXAMPLE_ALERTS = true;
+
 /** Fewest days a trip search accepts. Mirrors `MIN_DAYS` in the backend. */
 export const MIN_TRIP_DAYS = 1;
 /**

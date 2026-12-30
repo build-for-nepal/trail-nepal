@@ -35,6 +35,18 @@ export function tripGroups(spans: Span[]): TripGroup[] {
 }
 
 /**
+ * How the days on screen are numbered: from 1 in a trip's own view, whatever
+ * comes before it in the plan. A plan day minus `before` is the number shown.
+ */
+export function shownDays(spans: Span[]): { before: number; total: number } {
+  const first = spans[0];
+  const last = spans.at(-1);
+  if (!first || !last) return { before: 0, total: 0 };
+  const before = first.firstDay - 1;
+  return { before, total: last.lastDay - before };
+}
+
+/**
  * The day to select after an edit moved or removed days. It stays on the same
  * day where it can. In a trip's own view (`tripId`) it never leaves that trip:
  * if the day is no longer shown there, the trip's first day is selected.

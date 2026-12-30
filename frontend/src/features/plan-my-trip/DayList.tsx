@@ -5,7 +5,7 @@ import { Lock } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { DetailedDayEntry } from './itinerary';
 import { segmentTitle } from './segmentLabels';
-import type { Span } from './tripCards';
+import { shownDays, type Span } from './tripCards';
 
 /** The day's name in the list and on the day itself. */
 export function dayName(entry: DetailedDayEntry): string {
@@ -33,12 +33,14 @@ function subLine(entry: DetailedDayEntry): string {
 
 function DayRow({
   entry,
+  number,
   selected,
   first,
   last,
   onSelect,
 }: {
   entry: DetailedDayEntry;
+  number: number;
   selected: boolean;
   first: boolean;
   last: boolean;
@@ -72,7 +74,7 @@ function DayRow({
               : 'border-action bg-surface text-[#333]',
           )}
         >
-          {entry.day}
+          {number}
         </span>
         <span className="min-w-0 flex-1">
           <span className="block text-[13px] font-semibold break-words text-ink">
@@ -110,6 +112,7 @@ export function DayList({
 }) {
   const from = spans[0]?.firstDay;
   const to = spans.at(-1)?.lastDay;
+  const { before } = shownDays(spans);
   return (
     <ol className="flex flex-col gap-0.5">
       {spans.flatMap(({ firstDay, lastDay }) =>
@@ -119,6 +122,7 @@ export function DayList({
             <DayRow
               key={entry.day}
               entry={entry}
+              number={entry.day - before}
               selected={selectedDay === entry.day}
               first={entry.day === from}
               last={entry.day === to}

@@ -1,83 +1,91 @@
 'use client';
 
-import Image from 'next/image';
 import Link from 'next/link';
+import { TriangleAlert } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { trailHref } from '@/lib/trail';
-import { AltitudeAdvice } from './AltitudeAdvice';
-import { catalogMatches } from './catalogMatch';
-import { reachesHigh } from './guidance';
+import { catalogMatches, isTrekTrip } from './catalogMatch';
 import { NoTripFits } from './NoTripFits';
 import type { TripPreferences } from './preferences';
+import { TripTile, TripTiles } from './TripTile';
 
-/** Single trips from the site's list, when Peaku cannot reply (board P07). */
+/** Single trips from the site's list, when Peaku cannot reply (board D12). */
 export function FallbackTrips({
   asked,
+  onRetry,
   onEditFilters,
 }: {
   asked: TripPreferences;
+  onRetry: () => void;
   /** Back to the Start screen with these filters filled in. */
   onEditFilters: () => void;
 }) {
   const trips = catalogMatches(asked);
-  if (trips.length === 0) {
-    return (
-      <NoTripFits
-        asked={asked}
-        tryLevel={catalogMatches({ ...asked, difficulty: 'All' }).length > 0}
-        onEditFilters={onEditFilters}
-      />
-    );
-  }
   return (
-    <section className="flex min-w-0 flex-col gap-3.5">
-      <div>
-        <h1 className="font-fraunces text-2xl font-semibold text-ink">
-          Trips that fit your filters
-        </h1>
-        <p className="font-poppins text-[13px] text-ink-muted">
-          Matched from our trip list by month, days and difficulty. No chat
-          needed.
-        </p>
-        {trips.some(reachesHigh) && <AltitudeAdvice className="mt-3" />}
+    <section className="flex min-w-0 flex-col gap-4">
+      <div
+        role="alert"
+        className="flex flex-wrap items-center gap-3.5 rounded-control border border-warn-line bg-warn-surface px-4 py-3.5 font-poppins"
+      >
+        <TriangleAlert
+          className="size-[22px] shrink-0 text-warning"
+          aria-hidden
+        />
+        <div className="min-w-0 flex-1 basis-48">
+          <p className="text-sm font-semibold text-plan-text">
+            Peaku can&apos;t reply right now
+          </p>
+          <p className="text-[13px] text-plan-muted">
+            Your choices are kept and the filters still work.
+          </p>
+        </div>
+        <Button
+          type="button"
+          variant="neutral"
+          size="sm"
+          className="h-8 px-3 text-xs"
+          onClick={onRetry}
+        >
+          Try again
+        </Button>
       </div>
-
-      <ul className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
-        {trips.map((trip, index) => (
-          <li
-            key={trip.id}
-            className="flex flex-col overflow-hidden rounded-[22px] bg-surface"
-          >
-            <div className="relative h-[240px]">
-              <Image
-                src={trip.imageUrl}
-                alt={trip.title}
-                fill
-                sizes="(min-width: 768px) 50vw, 100vw"
-                className="object-cover"
-              />
-            </div>
-            <div className="flex flex-1 flex-col items-start gap-2 px-5 py-4">
-              <h2 className="font-fraunces text-[21px] font-semibold text-ink">
-                {trip.title}
-              </h2>
-              <p className="font-poppins text-xs text-ink-muted">
-                {trip.duration} · {trip.difficulty} · Max altitude{' '}
-                {trip.altitude}
-              </p>
-              <Button
-                asChild
-                variant={index === 0 ? 'brand' : 'neutral'}
-                size="md"
-                className="mt-auto"
-              >
-                <Link href={`${trailHref(trip)}/`}>See this trip</Link>
-              </Button>
-            </div>
-          </li>
-        ))}
-      </ul>
+      {trips.length === 0 ? (
+        <NoTripFits
+          asked={asked}
+          tryLevel={catalogMatches({ ...asked, difficulty: 'All' }).length > 0}
+          onEditFilters={onEditFilters}
+        />
+      ) : (
+        <>
+          <div>
+            <h1 className="font-fraunces text-lg font-semibold text-plan-text">
+              Trips that fit your filters
+            </h1>
+            <p className="font-poppins text-[13px] text-plan-muted">
+              Matched from our trip list by month, days and difficulty. These
+              are single trips, not full plans.
+            </p>
+          </div>
+          <TripTiles>
+            {trips.map((trip) => {
+              const label = isTrekTrip(trip) ? 'Trek details' : 'Trip details';
+              return (
+                <TripTile key={trip.id} trip={trip} month={asked.month}>
+                  <Button asChild variant="neutral" size="md">
+                    <Link
+                      href={`${trailHref(trip)}/`}
+                      aria-label={`${label}: ${trip.title}`}
+                    >
+                      {label}
+                    </Link>
+                  </Button>
+                </TripTile>
+              );
+            })}
+          </TripTiles>
+        </>
+      )}
     </section>
   );
 }

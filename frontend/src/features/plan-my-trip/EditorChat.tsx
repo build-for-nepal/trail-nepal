@@ -14,6 +14,7 @@ import { CHAT_REPLY_EDITOR_LINE, HONEST_LINE } from './peakuCopy';
 import type { RecommendationRequest, TripPreferences } from './preferences';
 import { TripRow } from './AddTripList';
 import { suggestionLine, suggestTrips } from './tripAdd';
+import { planChoices } from './tripCards';
 import type { ItineraryDoc } from './types';
 
 /** The number of days the chip asks about (board P12). */
@@ -86,6 +87,7 @@ export function EditorChat({
                 <TripRow
                   key={trip.slug}
                   trip={trip}
+                  month={planChoices(request).month}
                   problem={null}
                   busy={busy}
                   onAdd={onAddTrip}

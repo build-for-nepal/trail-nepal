@@ -10,7 +10,18 @@ import { MONTHS, type TripMonth, type TripPreferences } from './preferences';
  */
 
 const CATALOG: Trek[] = [...TREKS, ...HIKES, ...CULTURAL_TOURS];
-const MAX_MATCHES = 4;
+/** Two rows of three on wide screens. */
+const MAX_MATCHES = 6;
+const LEVELS: Trek['difficulty'][] = [
+  'Easy',
+  'Moderate',
+  'Challenging',
+  'Difficult',
+  'Strenuous',
+];
+
+const tripLength = (trip: Trek) => Number.parseInt(trip.duration, 10);
+export const isTrekTrip = (trip: Trek) => (trip.type ?? 'trek') === 'trek';
 
 const monthIndex = (name: string) =>
   MONTHS.findIndex((month) => month.startsWith(name.trim().slice(0, 3)));
@@ -24,6 +35,31 @@ export function inSeason(season: string, month: TripMonth): boolean {
     if (from < 0 || to < 0) return false;
     return from <= to ? at >= from && at <= to : at >= from || at <= to;
   });
+}
+
+/** "Mar-May, Oct-Nov" as "March to May and October to November". */
+function bestMonths(season: string): string {
+  return season
+    .split(',')
+    .map((range) =>
+      range
+        .split('-')
+        .map((name) => MONTHS[monthIndex(name)] ?? name.trim())
+        .join(' to '),
+    )
+    .join(' and ');
+}
+
+/**
+ * The warning on a trip outside its best season, or null in season. Such a trip
+ * is still offered: it can be done, it is just not the best time.
+ */
+export function seasonNote(
+  season: string | undefined,
+  month: TripMonth | undefined,
+): string | null {
+  if (!season || !month || inSeason(season, month)) return null;
+  return `Best months: ${bestMonths(season)}.`;
 }
 
 function fitsKind(trip: Trek, interests: TripPreferences['interests']) {
@@ -49,17 +85,50 @@ export function fitsChoices(
   );
 }
 
-/** Longest first, so the trips that use most of the time come first. */
+/**
+ * In-season trips first, then longest first, so the trips that use most of the
+ * time come first. Trips out of season stay in; the card says so.
+ */
 export function catalogMatches(preferences: TripPreferences): Trek[] {
-  const { month, days } = preferences;
-  const length = (trip: Trek) => Number.parseInt(trip.duration, 10);
+  return fitting(preferences, (trip) => fitsChoices(trip, preferences)).slice(
+    0,
+    MAX_MATCHES,
+  );
+}
+
+function fitting(
+  { month, days }: TripPreferences,
+  wanted: (trip: Trek) => boolean,
+): Trek[] {
+  const offSeason = (trip: Trek) => Number(!inSeason(trip.season, month));
   return CATALOG.filter(
+    (trip) => days !== null && tripLength(trip) <= days && wanted(trip),
+  ).sort(
+    (a, b) => offSeason(a) - offSeason(b) || tripLength(b) - tripLength(a),
+  );
+}
+
+/** Treks that fit the days and the level, in or out of season. */
+export function treksThatFit(preferences: TripPreferences): Trek[] {
+  return fitting(
+    preferences,
     (trip) =>
-      days !== null &&
-      length(trip) <= days &&
-      fitsChoices(trip, preferences) &&
-      inSeason(trip.season, month),
-  )
-    .sort((a, b) => length(b) - length(a))
-    .slice(0, MAX_MATCHES);
+      isTrekTrip(trip) &&
+      fitsChoices(trip, { ...preferences, interests: ['trekking'] }),
+  );
+}
+
+/**
+ * Hikes and culture trips that fit the days, for when the treks asked for do
+ * not suit. Never harder than the level asked for.
+ */
+export function otherTripsThatFit(preferences: TripPreferences): Trek[] {
+  const { difficulty } = preferences;
+  return fitting(
+    preferences,
+    (trip) =>
+      !isTrekTrip(trip) &&
+      (difficulty === 'All' ||
+        LEVELS.indexOf(trip.difficulty) <= LEVELS.indexOf(difficulty)),
+  );
 }

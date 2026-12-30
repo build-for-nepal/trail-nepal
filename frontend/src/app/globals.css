@@ -413,11 +413,22 @@
 .plan-scrollbar:focus-within::-webkit-scrollbar-thumb {
   background-color: #c7d1e0;
 }
-/* Printing the all-trips screen leaves out the site's header and footer. */
+/* Printing a plan leaves out the site's header and footer. */
 @media print {
-  body:has(#plan-overview) header:not(#plan-overview header),
-  body:has(#plan-overview) footer {
+  body:has(#plan-overview, #trip-print) header:not(#plan-overview header),
+  body:has(#plan-overview, #trip-print) footer {
     display: none;
+  }
+  /* Only the white sheet of the print page goes on paper. */
+  body:has(#trip-print),
+  body:has(#trip-print) main {
+    background: #fff;
+  }
+  /* The page's wrappers keep room for the header, which paper has not. */
+  body:has(#trip-print) main div:has(#trip-print) {
+    background: #fff;
+    min-height: 0;
+    padding-top: 0;
   }
 }
 

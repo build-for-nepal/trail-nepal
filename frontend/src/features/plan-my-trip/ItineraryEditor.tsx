@@ -5,8 +5,10 @@ import {
   ArrowDown,
   ArrowUp,
   CalendarDays,
+  Check,
   Info,
   Link2,
+  LoaderCircle,
   Map as MapIcon,
   Plus,
   Save,
@@ -18,25 +20,29 @@ import { Button } from '@/components/ui/button';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
 import { TRAILS } from '@/static/trek';
-import { AddActivityDialog } from './AddActivityDialog';
 import { AddDayPanel, type NewDayKind } from './AddDayPanel';
 import {
-  AltitudeAdvice,
   CLOSE_HIGH_TREKS_LINE,
-  EDITOR_ALTITUDE_LINE,
+  CLOSE_HIGH_TREKS_TITLE,
 } from './AltitudeAdvice';
 import { AddTripWindow } from './AddTripList';
 import { OUTLINE_BUTTON } from './buttonStyles';
+import { kindName } from './cardFacts';
 import {
   MAX_DAY_NOTE_LENGTH,
   MAX_PLAN_NOTE_LENGTH,
   MAX_TOTAL_DAYS,
-  MAX_TRIP_NAME_LENGTH,
 } from './constants';
 import { DayList } from './DayList';
 import { DayView } from './DayView';
 import { EditorChat } from './EditorChat';
-import { isRemovableSegment, planNotices, tripCount } from './editorModel';
+import {
+  acceptedDays,
+  elevationByDay,
+  isRemovableSegment,
+  planNotices,
+  tripCount,
+} from './editorModel';
 import { GuidancePanel } from './GuidancePanel';
 import { planGuidance } from './guidance';
 import {
@@ -50,6 +56,7 @@ import { NoteBar } from './NoteBar';
 import { defaultTitle } from './planSave';
 import type { TripPreferences } from './preferences';
 import { canAddRestDay } from './restDays';
+import { PrintPage } from './PrintPage';
 import { hasRoute, RouteMap } from './RouteMap';
 import { HUB_NAMES, segmentTitle } from './segmentLabels';
 import { dayBeforeNew, lastRemovableDayIn } from './singleTrip';
@@ -57,30 +64,36 @@ import { plannedTrips } from './results';
 import { TripSummaryPanel } from './TripSummaryPanel';
 import { TripAbout } from './TripAbout';
 import { noDayListLine } from './tripAdd';
-import { planChoices, tripGroups } from './tripCards';
+import { planChoices, shownDays, tripGroups } from './tripCards';
 import { tripDetails } from './tripDetails';
 import { fullTitle } from './tripName';
 import { TripOverview } from './TripOverview';
 import { TripSidebar, type SidebarTab } from './TripSidebar';
 import {
+  ConfirmDaysWindow,
   NameTripWindow,
   SaveFailedWindow,
   ShareWindow,
   SignInWindow,
 } from './TripWindows';
 import { usePlanEditor, type PlanEditorOptions } from './usePlanEditor';
+import { usePlanTicks } from './usePlanTicks';
 import type { PlanWarning } from './warnings';
 
-/** 'packing' has no tab: it opens from the sidebar. */
+/** 'packing' has no tab: it opens from the right panel. */
 type View = 'overview' | 'day' | 'map' | 'packing';
 
 const TRAILS_BY_ID = new Map(TRAILS.map((trail) => [trail.id, trail]));
 
+/** "Saving…" and "Saved", in the place of the save button (D13, D04). */
+const SAVE_STATE =
+  'flex h-12 w-full items-center justify-center gap-2 rounded-[var(--radius-button)] border border-[#c9d99a] bg-[#f3f7e7] font-poppins text-sm font-medium text-[#4d6609]';
+
 const VIEW_TAB =
-  'h-12 min-w-0 flex-1 gap-2 rounded-[14px] px-2 text-sm data-[state=active]:bg-action data-[state=active]:text-action-ink data-[state=active]:hover:text-action-ink';
+  'h-9 min-w-0 flex-1 gap-1.5 rounded-[12px] px-2 text-[13px] data-[state=active]:bg-action data-[state=active]:text-action-ink data-[state=active]:hover:text-action-ink';
 
 /** Left out on phones, where three labelled tabs need the room. */
-const TAB_ICON = 'hidden size-[17px] shrink-0 sm:block';
+const TAB_ICON = 'hidden size-[15px] shrink-0 sm:block';
 
 function dayCount(days: number): string {
   return `${days} ${days === 1 ? 'day' : 'days'}`;
@@ -114,15 +127,23 @@ function WarningBanners({
   return (
     <ul className="flex flex-col gap-2">
       {shown.map((warning) => (
+        // The same card as the message on top of the search results.
         <li
           key={`${warning.type}-${warning.segmentId}`}
           role="status"
-          className="flex flex-wrap items-center gap-3 rounded-2xl border border-warn-line bg-warn-surface px-4 py-3"
+          className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-control border border-plan-line bg-surface px-5 py-3"
         >
-          <TriangleAlert aria-hidden className="size-5 shrink-0 text-ink" />
-          <p className="min-w-[200px] flex-1 text-body text-ink">
-            {warningText(warning)}
-          </p>
+          <TriangleAlert aria-hidden className="size-5 shrink-0 text-warning" />
+          <div className="min-w-0 flex-1 basis-[200px]">
+            {warning.type === 'high' && (
+              <p className="font-fraunces text-lg font-semibold text-plan-text">
+                {CLOSE_HIGH_TREKS_TITLE}
+              </p>
+            )}
+            <p className="font-poppins text-sm text-plan-muted">
+              {warningText(warning)}
+            </p>
+          </div>
           {warning.type === 'buffer' && (
             <Button
               variant="neutral"
@@ -159,6 +180,7 @@ export function ItineraryEditor({
   const {
     doc,
     persisted,
+    storageKey,
     detailed,
     warnings,
     spans,
@@ -207,29 +229,47 @@ export function ItineraryEditor({
     setOpenTripId,
   } = usePlanEditor(options);
 
-  // A plan with several trips opens on all of them; "Open trip" shows one.
-  const [beforeYouGo, setBeforeYouGo] = useState<string[]>([]);
+  const { ticks, change: changeTicks } = usePlanTicks(
+    storageKey,
+    plan.link?.id,
+  );
 
+  // A plan with several trips opens on all of them; "Open trip" shows one.
   const [viewTab, setViewTab] = useState<View>('overview');
   const [panelOpen, setPanelOpen] = useState(true);
   // Over the map the panel starts closed, so the route is what is seen.
   const [mapPanelOpen, setMapPanelOpen] = useState(false);
-  // A plan with one trip opens on it; "All trips" shows the list.
+  // A plan with one trip opens on it; "Back" shows the list.
   const [showAll, setShowAll] = useState(false);
-  const [renaming, setRenaming] = useState(false);
+  // The page to print lies over either screen; "Back" returns to it.
+  const [printing, setPrinting] = useState(false);
   const [sidebarTab, setSidebarTab] = useState<SidebarTab>('timeline');
   const [addingDay, setAddingDay] = useState(false);
   // The "Add a trip" window, and whether Peaku was asked for a suggestion.
   const [tripList, setTripList] = useState(false);
   const [suggesting, setSuggesting] = useState(false);
 
-  // The timeline shows the new trip and, if it applies, the "over days" notice.
+  // Why the "n days?" window is open: a trip just added, or Save or Share.
+  const [daysAsk, setDaysAsk] = useState<
+    { tripId: string } | { action: 'save' | 'share' } | null
+  >(null);
+  // The timeline shows the new trip. If it takes the plan past the days
+  // accepted so far, the traveller is asked at once.
   const addTripAndShow = (slug: string) => {
     setTripList(false);
-    void addCatalogTrip(slug).then(() => setSidebarTab('timeline'));
+    void addCatalogTrip(slug).then((added) => {
+      setSidebarTab('timeline');
+      if (!added) return;
+      const accepted = acceptedDays(
+        planChoices(plan.request).days,
+        ticks.confirmedDays,
+        added.totalDays,
+      );
+      if (accepted !== undefined && added.totalDays > accepted) {
+        setDaysAsk({ tripId: added.id });
+      }
+    });
   };
-  // The "one day over" notice was answered with "Keep n days".
-  const [keptDays, setKeptDays] = useState<number | null>(null);
 
   const selectDay = (day: number) => {
     select(day);
@@ -257,7 +297,28 @@ export function ItineraryEditor({
   // Typed text in the note box counts as something to save.
   const flushNote = useRef<(() => void) | null>(null);
   const [notePending, setNotePending] = useState(false);
-  const saveButton = (
+  // Saved, with nothing new: then "Share link" is the green button (D04).
+  const allSaved = !!plan.link && !plan.dirty && !notePending && !plan.saving;
+  // Days and month, also known for a saved plan from its own record. Every
+  // screen, Peaku included, takes them from here.
+  const choices = planChoices(plan.request);
+  const asked = acceptedDays(choices.days, ticks.confirmedDays, doc.totalDays);
+  // Longer than accepted: it is confirmed before it can be saved or shared.
+  const unconfirmed = asked !== undefined && doc.totalDays > asked;
+  const confirmDays = () => changeTicks({ confirmedDays: doc.totalDays });
+  const saveButton = plan.saving ? (
+    <p className={SAVE_STATE}>
+      <LoaderCircle
+        aria-hidden
+        className="size-4 shrink-0 animate-spin motion-reduce:animate-none"
+      />{' '}
+      Saving…
+    </p>
+  ) : allSaved ? (
+    <p className={SAVE_STATE}>
+      <Check aria-hidden className="size-4 shrink-0" /> Saved
+    </p>
+  ) : (
     <Button
       variant="brand"
       size="md"
@@ -268,7 +329,8 @@ export function ItineraryEditor({
       onMouseDown={(event) => event.preventDefault()}
       onClick={() => {
         flushNote.current?.();
-        saveSoon();
+        if (unconfirmed) setDaysAsk({ action: 'save' });
+        else saveSoon();
       }}
     >
       <Save />{' '}
@@ -326,9 +388,33 @@ export function ItineraryEditor({
       ? 'Draft, not saved'
       : `Draft, not saved · ${saveStatus}`;
 
-  // Days and month, also known for a saved plan from its own record. Every
-  // screen, Peaku included, takes them from here.
-  const choices = planChoices(plan.request);
+  // "n days?", after a trip is added or when Save or Share was pressed.
+  const addedTrip =
+    daysAsk && 'tripId' in daysAsk
+      ? spans.find((item) => item.segment.id === daysAsk.tripId)
+      : undefined;
+  const daysAction = daysAsk && 'action' in daysAsk ? daysAsk.action : null;
+  const daysWindow = unconfirmed && (addedTrip || daysAction) && (
+    <ConfirmDaysWindow
+      days={doc.totalDays}
+      asked={asked!}
+      tripName={addedTrip && segmentTitle(addedTrip.segment)}
+      action={daysAction ?? undefined}
+      onConfirm={() => {
+        confirmDays();
+        setDaysAsk(null);
+      }}
+      onRemove={
+        addedTrip
+          ? () => {
+              setDaysAsk(null);
+              removeTrip(addedTrip.segment.id);
+            }
+          : undefined
+      }
+      onClose={() => setDaysAsk(null)}
+    />
+  );
 
   if (!current || !span) {
     return (
@@ -351,20 +437,26 @@ export function ItineraryEditor({
           </Button>
           <div>{saveButton}</div>
         </div>
-        <p id="plan-save-status" className="mt-2 text-caption text-ink-muted">
+        <p
+          id="plan-save-status"
+          role="status"
+          className="mt-2 text-caption text-ink-muted"
+        >
           {status}
         </p>
         {undoNotice}
         {tripList && (
           <AddTripWindow
             doc={doc}
-            asked={choices.days}
+            asked={asked}
+            month={choices.month}
             busy={addingTrip}
             onAdd={addTripAndShow}
             onClose={() => setTripList(false)}
           />
         )}
         {tripWindow}
+        {daysWindow}
       </section>
     );
   }
@@ -376,7 +468,6 @@ export function ItineraryEditor({
   const several = tripCount(doc) > 1;
   // The trips in the plan now, or the traveller's own name.
   const heading = plan.ownTitle || fullTitle(doc);
-  const asked = choices.days;
 
   // In a plan with several trips, this view holds the open trip only: its own
   // days, map, packing and warnings. If it has gone (an undone add, say), the
@@ -388,6 +479,8 @@ export function ItineraryEditor({
       item.spans.some((part) => part.segment.id === segment.id),
     );
   const shownSpans = group?.spans ?? spans;
+  // Only for the numbers people read: days are still selected by plan day.
+  const { before: daysBefore, total: shownTotal } = shownDays(shownSpans);
   const shownIds = new Set(shownSpans.map((item) => item.segment.id));
   const shownDoc = group
     ? { ...doc, segments: shownSpans.map((item) => item.segment) }
@@ -402,7 +495,14 @@ export function ItineraryEditor({
   const details = tripSegment
     ? tripDetails(tripSegment, trail, detailed, trekDays)
     : null;
-  const name = group ? segmentTitle(group.trip.segment) : heading;
+  const name = tripSegment ? segmentTitle(tripSegment) : heading;
+  // Treks only, with the trip's own day numbers.
+  const elevation =
+    trail && kindName(trail) === 'Trekking'
+      ? (elevationByDay(
+          detailed.filter((entry) => entry.segment.id === tripSegment?.id),
+        )?.map((point) => ({ ...point, day: point.day - daysBefore })) ?? null)
+      : null;
 
   // The Map tab shows when a trip in view has a route. On a trip's day the
   // map is that trip's own, or none if it has no route (a culture trip, say).
@@ -454,7 +554,7 @@ export function ItineraryEditor({
   const freeAfter = dayBeforeNew(doc, segment.id, 'free') ?? span.lastDay;
 
   // Said on the all-trips screen, and on a one-trip plan's own view.
-  const show = planNotices(doc, asked, keptDays);
+  const show = planNotices(doc, asked);
   const extraDay = show.overDays
     ? lastRemovableDayIn(doc, new Set(spans.map((item) => item.segment.id)))
     : null;
@@ -464,15 +564,16 @@ export function ItineraryEditor({
         <div className="flex flex-col gap-2">
           <p
             role="status"
-            className="rounded-control border border-warn-line bg-warn-surface px-3 py-2.5 text-caption text-ink"
+            className="flex items-center gap-2.5 rounded-control border border-warn-line bg-warn-surface px-3 py-2.5 text-caption text-ink"
           >
+            <TriangleAlert aria-hidden className="size-4 shrink-0" />
             {dayCount(doc.totalDays)} planned. You have {asked}.
           </p>
           <Button
             variant="neutral"
             size="md"
             className={OUTLINE_BUTTON}
-            onClick={() => setKeptDays(doc.totalDays)}
+            onClick={confirmDays}
           >
             Keep {dayCount(doc.totalDays)}
           </Button>
@@ -509,7 +610,6 @@ export function ItineraryEditor({
         window.scrollTo({ top: 0 });
       }}
       name={name}
-      onRename={() => setRenaming(true)}
       chat={
         <EditorChat
           doc={doc}
@@ -539,8 +639,8 @@ export function ItineraryEditor({
       {addingDay && canAddDay(doc) && (
         <div ref={addDayRef} className="scroll-mt-[70px]">
           <AddDayPanel
-            restAfter={restAfter}
-            freeAfter={freeAfter}
+            restAfter={restAfter - daysBefore}
+            freeAfter={freeAfter - daysBefore}
             onAdd={addDay}
             onCancel={() => setAddingDay(false)}
           />
@@ -690,11 +790,15 @@ export function ItineraryEditor({
 
   const shareButton = (
     <Button
-      variant="neutral"
+      variant={allSaved ? 'brand' : 'neutral'}
       size="md"
-      className={cn(OUTLINE_BUTTON, 'w-full')}
+      className={cn(allSaved ? 'h-12' : OUTLINE_BUTTON, 'w-full')}
       disabled={shareDisabled}
-      onClick={handleShare}
+      onClick={() => {
+        // A plan already saved as it stands can be shared as it is.
+        if (unconfirmed && !allSaved) setDaysAsk({ action: 'share' });
+        else handleShare();
+      }}
     >
       <Link2 /> Share link
     </Button>
@@ -703,7 +807,22 @@ export function ItineraryEditor({
     <>
       {saveButton}
       {shareButton}
-      <p id="plan-save-status" className="text-caption text-ink-muted">
+      {unconfirmed && !allSaved && (
+        <p className="flex items-start gap-2 rounded-control border border-warn-line bg-warn-surface px-3 py-2 text-xs text-ink">
+          <TriangleAlert aria-hidden className="mt-px size-3.5 shrink-0" />
+          {dayCount(doc.totalDays)} isn&apos;t confirmed yet. Confirm it, then
+          save.
+        </p>
+      )}
+      <p
+        id="plan-save-status"
+        role="status"
+        // The buttons say it on screen; only a problem needs words as well.
+        className={cn(
+          'text-caption text-ink-muted',
+          !windows.unavailable && persisted && 'sr-only',
+        )}
+      >
         {status}
         {!persisted && ' · Draft not kept on this browser'}
       </p>
@@ -713,47 +832,55 @@ export function ItineraryEditor({
   // The "Undo" notice and the windows, on either screen.
   const overlays = (
     <>
-      {renaming && (
-        <AddActivityDialog
-          title="Rename your plan"
-          label="Trip name"
-          submitLabel="Save name"
-          initial={plan.title.trim() || heading}
-          maxLength={MAX_TRIP_NAME_LENGTH}
-          description="This is the name your plan is saved under."
-          onSubmit={(text) => {
-            dropUndo();
-            plan.nameTrip(text);
-            setRenaming(false);
-          }}
-          onClose={() => setRenaming(false)}
-        />
-      )}
       {undoNotice}
       {tripList && (
         <AddTripWindow
           doc={doc}
-          asked={choices.days}
+          asked={asked}
+          month={choices.month}
           busy={addingTrip}
           onAdd={addTripAndShow}
           onClose={() => setTripList(false)}
         />
       )}
       {tripWindow}
+      {daysWindow}
     </>
   );
+
+  const planTitle =
+    plan.ownTitle ||
+    (plan.link
+      ? heading
+      : choices.month
+        ? `Your ${choices.month} trip`
+        : 'Your trip');
+  const setPrintPage = (open: boolean) => {
+    setPrinting(open);
+    window.scrollTo({ top: 0 });
+  };
+
+  if (printing) {
+    return (
+      <PrintPage
+        doc={doc}
+        entries={detailed}
+        trekDays={trekDays}
+        month={choices.month}
+        title={planTitle}
+        onBack={() => setPrintPage(false)}
+      />
+    );
+  }
 
   if (openTripId === null && (several || showAll)) {
     return (
       <section className="flex min-w-0 animate-rise flex-col motion-reduce:animate-fade">
         <TripOverview
           doc={doc}
-          asked={choices.days}
+          asked={asked}
           month={choices.month}
-          title={
-            plan.ownTitle ||
-            (choices.month ? `Your ${choices.month} trip` : 'Your trip')
-          }
+          title={planTitle}
           tab={sidebarTab}
           onTabChange={setSidebarTab}
           chat={
@@ -771,9 +898,6 @@ export function ItineraryEditor({
           notices={
             <>
               {problemBanner}
-              {planGuidance(doc).highTrips.length > 0 && (
-                <AltitudeAdvice text={EDITOR_ALTITUDE_LINE} />
-              )}
               <WarningBanners
                 warnings={warnings}
                 canAdd={canAddDay(doc)}
@@ -784,8 +908,8 @@ export function ItineraryEditor({
           saveActions={saveActions}
           highlightId={lastAdded}
           adding={addingTrip}
-          packed={beforeYouGo}
-          onPackedChange={setBeforeYouGo}
+          packed={ticks.before}
+          onPackedChange={(before) => changeTicks({ before })}
           onBack={onBack}
           onOpen={(firstDay) => {
             selectDay(firstDay);
@@ -804,10 +928,31 @@ export function ItineraryEditor({
           onMove={moveTrip}
           onRemove={removeTrip}
           onAdd={() => setTripList(true)}
-          onRename={() => setRenaming(true)}
+          onRename={
+            plan.link
+              ? (text) => {
+                  dropUndo();
+                  plan.nameTrip(text);
+                }
+              : undefined
+          }
           underTimeline={underTimeline}
-          packing={viewTab === 'packing' ? <GuidancePanel doc={doc} /> : null}
-          onPacking={(open) => setViewTab(open ? 'packing' : 'overview')}
+          packing={
+            viewTab === 'packing' ? (
+              <GuidancePanel
+                doc={doc}
+                packed={ticks.gear}
+                onPackedChange={(gear) => changeTicks({ gear })}
+                backLabel="Back to all trips"
+                onBack={() => setViewTab('overview')}
+              />
+            ) : null
+          }
+          onPacking={() => {
+            setViewTab('packing');
+            window.scrollTo({ top: 0 });
+          }}
+          onPrint={() => setPrintPage(true)}
         />
         {overlays}
       </section>
@@ -818,7 +963,7 @@ export function ItineraryEditor({
     <Tabs value={view} onValueChange={(value) => changeView(value as View)}>
       <TabsList
         aria-label="Plan view"
-        className="w-full gap-1 rounded-[18px] border border-line-subtle bg-surface p-1.5 shadow-soft"
+        className="w-full gap-1 rounded-[16px] border border-line-subtle bg-surface p-1 shadow-soft"
       >
         <TabsTrigger value="overview" className={VIEW_TAB}>
           <Info aria-hidden className={TAB_ICON} />
@@ -853,17 +998,6 @@ export function ItineraryEditor({
           onAdd={addWarningDay}
         />
       )}
-      {/* Overview and Day by day show the line inside their own cards. */}
-      {highAltitude && (view === 'map' || view === 'packing') && (
-        <AltitudeAdvice
-          text={EDITOR_ALTITUDE_LINE}
-          className={
-            view === 'map'
-              ? 'rounded-control bg-surface px-3 py-2 shadow-soft'
-              : undefined
-          }
-        />
-      )}
     </>
   );
 
@@ -875,13 +1009,14 @@ export function ItineraryEditor({
         (onMap ? setMapPanelOpen : setPanelOpen)((value) => !value)
       }
       totalDays={doc.totalDays}
-      asked={choices.days}
+      asked={asked}
       month={choices.month}
       trips={plannedTrips({ doc })}
       saveActions={saveActions}
-      packed={beforeYouGo}
-      onPackedChange={setBeforeYouGo}
+      packed={ticks.before}
+      onPackedChange={(before) => changeTicks({ before })}
       onPacking={() => changeView('packing')}
+      onPrint={() => setPrintPage(true)}
     />
   );
 
@@ -909,6 +1044,7 @@ export function ItineraryEditor({
                 key={mapTrip.segment.slug}
                 slug={mapTrip.segment.slug!}
                 entries={detailed.slice(mapTrip.firstDay - 1, mapTrip.lastDay)}
+                daysBefore={daysBefore}
                 selectedDay={selectedDay}
                 onSelectDay={selectDay}
                 panelOpen={mapPanelOpen}
@@ -936,13 +1072,20 @@ export function ItineraryEditor({
               {notices}
 
               {view === 'packing' ? (
-                <GuidancePanel doc={shownDoc} />
+                <GuidancePanel
+                  doc={doc}
+                  packed={ticks.gear}
+                  onPackedChange={(gear) => changeTicks({ gear })}
+                  backLabel="Back to the trip"
+                  onBack={() => changeView('overview')}
+                />
               ) : view === 'overview' ? (
                 <>
                   <TripAbout
                     name={name}
                     trail={trail}
                     details={details}
+                    elevation={elevation}
                     highAltitude={highAltitude}
                   />
                   <NoteBar
@@ -964,7 +1107,8 @@ export function ItineraryEditor({
                 <>
                   <DayView
                     entry={detail}
-                    totalDays={doc.totalDays}
+                    dayNumber={current.day - daysBefore}
+                    totalDays={shownTotal}
                     highAltitude={highAltitude}
                     planActions={planActions}
                     onRemoveActivity={removeActivityAt}
@@ -975,7 +1119,7 @@ export function ItineraryEditor({
                   />
                   <NoteBar
                     key={removeKey}
-                    label={`Write a note for Day ${current.day}`}
+                    label={`Write a note for Day ${current.day - daysBefore}`}
                     saved={note ?? ''}
                     flushRef={flushNote}
                     onPendingChange={setNotePending}

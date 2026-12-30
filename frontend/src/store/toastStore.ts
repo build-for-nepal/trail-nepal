@@ -6,6 +6,8 @@ export type Toast = {
   description?: string;
   /** `error` swaps the success check for a warning icon. Defaults to success. */
   tone?: 'success' | 'error';
+  /** A picture under `public`, in place of the icon. */
+  picture?: string;
   /** Optional button, e.g. "Retry". The toast closes when it is pressed. */
   action?: { label: string; onClick: () => void };
 };

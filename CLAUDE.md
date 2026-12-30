@@ -45,16 +45,23 @@ repo-level context it lacks.
 - We give our own altitude advice. Never write "an expert must confirm" or
   anything like it, and never claim anything is expert checked or verified.
 - Altitude advice wording lives only in
-  `frontend/src/features/plan-my-trip/AltitudeAdvice.tsx`. Show it at most once
-  per screen, and only when a trip on that screen reaches 3,000 m
-  (`ALTITUDE_GUIDANCE_FROM_M`). The editor uses `EDITOR_ALTITUDE_LINE`, the
-  results page uses the short `RESULTS_ALTITUDE_LINE`, and other screens use
-  `ALTITUDE_ADVICE`.
-- The results header card has one warning line and no altitude advice: "We don't
-  have an in-season trek for [month] with these choices." It shows only when
-  every trek in the results is off season, and Trekking or All is chosen; never
-  for Hiking, Natural or Cultural. `RESULTS_ALTITUDE_LINE` appears only under
-  the "needs more days" box.
+  `frontend/src/features/plan-my-trip/AltitudeAdvice.tsx`. Show it only on a
+  trek's own page (Overview and Day by day, not the Map), at most once per screen, and only
+  when that trek reaches 3,000 m (`ALTITUDE_GUIDANCE_FROM_M`). It uses
+  `EDITOR_ALTITUDE_LINE`. Never on search results, the all-trips screen, the
+  packing list or a shared plan. Saved Trips and the old shared links (no saved
+  plan behind them) still use `ALTITUDE_ADVICE`.
+- The packing list is one list for the whole plan (`packingList.ts`). An item
+  shows once, and what only some trips need goes under "Extra for some trips".
+- A trip outside its best months is still offered, with a small line, no box,
+  "Not the best season" and its best months (`SeasonNote.tsx`). When Trekking is
+  chosen and every trek that fits is off season, the results open with "You can
+  trek in [month], but it is not the best season": treks you can still plan come
+  first, then trips that are in season (board D11).
+- Lists of single trips show 3 in a row on wide screens (`TripTile.tsx`).
+- The windows for sign in, name, share and save problems share one shape:
+  Peaku, a title and a line in the middle, then wide buttons
+  (`TripWindows.tsx`).
 - Recommend only from real data.
 - At most one green button per screen. White text on brand green `#88B112`.
 - Fonts: Fraunces and Poppins. Buttons have a 16px radius.
@@ -66,8 +73,10 @@ repo-level context it lacks.
   split.
 - The app never adds or asks for a rest day; the user adds them.
 - Two high treks (4,000 m or more) with fewer than 2 non-trekking days between
-  them show a warning in the editor, with no button: "These two high treks are
-  close together. Leave 2 days without trekking between them."
+  them show a warning in the editor, with no button: title "These two high treks
+  are close together", line "Leave 2 days without trekking between them."
+- A plan longer than the days searched for is confirmed by the traveller (a
+  window after adding a trip, or "Keep n days") before it can be saved or shared.
 
 ## Gate (run before saying a step is done)
 

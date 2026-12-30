@@ -12,8 +12,10 @@ import PlanMyTripLoading from './PlanMyTripLoading';
 import PlanMyTripWelcome from './PlanMyTripWelcome';
 import {
   fetchRecommendations,
+  fetchTrekDays,
   RecommendationError,
 } from '@/features/plan-my-trip/api';
+import { singleTripPlan } from '@/features/plan-my-trip/tripAdd';
 import { FallbackTrips } from '@/features/plan-my-trip/FallbackTrips';
 import { resultsLines } from '@/features/plan-my-trip/peakuCopy';
 import type {
@@ -28,6 +30,7 @@ import {
   matchingNearMisses,
   matchingOptions,
   plannedTrips,
+  resultsState,
 } from '@/features/plan-my-trip/results';
 import { Button } from '@/components/ui/button';
 import {
@@ -68,6 +71,8 @@ interface PlanSnapshot {
   nearMisses?: string[];
   /** The option open in the editor, so sign-in brings the traveller back to it. */
   editingRank?: number;
+  /** The same for a trip picked from the site's list, which is not an option. */
+  picked?: PlanOption;
   /** A save was waiting on sign-in: the editor finishes it. */
   resumeSave?: boolean;
 }
@@ -182,6 +187,7 @@ const PlanMyTripLayout = () => {
         reason,
         nearMisses,
         editingRank: editing?.option?.rank,
+        picked: editing?.option?.rank === 0 ? editing.option : undefined,
         resumeSave,
       } satisfies PlanSnapshot),
     [
@@ -276,7 +282,8 @@ const PlanMyTripLayout = () => {
             ? 'success'
             : 'idle',
         );
-        const option = plan.options.find((o) => o.rank === plan.editingRank);
+        const option =
+          plan.picked ?? plan.options.find((o) => o.rank === plan.editingRank);
         if (option && !savedId) {
           setEditing({ option, doc: option.doc, resumeSave: resume });
         }
@@ -445,9 +452,38 @@ const PlanMyTripLayout = () => {
     if (option) openOption(option);
   };
 
+  /** D10 and D11: a plan with just the trip picked from the site's list. */
+  const openingTrip = useRef(false);
+  const openTrip = async (slug: string) => {
+    if (openingTrip.current) return;
+    openingTrip.current = true;
+    // No data is a normal answer: the trip then opens without day details.
+    const data = (await fetchTrekDays([slug]))[slug];
+    openingTrip.current = false;
+    const plan = singleTripPlan(
+      slug,
+      data?.flatMap((day) => day.dayNumber ?? []) ?? null,
+    );
+    if (plan) openOption(plan);
+  };
+
   // On small screens the form moves into a slide-in panel once there are
   // results, so they get the whole screen.
   const filtersInPanel = !isDesktop && status === 'success';
+
+  /** D11: brings the filters into view, with the month ready to change. */
+  const showMonth = () => {
+    if (filtersInPanel) setFiltersOpen(true);
+    else setMinimised(false);
+    // After the panel is on screen.
+    setTimeout(
+      () =>
+        formRef.current
+          ?.querySelector<HTMLElement>('[aria-label^="Travel month"]')
+          ?.focus(),
+      50,
+    );
+  };
 
   // Only plans with at least one block can be shown as a card.
   const searchedRequest = (() => {
@@ -467,19 +503,20 @@ const PlanMyTripLayout = () => {
       onSubmit={handleSubmit}
       errors={errors}
       invalidAttempts={invalidAttempts}
-      mode={
-        status === 'loading'
-          ? 'looking'
-          : status === 'error'
-            ? 'noReply'
-            : status === 'success'
-              ? 'results'
-              : 'filters'
+      asked={status === 'success' ? searched : undefined}
+      // The D10 and D11 screens list single trips, not these plans.
+      lines={
+        ['short', 'season'].includes(
+          resultsState(
+            searched,
+            shown,
+            matchingNearMisses(searched, nearMisses),
+            reason,
+          ).kind,
+        )
+          ? []
+          : resultsLines(shown)
       }
-      asked={status === 'success' ? searched : asked}
-      onEditFilters={status === 'success' ? editResults : editFilters}
-      onRetry={() => void runSearch(asked)}
-      lines={resultsLines(shown)}
       onMinimise={filtersInPanel ? undefined : () => setMinimised(true)}
     />
   );
@@ -631,6 +668,7 @@ const PlanMyTripLayout = () => {
               ) : status === 'error' ? (
                 <FallbackTrips
                   asked={asked}
+                  onRetry={() => void runSearch(asked)}
                   onEditFilters={() => {
                     setPreferences(asked);
                     editFilters();
@@ -645,7 +683,10 @@ const PlanMyTripLayout = () => {
                   reason={reason}
                   source={source}
                   onPlan={openOption}
+                  onPlanTrip={(trip) => void openTrip(trip.id)}
                   onEdit={editResults}
+                  onChangeMonth={showMonth}
+                  onSearchDays={(days) => void searchAgain({ days })}
                   onPlanLonger={(days, name) => void planLonger(days, name)}
                 />
               ) : (

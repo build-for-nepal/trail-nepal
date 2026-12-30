@@ -7,26 +7,43 @@ import {
   mainTrip,
   matchingNearMisses,
   matchingOptions,
-  needsDaysLine,
-  noInSeasonTrek,
+  longerTrips,
   parseNearMiss,
   plannedTrips,
   resultsState,
-  showsTrekWarning,
   spareDays,
+  tooShortCopy,
 } from './results';
 import type { PlanOption, Segment } from './types';
 
-describe('needsDaysLine', () => {
-  const name = 'Ghorepani Poon Hill Trek';
+describe('the "not enough days" screen', () => {
+  const lines = [
+    'Annapurna Base Camp Trek needs 4 more days.',
+    'Ghorepani Poon Hill Trek needs 2 more days.',
+    'Mardi Himal Trek needs 2 more days.',
+    'Bandipur Hill Town needs 1 more day.',
+    'No Such Trip needs 1 more day.',
+  ];
 
-  it('mentions the days around a trip only when there are some', () => {
-    expect(needsDaysLine(3, 6, name, true)).toBe(
-      'You have 3 days. With the days around it, this trek takes 6.',
-    );
-    expect(needsDaysLine(3, 5, name, true)).toBe(
-      'You have 3 days. This trek takes 5.',
-    );
+  it('lists real treks, the fewest extra days first', () => {
+    expect(
+      longerTrips(3, lines, true).map((trip) => [trip.trail.title, trip.needs]),
+    ).toEqual([
+      ['Ghorepani Poon Hill Trek', 5],
+      ['Mardi Himal Trek', 5],
+      ['Annapurna Base Camp Trek', 7],
+    ]);
+  });
+
+  it('says how many days are missing', () => {
+    const treks = longerTrips(3, lines, true);
+    expect(tooShortCopy({ difficulty: 'All' }, 3, treks, true)).toEqual({
+      title: 'No trek fits in 3 days',
+      body: 'Our shortest treks take 5 days. Add 2 days, or pick another kind of trip.',
+    });
+    expect(
+      tooShortCopy({ difficulty: 'Moderate' }, 6, treks.slice(2), true).body,
+    ).toMatch(/^Our shortest moderate trek takes 7 days\./);
   });
 });
 
@@ -185,9 +202,13 @@ describe('resultsState', () => {
 
   it('is "season" when the treks are out of season', () => {
     const wet = option(trek.doc.segments, ['season:abc-trek']);
+    const july = asked({ month: 'July', days: 8 });
     expect(
-      resultsState(asked({ month: 'July' }), [wet], [], undefined).kind,
+      resultsState({ ...july, interests: ['trekking'] }, [wet], [], undefined)
+        .kind,
     ).toBe('season');
+    // Under All the cards carry the warning themselves.
+    expect(resultsState(july, [wet], [], undefined).kind).toBe('matches');
   });
 
   it('keeps the matches when one trek is in season', () => {
@@ -202,44 +223,5 @@ describe('resultsState', () => {
       resultsState(asked({ interests: ['culture'] }), [culture], [], undefined)
         .kind,
     ).toBe('culture');
-  });
-});
-
-describe('noInSeasonTrek', () => {
-  const trekPlan = [arrival, block('1', 'abc-trek', 7)];
-  const offSeason = option(trekPlan, ['season:abc-trek']);
-  const inSeason = option(trekPlan);
-  const noTrek = option([block('1', 'godawari-phulchoki', 1)]);
-
-  it('is true only when every trek result is off season', () => {
-    expect(noInSeasonTrek([offSeason, noTrek])).toBe(true);
-    expect(noInSeasonTrek([offSeason, inSeason])).toBe(false);
-    expect(noInSeasonTrek([noTrek])).toBe(false);
-  });
-});
-
-describe('showsTrekWarning', () => {
-  const withTrek = [option([arrival, block('1', 'abc-trek', 7)])];
-  const noTrek = [option([block('1', 'godawari-phulchoki', 1)])];
-
-  it('shows for All only with a trek in the results', () => {
-    expect(showsTrekWarning(['mix'], withTrek)).toBe(true);
-    expect(showsTrekWarning(['mix'], noTrek)).toBe(false);
-  });
-
-  it('shows for Trekking', () => {
-    expect(showsTrekWarning(['trekking'], withTrek)).toBe(true);
-  });
-
-  it('never shows for Hiking', () => {
-    expect(showsTrekWarning(['hiking'], withTrek)).toBe(false);
-  });
-
-  it('never shows for Natural', () => {
-    expect(showsTrekWarning(['nature'], withTrek)).toBe(false);
-  });
-
-  it('never shows for Cultural', () => {
-    expect(showsTrekWarning(['culture'], withTrek)).toBe(false);
   });
 });

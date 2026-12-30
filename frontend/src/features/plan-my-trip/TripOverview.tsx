@@ -1,15 +1,15 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
-import { ArrowLeft, Pencil } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
-import { SQUARE_BUTTON } from './buttonStyles';
 import { PeakuAvatar } from './PeakuChat';
 import type { TripMonth } from './preferences';
-import { extrasSummary, plannedTrips } from './results';
+import { dayLabel, extrasSummary, plannedTrips } from './results';
+import { TripNameBlock } from './TripNameBlock';
 import { TripOverviewCard } from './TripOverviewCard';
 import { TripSummaryPanel } from './TripSummaryPanel';
 import { TripTimeline } from './TripTimeline';
@@ -39,11 +39,14 @@ export function TripOverview({
   underTimeline,
   packing,
   onPacking,
+  onPrint,
 }: {
-  /** "Packing and safety", shown in place of the trips; null while closed. */
+  /** The packing list, shown in place of the trips; null while closed. */
   packing: ReactNode;
-  onPacking: (open: boolean) => void;
-  onRename: () => void;
+  onPacking: () => void;
+  onPrint: () => void;
+  /** Absent until the plan has been saved. */
+  onRename?: (name: string) => void;
   /** Under the list of trips on the Timeline side. */
   underTimeline: ReactNode;
   doc: ItineraryDoc;
@@ -70,10 +73,13 @@ export function TripOverview({
   const [panelOpen, setPanelOpen] = useState(true);
   const trips = plannedTrips({ doc });
   const extras = extrasSummary({ doc });
-  const total =
-    asked === undefined
-      ? `${doc.totalDays} days`
-      : `${doc.totalDays} of ${asked} days`;
+  const facts = [
+    `${trips.length} ${trips.length === 1 ? 'trip' : 'trips'}`,
+    dayLabel(doc.totalDays),
+    month,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 
   return (
     <div
@@ -104,6 +110,23 @@ export function TripOverview({
             </TabsTrigger>
           </TabsList>
         </Tabs>
+        <div>
+          <Button
+            variant="quiet"
+            size="md"
+            className="h-11 self-start px-0"
+            aria-label="Back to options"
+            onClick={onBack}
+          >
+            <ArrowLeft aria-hidden /> Back
+          </Button>
+          <TripNameBlock
+            name={title}
+            facts={facts}
+            extras={extras}
+            onRename={onRename}
+          />
+        </div>
         {tab === 'peaku' ? (
           <>
             <div className="flex items-center gap-2.5">
@@ -136,53 +159,15 @@ export function TripOverview({
       </aside>
 
       <div className="flex min-w-0 flex-col gap-3.5 bg-page px-4 py-5 lg:col-start-2 lg:px-5">
-        <header className="flex items-start gap-3">
-          <Button
-            variant="neutral"
-            size="icon"
-            aria-label="Back to options"
-            className={cn(SQUARE_BUTTON, 'print:hidden')}
-            onClick={onBack}
-          >
-            <ArrowLeft />
-          </Button>
-          <div className="min-w-0">
-            <div className="flex items-start gap-1">
-              <h1 className="min-w-0 font-fraunces text-[22px] leading-7 font-semibold break-words text-ink">
-                {title}
-              </h1>
-              <Button
-                variant="quiet"
-                size="icon-sm"
-                className="rounded-[var(--radius-button)] print:hidden"
-                aria-label="Rename your plan"
-                onClick={onRename}
-              >
-                <Pencil />
-              </Button>
-            </div>
-            <p className="text-xs text-ink-muted">
-              {`${trips.length} ${trips.length === 1 ? 'trip' : 'trips'} · ${total} · Travel between trips isn't counted.`}
-            </p>
-            {extras && (
-              <p className="text-xs text-ink-muted">Includes {extras}.</p>
-            )}
-          </div>
-        </header>
+        {/* The sidebar holds the name on screen; paper has no sidebar. */}
+        <div aria-hidden className="hidden print:block">
+          <p className="font-fraunces text-[22px] font-semibold text-ink">
+            {title}
+          </p>
+          <p className="text-xs text-ink-muted">{facts}</p>
+        </div>
         {notices}
-        {packing ? (
-          <>
-            <Button
-              variant="quiet"
-              size="md"
-              className="h-11 self-start px-0 print:hidden"
-              onClick={() => onPacking(false)}
-            >
-              <ArrowLeft aria-hidden /> Back to trips
-            </Button>
-            {packing}
-          </>
-        ) : (
+        {packing ?? (
           <>
             <ul className="flex flex-col gap-3">
               {trips.map((trip) => (
@@ -196,7 +181,7 @@ export function TripOverview({
             {trips.length > 1 && (
               <p className="text-xs text-ink-muted">
                 Check how you&apos;ll get from one trip to the next, and leave
-                time for it.
+                time for it. Travel between trips isn&apos;t counted.
               </p>
             )}
           </>
@@ -213,7 +198,8 @@ export function TripOverview({
         saveActions={saveActions}
         packed={packed}
         onPackedChange={onPackedChange}
-        onPacking={() => onPacking(true)}
+        onPacking={onPacking}
+        onPrint={onPrint}
       />
     </div>
   );

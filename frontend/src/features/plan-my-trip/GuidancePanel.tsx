@@ -1,156 +1,173 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import { ArrowLeft } from 'lucide-react';
 
+import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import type { GearItem } from '@/types/trek';
-import { planGuidance, type PackingGroup } from './guidance';
+import { planGuidance } from './guidance';
+import { packingList, type ExtraItem, type PackingItem } from './packingList';
+import { joinNames } from './results';
 import type { ItineraryDoc } from './types';
+
+const CARD = 'rounded-control border border-plan-line bg-surface px-5 py-4';
 
 function GearList({
   title,
   items,
-  prefix,
   packed,
   onToggle,
 }: {
   title: string;
-  items: GearItem[];
-  prefix: string;
+  items: (PackingItem | ExtraItem)[];
   packed: Set<string>;
   onToggle: (id: string) => void;
 }) {
   return (
-    <div>
-      <h4 className="text-body font-medium text-ink">{title}</h4>
-      <ul className="mt-2 grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-2">
-        {items.map((gear, index) => {
-          const id = `${prefix}-${index}`;
-          return (
-            <li key={id} className="flex items-center gap-2 py-1">
+    <section className={CARD}>
+      <h2 className="font-fraunces text-base font-semibold text-plan-text">
+        {title}
+      </h2>
+      <ul className="mt-1 grid grid-cols-1 gap-x-8 sm:grid-cols-2">
+        {items.map((gear) => (
+          <li key={gear.id}>
+            <label className="flex min-h-9 cursor-pointer items-center gap-2.5 py-1 text-[13px] text-plan-text">
               <Checkbox
-                id={id}
-                checked={packed.has(id)}
-                onCheckedChange={() => onToggle(id)}
+                checked={packed.has(gear.id)}
+                onCheckedChange={() => onToggle(gear.id)}
                 className="data-[state=checked]:border-action data-[state=checked]:bg-action data-[state=checked]:text-action-ink"
               />
-              <label htmlFor={id} className="min-w-0 text-[13px] text-ink">
+              <span className="min-w-0 flex-1">
                 {gear.item}
                 {gear.quantity && gear.quantity > 1
                   ? ` × ${gear.quantity}`
                   : ''}
-                <span className="ml-2 text-caption text-ink-muted">
-                  {gear.weight}
-                </span>
-              </label>
-            </li>
-          );
-        })}
+                {'trips' in gear && (
+                  <span className="block text-xs text-plan-muted">
+                    For {joinNames(gear.trips)}
+                  </span>
+                )}
+              </span>
+              <span className="shrink-0 text-xs text-plan-muted">
+                {gear.weight}
+              </span>
+            </label>
+          </li>
+        ))}
       </ul>
-    </div>
-  );
-}
-
-function PackingCard({
-  group,
-  packed,
-  onToggle,
-}: {
-  group: PackingGroup;
-  packed: Set<string>;
-  onToggle: (id: string) => void;
-}) {
-  const { checklist } = group;
-  const optional = checklist?.optional ?? [];
-  return (
-    <article className="rounded-panel border border-line-subtle bg-surface p-5 shadow-soft md:p-6">
-      <h3 className="font-fraunces text-h3 text-ink">{group.name}</h3>
-      {checklist ? (
-        <div className="mt-3 space-y-4">
-          <GearList
-            title="Essential"
-            items={checklist.essentials}
-            prefix={`${group.slug}-e`}
-            packed={packed}
-            onToggle={onToggle}
-          />
-          {optional.length > 0 && (
-            <GearList
-              title="Good to have"
-              items={optional}
-              prefix={`${group.slug}-o`}
-              packed={packed}
-              onToggle={onToggle}
-            />
-          )}
-        </div>
-      ) : (
-        <p className="mt-2 text-body text-ink-muted">
-          We don&apos;t have a packing list for this trip yet.
-        </p>
-      )}
-    </article>
+    </section>
   );
 }
 
 /**
- * Packing for the plan. Read from the plan's block slugs; it is not part of the
- * itinerary doc, and ticks are kept only while this is open.
+ * The packing list (board D01): one list for the whole plan, read from its
+ * trips. It is not part of the itinerary; the ticks belong to the plan (see
+ * `usePlanTicks`).
  */
-export function GuidancePanel({ doc }: { doc: ItineraryDoc }) {
-  const { packing } = useMemo(() => planGuidance(doc), [doc]);
-  const [packed, setPacked] = useState<Set<string>>(new Set());
+export function GuidancePanel({
+  doc,
+  packed: ticked,
+  onPackedChange,
+  onBack,
+  backLabel,
+}: {
+  /** The whole plan, also when one trip is open. */
+  doc: ItineraryDoc;
+  packed: string[];
+  onPackedChange: (next: string[]) => void;
+  onBack: () => void;
+  /** Where "Back" goes, for screen readers. */
+  backLabel: string;
+}) {
+  const [more, setMore] = useState(false);
+  const { list, trips } = useMemo(() => {
+    const { packing } = planGuidance(doc);
+    return { list: packingList(packing), trips: packing.length };
+  }, [doc]);
+  const { essential, extra, optional, missing } = list;
+  const packed = new Set(ticked);
+  const counted = [...essential, ...extra];
 
-  const total = packing.reduce(
-    (sum, { checklist }) =>
-      sum +
-      (checklist
-        ? checklist.essentials.length + (checklist.optional?.length ?? 0)
-        : 0),
-    0,
-  );
-
-  const toggle = (id: string) =>
-    setPacked((current) => {
-      const next = new Set(current);
-      if (!next.delete(id)) next.add(id);
-      return next;
-    });
+  const toggle = (id: string) => {
+    const next = new Set(packed);
+    if (!next.delete(id)) next.add(id);
+    onPackedChange([...next]);
+  };
 
   return (
     <section
-      aria-label="Packing"
-      className="min-w-0 animate-rise motion-reduce:animate-fade"
+      aria-label="Packing list"
+      className="flex min-w-0 animate-rise flex-col gap-3 font-poppins motion-reduce:animate-fade"
     >
-      <div className="space-y-4">
-        <h2 className="font-fraunces text-h1 text-ink">Packing list</h2>
-        {total > 0 && (
-          <p className="text-caption text-ink-muted">
-            {packed.size} of {total} packed
+      <div>
+        <Button
+          variant="quiet"
+          size="md"
+          className="h-11 px-0 print:hidden"
+          aria-label={backLabel}
+          onClick={onBack}
+        >
+          <ArrowLeft aria-hidden /> Back
+        </Button>
+        <h1 className="font-fraunces text-2xl font-semibold text-plan-text">
+          Packing list
+        </h1>
+        {counted.length > 0 && (
+          <p className="text-[13px] text-plan-muted">
+            {counted.filter(({ id }) => packed.has(id)).length} of{' '}
+            {counted.length} packed
+            {trips > 1 && missing.length === 0
+              ? ` · One list for all ${trips} trips`
+              : ''}
           </p>
-        )}
-        {packing.length === 0 ? (
-          <p className="rounded-panel border border-line-subtle bg-surface p-5 text-body text-ink-muted shadow-soft">
-            Your plan has no trips with a packing list yet.
-          </p>
-        ) : (
-          <div>
-            <p className="mb-2 text-caption text-ink-muted">
-              From the gear lists of the trips in your plan
-            </p>
-            <div className="space-y-4">
-              {packing.map((group) => (
-                <PackingCard
-                  key={group.slug}
-                  group={group}
-                  packed={packed}
-                  onToggle={toggle}
-                />
-              ))}
-            </div>
-          </div>
         )}
       </div>
+      {essential.length > 0 && (
+        <GearList
+          title="Essential"
+          items={essential}
+          packed={packed}
+          onToggle={toggle}
+        />
+      )}
+      {extra.length > 0 && (
+        <GearList
+          title="Extra for some trips"
+          items={extra}
+          packed={packed}
+          onToggle={toggle}
+        />
+      )}
+      {optional.length > 0 &&
+        (more ? (
+          <GearList
+            title="Good to have"
+            items={optional}
+            packed={packed}
+            onToggle={toggle}
+          />
+        ) : (
+          <Button
+            type="button"
+            variant="quiet"
+            size="md"
+            className="h-11 self-start px-0 underline"
+            onClick={() => setMore(true)}
+          >
+            Show {optional.length} more that{' '}
+            {optional.length === 1 ? 'is' : 'are'} good to have
+          </Button>
+        ))}
+      {missing.length > 0 && (
+        <p className="text-[13px] text-plan-muted">
+          We don&apos;t have a packing list for {joinNames(missing)} yet.
+        </p>
+      )}
+      {trips === 0 && (
+        <p className="rounded-control border border-plan-line bg-surface p-5 text-sm text-plan-muted">
+          Your plan has no trips with a packing list yet.
+        </p>
+      )}
     </section>
   );
 }

@@ -136,7 +136,7 @@ export function TripTimeline({
         </p>
       )}
       <Button
-        variant="brand"
+        variant="neutral"
         size="md"
         className="h-12 w-full"
         disabled={adding}
